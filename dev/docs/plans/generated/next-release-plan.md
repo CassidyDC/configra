@@ -20,7 +20,7 @@ These additions reuse the existing presets and tools, so they need no new infras
 - **SCSS.** Add SCSS as a language choice that reuses CSS standards. Format selected SCSS files with Prettier. Offer SCSS linting as a separate opt-in that adds the necessary Stylelint configuration and dependencies for `.scss` files.
 - **Vue.** Add Vue as a UI choice. Cover `.vue` files and support JavaScript and TypeScript script blocks through `eslint-plugin-vue`. Include Vue components in formatting when Prettier is selected.
 - **PHP compatibility.** Offer PHPCompatibility, or PHPCompatibilityWP for WordPress projects, checked against the minimum PHP version recorded in saved selections.
-- **commitlint.** Offer commitlint as a tool for Conventional Commits in place of the generated `commit-msg` script. Declare `@commitlint/cli` and `@commitlint/config-conventional`, generate `commitlint.config.js` or `.mjs` importing `.configra/commitlint.js` or `.mjs`, and override its header length limit to 72 characters. Reject commitlint with other commit-message modes.
+- **commitlint.** Offer commitlint as a tool for Conventional Commits in place of the generated `commit-msg` script. Declare `@commitlint/cli` and `@commitlint/config-conventional`, generate `commitlint.config.js` or `.mjs` importing `.configra/commitlint.mjs`, and override its header length limit to 72 characters. Reject commitlint with other commit-message modes.
 - **Shorter Lefthook exclusions.** The generated `lefthook.yml` repeats the full exclusion list for every command. Shorten it, such as with YAML anchors, if Lefthook's `extends` merge keeps the result unchanged. Deferred from the rebuild plan because it changes every consumer's generated file.
 
 Verify:
