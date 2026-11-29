@@ -88,7 +88,7 @@ The generated checks work with lifecycle scripts disabled. Put personal hook set
 
 The `pre-commit` hook checks only the staged content of each file, and the `commit-msg` hook validates the subject line. If you remove Lefthook from the selected tools, the installed hooks keep passing without their config, and `npx lefthook uninstall` removes them.
 
-See [refactor-plan.md](dev/docs/plans/refactor-plan.md) for the full first-release plan and [next-release-plan.md](dev/docs/plans/next-release-plan.md) for what follows.
+See [rebuild-plan.md](dev/docs/plans/generated/rebuild-plan.md) for the remaining first-release work, the archived [refactor-plan.md](dev/docs/plans/archive/refactor-plan.md) for the first release's full design, and [next-release-plan.md](dev/docs/plans/generated/next-release-plan.md) for what follows.
 
 ### Saved selections and updates
 

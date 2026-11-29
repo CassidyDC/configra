@@ -1,6 +1,6 @@
-# Restructure Configra's code, tests, and repository tooling
+# Restructure and release Configra 0.1.0
 
-Generated on 2026-11-29 from a review of the `refactor` branch at `74d9337`. This plan proposes changes only. [refactor-plan.md](../refactor-plan.md) stays the source of truth for the first release, and nothing here changes the public CLI, JSON output, saved-config schema, or generated files.
+Generated on 2026-11-29 from a review of the `refactor` branch at `74d9337`. This is the working plan for the first release. It holds the restructure, the release work left over from the archived [refactor-plan.md](../archive/refactor-plan.md), its test and release gates, and its recurring checks. The archived plan still describes the first release's product behavior. Nothing here changes the public CLI, JSON output, saved-config schema, or generated files. [next-release-plan.md](next-release-plan.md) holds the work deferred past the first release.
 
 ## Recommendation
 
@@ -10,7 +10,7 @@ Sequence, decided on 2026-11-29:
 
 1. Complete milestones A–H before publishing `0.1.0`, in order.
 2. Rerun every launch gate on the restructured code (milestone I), because the 2026-11-23 results predate it.
-3. Publish `0.1.0` as milestone 7 of the refactor plan describes, then squash-merge `refactor` into `main`.
+3. Publish `0.1.0` (milestone J), then squash-merge `refactor` into `main`.
 
 ## Current state
 
@@ -73,8 +73,8 @@ Sequence, decided on 2026-11-29:
 
 ### Documentation
 
-- The refactor plan's [Filesystem structure](../refactor-plan.md#filesystem-structure) lists `activate-hooks.ts`, `tests/fixtures/`, and `docs/`, none of which exist. Update it to the structure below when this work lands.
-- The refactor plan is 75 KB and holds both the product spec and the milestone history. After release, move the stable contract (JSON output, diagnostic codes, saved-config fields, and exit codes) into `docs/` as the plan already proposes, and keep the plans for future work.
+- The archived plan's [Filesystem structure](../archive/refactor-plan.md#filesystem-structure) lists `activate-hooks.ts`, `tests/fixtures/`, and `docs/`, none of which exist. The [target structure](#target-structure) below replaces it. Keep this plan's copy current as the work lands.
+- The archived plan is 75 KB and is now the only description of the product behavior. After release, move the stable contract (JSON output, diagnostic codes, saved-config fields, and exit codes) into `docs/` as it proposes, so contributors don't need the archive.
 
 ## Target structure
 
@@ -163,8 +163,36 @@ Each milestone is one or more commits. Every commit must pass `npm run typecheck
 5. [ ] **E. Planner split.** Move `plan.ts` into `generator/plan/` one function at a time, starting with dependencies, selections, and removals, which have the fewest shared dependencies. Replace the hand-written pointer decoding with `fromPointer`.
 6. [ ] **F. Remaining splits.** Split the wizard into its loop, step table, and error mapping. Split `install.ts` into preflight, install, and hook activation. Split the PHP tools and move their assets, then run the smoke and consumer tests.
 7. [ ] **G. Tests.** Add the `SnapshotSource` interface and memory source. Add unit tests for each planner module, the resolver, discovery, and each renderer. Move shared project builders into `tests/fixtures/`. Add the coverage script and use one report to find untested branches.
-8. [ ] **H. Tooling, CI, and docs.** Add `erasableSyntaxOnly`, remove the shell from the build, reuse the CI gates in the release workflow, and widen the consumer path filter. Update the refactor plan's filesystem structure and `AGENTS.md`, and record internal changes in `CHANGELOG.md` only where they affect contributors.
-9. [ ] **I. Launch gates.** Rerun the refactor plan's [test and release gates](../refactor-plan.md#test-and-release-gates) on the restructured code: the CI matrix, `npm run test:consumer`, the packed tarball's file list, and the documented quickstart from the tarball in a real terminal with real commits. Then return to refactor-plan milestone 7 to publish.
+8. [ ] **H. Tooling, CI, and docs.** Add `erasableSyntaxOnly`, remove the shell from the build, reuse the CI gates in the release workflow, and widen the consumer path filter. Update this plan's target structure and `AGENTS.md`, and record internal changes in `CHANGELOG.md` only where they affect contributors.
+9. [ ] **I. Launch gates.** Rerun the [test and release gates](#test-and-release-gates) on the restructured code: the CI matrix, `npm run test:consumer`, the packed tarball's file list, and the documented quickstart from the tarball in a real terminal with real commits. The gates last passed on 2026-11-23, before the restructure.
+10. [ ] **J. First release.** Confirm `@cassidydc/configra` is still available on npm. Date the `0.1.0` section of `CHANGELOG.md` and update `README.md`. On npmjs.com, add a trusted publisher for this repository with the workflow file `release.yml` and the environment `npm`. Create a GitHub release tagged `v0.1.0`, which runs `.github/workflows/release.yml` to test and publish the tarball. Then squash-merge `refactor` into `main`.
+
+## Test and release gates
+
+Carried over from the archived plan. Milestone I runs all of them before the first release.
+
+| When                                    | Required checks                                                                                                                                                                                                                                                                  |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every PR                                | Type checking, linting, formatting, offline planner and CLI tests, and packed smoke tests on Linux, macOS, and Windows. Exercise the real installed `configra` executable or Windows shim from a clean consumer. Cover the minimum supported Node.js version.                    |
+| When a preset or dependency set changes | Clean consumer installs using the generated manifests with the minimum and latest supported npm, Composer, and PHP versions. Run each affected check with passing and failing inputs. Verify the actual config the tool loads and exercise hook or build outputs where relevant. |
+| Scheduled and before public releases    | Verify supported dependency ranges in a fresh consumer and repeat the documented quickstart. Use a real terminal for the wizard and real commits for hook activation, staged checks, and commit-message rules.                                                                   |
+
+- Run the preset gate with `npm run test:consumer`. The `Consumer installs` workflow runs it on Linux and Windows with Node.js 24.15 and the latest release when a preset, the generator, or a dependency set changes, and weekly. It covers each JavaScript, TypeScript, and React combination, and milestone 6 adds the Composer and PHP cases.
+- Keep representative generated examples and compare normalized plans across equivalent projects in differently named checkout directories. Verify that adding a tooling manifest to an existing project preserves how its JavaScript files run.
+- Inject failures at each write boundary, including the final state write. Test concurrent runs, canceled previews, and reruns after an interrupted write when affected files have since been edited. Include first generation, updates and removals, symlink and Git-boundary changes after planning, CRLF checkouts, permission preservation, matching user-owned content, conflict decisions on repeat runs, and invalid or unsupported schemas.
+- Cover prompt, flag, and JSON equivalence, partial overrides, omitted and empty settings, `--cwd` with an alternate config, missing configs, and stdout isolation when validation or subprocess execution fails. Cover `--config` paths relative to the caller, `--on-conflict` with both actions, `--exit-code` with and without pending changes, and `init` against a target that already has a saved config. Verify that save-only writes just `.configra/config.json` and dry runs and canceled previews leave the project untouched.
+- Test bare `configra`, both help aliases, and each command's help through the packed CLI. Verify that each accepted flag appears with its purpose and supported values, that command help matches parser availability, and that help works outside a project.
+- Test switching presets with `update`, such as `node` to `wordpress-site`, including removal of unchanged owned files the new preset no longer needs.
+- Test preview parity, collisions with existing script names, reuse of compatible dependencies, and conflicts when an existing dependency cannot meet the selected tool's needs. Verify generation-only and requested-install behavior with missing target executables.
+- Verify installation independently of generation and activation. Remove the last managed dependency, save the generated files, then reconcile on a separate run with no file changes. Repeat after a simulated install failure. Include a locked Composer app with an unrelated dependency that could be upgraded, a lifecycle script, and explicit plugin allow and deny settings. Use a fresh checkout with no Configra installed to run the generated checks after installing their dependencies.
+- Confirm that `@cassidydc/configra` is available and publish the first release as `0.1.0`. Treat the CLI and JSON contract as changeable during `0.x` and record breaking changes in the changelog. Build the release tarball with `npm pack` and check its file list, public CLI entry point, schemas, and runtime templates. Test the quickstart from that artifact. Update `README.md` and `CHANGELOG.md`. Publish the same verified tarball as `@cassidydc/configra`. [Publishing a public scoped npm package](https://docs.npmjs.com/creating-and-publishing-an-organization-scoped-package/)
+
+### Recurring checks
+
+Repeat these checks on the given schedule and record each result here until the item is resolved.
+
+- [ ] **Monthly: Stylelint 18 support in `@wordpress/stylelint-config`.** Next check on 2026-12-23. Check whether the latest release declares a `stylelint` peer range that includes 18, and the status of [Gutenberg PR #87149](https://github.com/WordPress/gutenberg/pull/87149). When a release supports 18, verify a clean consumer install under normal peer checks, the same results as Stylelint 17 for the default config, and that the `scss` config loads, since 27.2 extends `'./'`, which Stylelint 18 can't resolve. Then move the `wordpress` CSS standard to Stylelint 18, update the shipped dependency fixtures and the README, and close this item.
+  - 2026-11-23: 27.2.0 requires `stylelint ^17.14.1`, and PR #87149 is a draft. npm `overrides` installed it cleanly on Stylelint 18 with identical default-config results, but the `scss`, `stylistic`, and `scss-stylistic` configs failed to load.
 
 ## Non-goals
 

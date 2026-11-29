@@ -1,5 +1,7 @@
 # Build Configra as a new public npm CLI
 
+> **Archived on 2026-11-29.** Milestones 1–6 are complete. The remaining release work, the test and release gates, and the recurring checks moved to [rebuild-plan.md](../generated/rebuild-plan.md), which is now the working plan. This file stays as the record of the first release's product behavior, which the restructure must preserve. Don't update it.
+
 ## First release
 
 Publish the first release of `@cassidydc/configra` for developers who want to set up linting, formatting, and Git hooks in new or existing projects. Configra generates editable files and declares the required development dependencies. The generated checks run independently of Configra.
@@ -13,11 +15,11 @@ Publish the first release of `@cassidydc/configra` for developers who want to se
 | Setup wizard       | `configra init` previews changes and lets users save selections, generate files, or generate and install in one run.                                                                                                                                      |
 | Installation       | npm for JavaScript tooling and Composer for PHP tooling. Every setup has a root `package.json` for Lefthook and the root scripts. Saved selections can be replayed on another checkout. Dependency installation and hook activation are separate opt-ins. |
 
-Build the standalone Node.js preset first, then extend it to WordPress sites before launch. See [next-release-plan.md](next-release-plan.md) for the layouts, presets, and integrations deferred from launch.
+Build the standalone Node.js preset first, then extend it to WordPress sites before launch. See [next-release-plan.md](../generated/next-release-plan.md) for the layouts, presets, and integrations deferred from launch.
 
 ### Non-goals
 
-The first release leaves these out. Most of them are planned in [next-release-plan.md](next-release-plan.md).
+The first release leaves these out. Most of them are planned in [next-release-plan.md](../generated/next-release-plan.md).
 
 - Nested layouts, per-package overrides, and npm workspaces.
 - commitlint and a standalone `discover` command.
@@ -304,7 +306,7 @@ Check off each milestone when its verification passes. Milestones 2–5 build th
    - 2026-11-23: The launch gates pass, the version is `0.1.0`, the tarball's file list is checked, and the documented quickstart passed from the packed tarball in a real terminal with real commits. `.github/workflows/release.yml` publishes a GitHub release's tested tarball with trusted publishing. Remaining: delete `dev/docs/references/previous-code/`, date the `0.1.0` changelog section, add the trusted publisher on npmjs.com, and publish a `v0.1.0` release.
    - 2026-11-29: Before publishing, complete the internal restructure in [rebuild-plan.md](generated/rebuild-plan.md), which deletes the archived code in its milestone A, and rerun the launch gates. Squash-merge `refactor` into `main` after publishing.
 
-Later work continues in [next-release-plan.md](next-release-plan.md#milestones-and-verification).
+Later work continues in [next-release-plan.md](../generated/next-release-plan.md#milestones-and-verification).
 
 ### Verify first
 
@@ -346,4 +348,4 @@ Repeat these checks on the given schedule and record each result here until the 
 
 ## Next release
 
-[next-release-plan.md](next-release-plan.md) holds everything deferred from launch: nested layouts and npm workspaces, the additional presets, commitlint, PHP compatibility checks, and the other optional integrations.
+[next-release-plan.md](../generated/next-release-plan.md) holds everything deferred from launch: nested layouts and npm workspaces, the additional presets, commitlint, PHP compatibility checks, and the other optional integrations.
