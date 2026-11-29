@@ -37,7 +37,6 @@ These opt-ins apply to every preset, including the launch ones.
 
 - **VS Code.** Offer `.vscode/settings.json` and `.vscode/extensions.json` with formatter, linter, and file-association settings and extension recommendations for the selected tools. Merge into existing JSONC files with format-aware edits and own only the keys Configra adds.
 - **GitHub Actions.** Offer a `.github/workflows/quality.yml` workflow that runs the generated project checks on pull requests. Offer `actionlint` as a separate option for checking workflow files.
-- **Git line endings.** Offer a root `.gitattributes` file as an opt-in. Show the proposed line-ending rules in the preview and preserve unrelated attributes already present in the file.
 - **Agent instructions.**
   - Offer a root `AGENTS.md` as an opt-in for projects that want to document their development workflow and commit policy.
   - Generate a short `AGENTS.md` with the project layout, package-specific working directories where applicable, and commands for setup, linting, formatting, builds, and tests. Include only commands available in the target project. Identify generated files and where to change their inputs when applicable.
@@ -48,7 +47,7 @@ These opt-ins apply to every preset, including the launch ones.
 Verify:
 
 - Generated CI runs the same checks as the local scripts, and `actionlint` passes on the generated workflow.
-- Opt-ins preserve existing Git attributes, VS Code JSONC settings and comments, and agent guidance.
+- Opt-ins preserve existing VS Code JSONC settings and comments, and agent guidance.
 - Each generated agent commit policy matches the hook configuration.
 
 ### 3. Support nested layouts and npm workspaces
