@@ -28,6 +28,7 @@ Sequence, decided on 2026-11-29:
 
 - **Archived code.** `dev/docs/references/previous-code/` is already scheduled for deletion before release. Its entry in `.configra/config.json` `exclusions.add` flows into `lefthook.yml`, `.prettierignore`, and every check scope, so remove both together.
 - **Untracked leftovers.** An empty `test-project/` sits at the root. `.build/` is ignored but nothing in the scripts writes to it, so check whether its ignore and exclusion entries are still needed.
+- **Recovering removed files.** The archived code exists only in `refactor`'s commits. `main` has never held them, and the squash merge in milestone J won't bring those commits into `main`, so deleting the branch afterwards would leave them unreachable. Record each removal in `dev/docs/references/removed-files.md` and tag the last commit that still contains the files, so the record keeps working after the merge.
 
 ### Layering
 
@@ -154,7 +155,7 @@ tests/
 
 Each milestone is one or more commits. Every commit must pass `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test`, and leave `git diff --exit-code examples/` clean without running `npm run examples:update`. Run `npm run test:smoke` when a milestone moves files that the build copies or the CLI entry point loads, and `npm run test:consumer` when it touches renderers, install commands, or dependency sets.
 
-1. [ ] **A. Repository cleanup.** Delete `dev/docs/references/previous-code/`, remove its exclusion from `.configra/config.json`, rebuild, and run `node dist/cli/index.js update`. Remove `test-project/`. Port anything still open in the archive's `docs/issues.md` into the plans first.
+1. [ ] **A. Repository cleanup.** Port anything still open in the archive's `docs/issues.md` into the plans first. Then tag the last commit that contains every file this milestone removes as `archive/pre-cleanup` and push the tag. Delete `dev/docs/references/previous-code/`, remove its exclusion from `.configra/config.json`, rebuild, and run `node dist/cli/index.js update`. Remove `test-project/`, and remove `.build/` with its ignore and exclusion entries if nothing needs them. Add `dev/docs/references/removed-files.md` with one entry per removed path: what it held, the tag or commit that last contains it, the commit that removed it, the parts that might be worth recovering, and the `git restore --source=<ref> -- <path>` command that brings it back. Update `AGENTS.md` to point at the record instead of the archive.
 2. [ ] **B. Guardrails.** Add the `import-x/no-restricted-paths` zones, initially allowing the existing `workflow.ts` exception. Add text-preview snapshots beside each example's `plan.json` so later moves can't change the preview either. Add `npm run check`.
 3. [ ] **C. Shared definitions.** Add `components/ids.ts`, `paths.ts`, and `diagnostics.ts`, and move every literal to them. Remove the `available` flag and its diagnostic. Rename the help `CommandSpec`. Add typed config and state serializers. Add a diagnostic code reference to the README, and a unit test that it lists every catalog code.
 4. [ ] **D. Workflow extraction.** Move `workflow.ts` to `generator/` behind a `WorkflowRequest`. Add `cli/request.ts`. Split `output.ts`. Remove the layering exception from milestone B.
@@ -205,4 +206,5 @@ Recorded on 2026-11-29.
 
 - **Timing.** Restructure before `0.1.0` and rerun the launch gates afterwards, so the first published release has the final internal layout.
 - **Branch history.** Squash-merge `refactor` into `main`.
+- **Removed files.** Delete old files instead of archiving them in the tree. Keep them recoverable through the `archive/pre-cleanup` tag and the entries in `removed-files.md`.
 - **Smoke matrix.** Keep all 9 OS and Node.js cells.
