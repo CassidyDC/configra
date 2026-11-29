@@ -6,11 +6,11 @@ Generated on 2026-11-29 from a review of the `refactor` branch at `74d9337`. Thi
 
 Restructure in place. Don't rewrite. The code already follows the planned layers, all 143 offline tests pass in about 9 seconds, and `examples/` pins the generated output byte for byte. A rewrite would throw away that safety net one week before the first publish. The problems are concentrated in a few oversized modules, some layering that leaks across `cli/` and `generator/`, scattered constants and diagnostic codes, and repository clutter. Each can be fixed in a small commit that leaves `examples/` unchanged.
 
-Sequence:
+Sequence, decided on 2026-11-29:
 
-1. Before publishing `0.1.0`: clean up the repository (milestone A). It removes 18 MB of stray images and finishes the archive deletion the release already requires.
-2. Publish `0.1.0` as milestone 7 of the refactor plan describes.
-3. After publishing: milestones B–H, in order. They change internals only, so they can ship in a `0.1.x` patch or wait for the next release.
+1. Complete milestones A–H before publishing `0.1.0`, in order.
+2. Rerun every launch gate on the restructured code (milestone I), because the 2026-11-23 results predate it.
+3. Publish `0.1.0` as milestone 7 of the refactor plan describes, then squash-merge `refactor` into `main`.
 
 ## Current state
 
@@ -26,9 +26,9 @@ Sequence:
 
 ### Repository contents
 
-- **Stray images.** `generated_images/` holds 22 `exec-*.png` files (18 MB) committed with the logo concepts in `690dce0`. Nothing references them, and no ignore rule covers the folder.
+- **Stray images.** `generated_images/` holds 22 `exec-*.png` files (18 MB) committed with the logo concepts in `690dce0`. Nothing references them, and no ignore rule covers the folder. Delete them in milestone A. Squash-merging `refactor` into `main` keeps the 18 MB out of `main`'s history without rewriting the branch.
 - **Archived code.** `dev/docs/references/previous-code/` is already scheduled for deletion before release. Its entry in `.configra/config.json` `exclusions.add` flows into `lefthook.yml`, `.prettierignore`, and every check scope, so remove both together.
-- **Logo concepts.** `dev/assets/logos/` holds 11 color options plus 4 named sets. Once a color is chosen, keep the chosen set and move the rest out of the package repository.
+- **Logo concepts.** `dev/assets/logos/` holds 11 color options plus 4 named sets. Keep the `electric-iris/` set, which is the only one with dark variants, and move the other sets, `color-options/`, the standalone wordmark, and the color preview out of the package repository.
 - **Untracked leftovers.** An empty `test-project/` sits at the root. `.build/` is ignored but nothing in the scripts writes to it, so check whether its ignore and exclusion entries are still needed.
 
 ### Layering
@@ -69,7 +69,7 @@ Sequence:
 
 - **Reuse the gates in the release.** `release.yml` repeats every CI step. Turn `ci.yml`'s jobs into a reusable workflow, call it from both, and keep only packing, the tarball smoke test, and publishing in the release job.
 - **Widen the consumer path filter.** `consumer.yml` runs on `src/components/**` and `src/generator/**` but not `src/platform/package-managers/**`, which builds the npm and Composer commands it tests. Add `src/platform/**` and `package-lock.json`.
-- **Reduce smoke runs if CI time matters.** All 9 cells of the OS and Node.js matrix build, pack, and install the CLI. Running smoke tests on the minimum and latest Node.js per OS keeps the same coverage in 6 cells.
+- **Keep the full smoke matrix.** All 9 cells of the OS and Node.js matrix build, pack, and install the CLI. Keep them all, so differences between Node.js 24 releases and the latest release surface in the packed CLI too.
 
 ### Documentation
 
@@ -156,25 +156,29 @@ tests/
 
 Each milestone is one or more commits. Every commit must pass `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test`, and leave `git diff --exit-code examples/` clean without running `npm run examples:update`. Run `npm run test:smoke` when a milestone moves files that the build copies or the CLI entry point loads, and `npm run test:consumer` when it touches renderers, install commands, or dependency sets.
 
-1. [ ] **A. Repository cleanup (before `0.1.0`).** Remove `generated_images/` and ignore the folder. Delete `dev/docs/references/previous-code/`, remove its exclusion from `.configra/config.json`, rebuild, and run `node dist/cli/index.js update`. Remove `test-project/`. Decide on the logo set and move the other concepts out. Port anything still open in the archive's `docs/issues.md` into the plans first.
+1. [ ] **A. Repository cleanup.** Remove `generated_images/` and ignore the folder. Delete `dev/docs/references/previous-code/`, remove its exclusion from `.configra/config.json`, rebuild, and run `node dist/cli/index.js update`. Remove `test-project/`. Keep `dev/assets/logos/electric-iris/` and move the other logo concepts out of the repository. Port anything still open in the archive's `docs/issues.md` into the plans first.
 2. [ ] **B. Guardrails.** Add the `import-x/no-restricted-paths` zones, initially allowing the existing `workflow.ts` exception. Add text-preview snapshots beside each example's `plan.json` so later moves can't change the preview either. Add `npm run check`.
 3. [ ] **C. Shared definitions.** Add `components/ids.ts`, `paths.ts`, and `diagnostics.ts`, and move every literal to them. Remove the `available` flag and its diagnostic. Rename the help `CommandSpec`. Add typed config and state serializers. Add a diagnostic code reference to the README, and a unit test that it lists every catalog code.
 4. [ ] **D. Workflow extraction.** Move `workflow.ts` to `generator/` behind a `WorkflowRequest`. Add `cli/request.ts`. Split `output.ts`. Remove the layering exception from milestone B.
 5. [ ] **E. Planner split.** Move `plan.ts` into `generator/plan/` one function at a time, starting with dependencies, selections, and removals, which have the fewest shared dependencies. Replace the hand-written pointer decoding with `fromPointer`.
 6. [ ] **F. Remaining splits.** Split the wizard into its loop, step table, and error mapping. Split `install.ts` into preflight, install, and hook activation. Split the PHP tools and move their assets, then run the smoke and consumer tests.
 7. [ ] **G. Tests.** Add the `SnapshotSource` interface and memory source. Add unit tests for each planner module, the resolver, discovery, and each renderer. Move shared project builders into `tests/fixtures/`. Add the coverage script and use one report to find untested branches.
-8. [ ] **H. Tooling, CI, and docs.** Add `erasableSyntaxOnly`, remove the shell from the build, reuse the CI gates in the release workflow, widen the consumer path filter, and decide on the smoke matrix. Update the refactor plan's filesystem structure and `AGENTS.md`, and record internal changes in `CHANGELOG.md` only where they affect contributors.
+8. [ ] **H. Tooling, CI, and docs.** Add `erasableSyntaxOnly`, remove the shell from the build, reuse the CI gates in the release workflow, and widen the consumer path filter. Update the refactor plan's filesystem structure and `AGENTS.md`, and record internal changes in `CHANGELOG.md` only where they affect contributors.
+9. [ ] **I. Launch gates.** Rerun the refactor plan's [test and release gates](../refactor-plan.md#test-and-release-gates) on the restructured code: the CI matrix, `npm run test:consumer`, the packed tarball's file list, and the documented quickstart from the tarball in a real terminal with real commits. Then return to refactor-plan milestone 7 to publish.
 
 ## Non-goals
 
 - Changes to the CLI flags, JSON output, saved-config or state schemas, diagnostic codes, exit codes, or generated files. `examples/` must stay byte-identical.
 - Next-release features, including shortening the generated Lefthook exclusions.
 - New runtime dependencies. The only new development dependency is `@vitest/coverage-v8`.
-- Rewriting history to drop the images from the Git objects. Decide that separately before merging `refactor` into `main`, since the branch hasn't been merged yet.
+- Rewriting the `refactor` branch history. The squash merge keeps the images out of `main` instead.
+- Reducing the CI matrix.
 
-## Decisions to make
+## Decisions
 
-- **Timing.** Run milestones B–H after `0.1.0` (recommended), or before it at the cost of re-running the launch gates.
-- **Image history.** Leave the 18 MB in the `refactor` branch history, or squash or rewrite before merging into `main`.
-- **Logo set.** Which color set to keep in the repository, and where the concepts go.
-- **Smoke matrix.** Keep all 9 cells or reduce to 6.
+Recorded on 2026-11-29.
+
+- **Timing.** Restructure before `0.1.0` and rerun the launch gates afterwards, so the first published release has the final internal layout.
+- **Image history.** Squash-merge `refactor` into `main` so the stray images never reach `main`'s history.
+- **Logo set.** Keep `electric-iris/` and move the other concepts out of the repository.
+- **Smoke matrix.** Keep all 9 OS and Node.js cells.
