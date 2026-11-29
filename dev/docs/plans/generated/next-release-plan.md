@@ -1,6 +1,6 @@
 # Configra next-release plan
 
-This plan covers the presets, layouts, and integrations deferred from the first release in [refactor-plan.md](refactor-plan.md). Use the same preview, ownership, and installation flow for these additions and verify them in clean consumer fixtures before publishing. Presets for other ecosystems still get the root `package.json` for Lefthook and the root scripts, and use EditorConfig and `.gitignore` alongside their own toolchains.
+This plan covers the presets, layouts, and integrations deferred from the first release in [refactor-plan.md](../archive/refactor-plan.md). Use the same preview, ownership, and installation flow for these additions and verify them in clean consumer fixtures before publishing. Presets for other ecosystems still get the root `package.json` for Lefthook and the root scripts, and use EditorConfig and `.gitignore` alongside their own toolchains.
 
 ## Repository layouts
 
