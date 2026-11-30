@@ -8,7 +8,7 @@ This plan covers the presets, layouts, and integrations deferred from the first 
 - Use the same preview, ownership, and installation flow for every addition. Verify each one in clean consumer fixtures before publishing, and add its cases to `npm run test:consumer`.
 - Presets for other ecosystems still get the root `package.json` for Lefthook and the root scripts, and use EditorConfig and `.gitignore` alongside their own toolchains.
 - Add each new tool's ranges to the fixture manifests in `dev/dependency-sets/` and regenerate them with `npm run generate:ranges`. Add representative selections to `examples/` with `npm run examples:update`.
-- If `0.1.0` was published with a token, add the npm trusted publisher no more than 2 days before the first release from this plan, because an unused configuration expires after 2 days. Then publish through it, and confirm that no npm token remains on npmjs.com or as a secret in the `npm` environment.
+- `0.1.0` was staged with a stage-only token. Add the npm trusted publisher, limited to staged publishing, no more than 2 days before the first release from this plan, because an unused configuration expires after 2 days. Then stage through it, approve with 2FA, and confirm that no npm token remains on npmjs.com or as a secret in the `npm` environment.
 - The first release removed the unused `available` tool flag. Reintroduce it with the first tool that ships before its renderer.
 - When a step's verification passes, add a dated line under its heading saying so, and record the step in `CHANGELOG.md` and `README.md`.
 
@@ -21,12 +21,13 @@ Devella's standalone theme and plugin setups need these presets, and the nested 
 - **WordPress plugin (`wordpress-plugin`).** Check a single plugin as its own project, with the WordPress standards, the PHP tools, and JavaScript and CSS checks scoped to the plugin directory. Read the minimum PHP and WordPress versions from the main plugin file's header.
 - **WordPress theme (`wordpress-theme`).** Check a single theme the same way, reading the minimum versions from the `style.css` header.
 - Have PHPStan use the WordPress stubs alone. A standalone plugin or theme repository doesn't hold the parent site's other plugins and themes, so scanning them would fail in its CI with `Scanned directory … does not exist`, as defect 27 describes. The nested layout in step 2 scans them for children of a site.
-- Report the minimum Node.js, npm, PHP, Composer, and Git versions in the `configra --version --json` document and the output schema, so a tool such as Devella can check prerequisites before a target project exists. The addition doesn't break the output contract, so it keeps the document's `version`.
+- Report the minimum Node.js, npm, PHP, Composer, and Git versions in the `configra --version --json` document and its `version.v1.json` schema, so a tool such as Devella can check prerequisites before a target project exists. Add them as optional fields, which doesn't break the contract, so the document keeps its `version`.
 - Suggest the matching preset when `init` runs in a directory that holds a plugin header or a theme `style.css`, as it suggests `wordpress-site` today.
 
 Verify:
 
 - A plugin and a theme checked on their own, and each inside a site checkout, with the PHP target taken from their headers.
+- `configra --version --json` reports the minimum versions, validates against its schema, keeps its `version`, and still parses with a consumer written for `0.1.0`.
 - A Devella-created site with the WordPress core directory installed by Composer in `wordpress/` and `wp-content` at the root, with a standalone plugin and a standalone theme that each have their own Git repository and hooks.
 
 ### 2. Support nested layouts and npm workspaces
@@ -39,7 +40,8 @@ The package graph built here is the base for every multi-directory preset in lat
 - Let `--config` set standards and formatting per package. Children inherit applicable settings from their nearest selected parent. Explicit child standards merge by language, and explicit child tool and UI lists replace the inherited lists. A WordPress site can use WordPress defaults while a selected plugin or theme uses community JavaScript rules.
 - Use a package graph to track selected package roots, relationships, workspace membership, and Git boundaries. Track configuration ownership, check working directories, and installer roots explicitly so a package can own checks in multiple directories while sharing a lockfile with its peers. Exclude selected child directories from parent-local checks.
 - Have each child's PHPStan files analyse that child and scan the site's other plugins and themes. The first release scans the parent plugin and theme directories, so exclude the child's own directory from its scan list. When directories in a single layout declare different minimum PHP or WordPress versions, suggest the nested layout.
-- Switching back to the single layout keeps the selections and moves their checks to root tooling. Preview removing unchanged owned child tooling under the normal conflict rules.
+- Switching back to the single layout keeps the selections and moves their checks to root tooling. Two children can override standards or tools in ways one root configuration can't hold, so keep each child's overrides saved for a later switch back, apply the site's settings to every child in the single layout, and show in the preview which checks change for each child. Preview removing unchanged owned child tooling under the normal conflict rules.
+- Keep a selected single-file package, such as a must-use plugin file, under the site's tooling, so it needs no child manifest.
 - Child `.configra/` folders, entry files, and manifests sit inside distributable plugins and themes. Document how to exclude them from release archives, such as with `.distignore`.
 - Use paths for independent nested packages and exact registered names for npm workspaces. Validate duplicate names across all registered workspaces, including unselected ones.
 
@@ -49,6 +51,7 @@ Verify:
 - Inheritance, per-package overrides such as a child using community rules, explicit selection and replay, duplicate workspace names, one aggregate visit per selected package, and staged routing.
 - Child checks run from both the root and the child directory.
 - Safe cleanup when switching layouts or deselecting a directory.
+- A round trip from nested to single and back, with two children that use different JavaScript standards, restores each child's overrides.
 
 ### 3. Extend the launch languages and commit checks
 
