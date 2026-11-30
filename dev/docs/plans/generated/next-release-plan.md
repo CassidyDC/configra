@@ -20,7 +20,7 @@ Devella's standalone theme and plugin setups need these presets, and the nested 
 
 - **WordPress plugin (`wordpress-plugin`).** Check a single plugin as its own project, with the WordPress standards, the PHP tools, and JavaScript and CSS checks scoped to the plugin directory. Read the minimum PHP and WordPress versions from the main plugin file's header.
 - **WordPress theme (`wordpress-theme`).** Check a single theme the same way, reading the minimum versions from the `style.css` header.
-- Have PHPStan use the WordPress stubs alone. A standalone plugin or theme repository doesn't hold the parent site's other plugins and themes, so scanning them would fail in its CI with `Scanned directory … does not exist`, as defect 27 describes. The nested layout in step 2 scans them for children of a site.
+- Have PHPStan use the WordPress stubs alone. A standalone plugin or theme repository doesn't hold the parent site's other plugins and themes, so scanning them would let PHPStan see them on a developer's machine but not in CI, and the same commit could pass in one and fail in the other. The nested layout in step 2 scans them for children of a site, where they're part of the same checkout.
 - Report the minimum Node.js, npm, PHP, Composer, and Git versions in the `configra --version --json` document and its `version.v1.json` schema, so a tool such as Devella can check prerequisites before a target project exists. Add them as optional fields, which doesn't break the contract, so the document keeps its `version`.
 - Suggest the matching preset when `init` runs in a directory that holds a plugin header or a theme `style.css`, as it suggests `wordpress-site` today.
 
