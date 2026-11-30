@@ -4,7 +4,7 @@ This plan covers the presets, layouts, and integrations deferred from the first 
 
 ## How to work through the steps
 
-- Work through the steps in order. Each step builds on the ones before it, such as the package graph that the multi-directory presets reuse, and ends in a state that can be released on its own as a minor version.
+- Work through the steps in order. Steps 1 and 2 come first because Devella's standalone and child-local tooling setups depend on them. Each step builds on the ones before it, such as the package graph that the multi-directory presets reuse, and ends in a state that can be released on its own as a minor version.
 - Use the same preview, ownership, and installation flow for every addition. Verify each one in clean consumer fixtures before publishing, and add its cases to `npm run test:consumer`.
 - Presets for other ecosystems still get the root `package.json` for Lefthook and the root scripts, and use EditorConfig and `.gitignore` alongside their own toolchains.
 - Add each new tool's ranges to the fixture manifests in `dev/dependency-sets/` and regenerate them with `npm run generate:ranges`. Add representative selections to `examples/` with `npm run examples:update`.
@@ -14,7 +14,43 @@ This plan covers the presets, layouts, and integrations deferred from the first 
 
 ## Steps
 
-### 1. Extend the launch languages and commit checks
+### 1. Add the WordPress plugin and theme presets
+
+Devella's standalone theme and plugin setups need these presets, and the nested layout in step 2 reuses them for its children.
+
+- **WordPress plugin (`wordpress-plugin`).** Check a single plugin as its own project, with the WordPress standards, the PHP tools, and JavaScript and CSS checks scoped to the plugin directory. Read the minimum PHP and WordPress versions from the main plugin file's header.
+- **WordPress theme (`wordpress-theme`).** Check a single theme the same way, reading the minimum versions from the `style.css` header.
+- Have PHPStan use the WordPress stubs alone. A standalone plugin or theme repository doesn't hold the parent site's other plugins and themes, so scanning them would fail in its CI with `Scanned directory … does not exist`, as defect 27 describes. The nested layout in step 2 scans them for children of a site.
+- Report the minimum Node.js, npm, PHP, Composer, and Git versions in the `configra --version --json` document and the output schema, so a tool such as Devella can check prerequisites before a target project exists. The addition doesn't break the output contract, so it keeps the document's `version`.
+- Suggest the matching preset when `init` runs in a directory that holds a plugin header or a theme `style.css`, as it suggests `wordpress-site` today.
+
+Verify:
+
+- A plugin and a theme checked on their own, and each inside a site checkout, with the PHP target taken from their headers.
+- A Devella-created site with the WordPress core directory installed by Composer in `wordpress/` and `wp-content` at the root, with a standalone plugin and a standalone theme that each have their own Git repository and hooks.
+
+### 2. Support nested layouts and npm workspaces
+
+The package graph built here is the base for every multi-directory preset in later steps.
+
+- Add the opt-in `nested` layout, chosen with `--layout <id>` and saved as `layout` in selections. Start with WordPress sites, extend it to other projects, and support existing npm workspaces. Fresh setups keep defaulting to `single`. Let users discover and select packages, override inherited settings, and run checks from the root or an individual package.
+- In a nested WordPress site, configure selected plugins and themes as child projects with a path, the `wordpress-plugin` or `wordpress-theme` preset from step 1, and optional settings overrides. Each child inherits applicable site settings and owns its entry files, `.configra/` folder, local tooling, dependencies, and `package.json` scripts, including children whose tools all come from Composer.
+- Make each child's checks runnable from the root through the aggregate `lint` script and from the child directory through its own scripts, so they work whether the editor workspace is the site or a single plugin or theme. Add `lint:local` for root-only checks. Have aggregate checks delegate to each child once by path, and route staged checks to each selected child through the shared Git hooks.
+- Let `--config` set standards and formatting per package. Children inherit applicable settings from their nearest selected parent. Explicit child standards merge by language, and explicit child tool and UI lists replace the inherited lists. A WordPress site can use WordPress defaults while a selected plugin or theme uses community JavaScript rules.
+- Use a package graph to track selected package roots, relationships, workspace membership, and Git boundaries. Track configuration ownership, check working directories, and installer roots explicitly so a package can own checks in multiple directories while sharing a lockfile with its peers. Exclude selected child directories from parent-local checks.
+- Have each child's PHPStan files analyse that child and scan the site's other plugins and themes. The first release scans the parent plugin and theme directories, so exclude the child's own directory from its scan list. When directories in a single layout declare different minimum PHP or WordPress versions, suggest the nested layout.
+- Switching back to the single layout keeps the selections and moves their checks to root tooling. Preview removing unchanged owned child tooling under the normal conflict rules.
+- Child `.configra/` folders, entry files, and manifests sit inside distributable plugins and themes. Document how to exclude them from release archives, such as with `.distignore`.
+- Use paths for independent nested packages and exact registered names for npm workspaces. Validate duplicate names across all registered workspaces, including unselected ones.
+
+Verify:
+
+- Exercise a nested WordPress site, a mixed nested project, and a mixed npm workspace.
+- Inheritance, per-package overrides such as a child using community rules, explicit selection and replay, duplicate workspace names, one aggregate visit per selected package, and staged routing.
+- Child checks run from both the root and the child directory.
+- Safe cleanup when switching layouts or deselecting a directory.
+
+### 3. Extend the launch languages and commit checks
 
 These additions reuse the existing presets and tools, so they need no new infrastructure.
 
@@ -33,7 +69,7 @@ Verify:
 - The merge, revert, fixup, and squash cases against both commitlint and the generated script.
 - `lefthook dump` prints the same merged configuration before and after shortening the exclusions.
 
-### 2. Add repository integrations
+### 4. Add repository integrations
 
 These opt-ins apply to every preset, including the launch ones.
 
@@ -41,7 +77,7 @@ These opt-ins apply to every preset, including the launch ones.
 - **GitHub Actions.** Offer a `.github/workflows/quality.yml` workflow that runs the generated project checks on pull requests. Offer `actionlint` as a separate option for checking workflow files.
 - **Agent instructions.**
   - Offer a root `AGENTS.md` as an opt-in for projects that want to document their development workflow and commit policy.
-  - Generate a short `AGENTS.md` with the project layout, package-specific working directories where applicable, and commands for setup, linting, formatting, builds, and tests. Include only commands available in the target project. Identify generated files and where to change their inputs when applicable.
+  - Generate a short `AGENTS.md` with the project layout, each package's working directory from the step 2 package graph where applicable, and commands for setup, linting, formatting, builds, and tests. Include only commands available in the target project. Identify generated files and where to change their inputs when applicable.
   - Document when to commit, which files to stage, and how to write the subject. Offer a commit-after-verification instruction as an explicit project choice, as Configra uses for its own repository. Recommend staging only the task's changes. For plain subjects, recommend a sentence-case imperative without a prefix, such as `Add the contributor guide`. For Conventional Commits, give an example such as `docs: add agent guidance`. With validation off, omit any generated commit-message format rule.
   - Derive commands, package paths, and commit-message guidance from the same resolved settings used to generate scripts and hooks. Keep project-specific coding guidance short, including the target package's JavaScript module conventions where applicable.
   - Include `AGENTS.md` in the normal preview. Preserve an existing unowned file and show any differing proposed guidance for manual adoption. Apply the existing ownership and conflict rules to files Configra generated.
@@ -52,29 +88,7 @@ Verify:
 - Opt-ins preserve existing VS Code JSONC settings and comments, and agent guidance.
 - Each generated agent commit policy matches the hook configuration.
 
-### 3. Support nested layouts and npm workspaces
-
-The package graph built here is the base for every multi-directory preset in later steps.
-
-- Add the opt-in `nested` layout, chosen with `--layout <id>` and saved as `layout` in selections. Start with WordPress sites, extend it to other projects, and support existing npm workspaces. Fresh setups keep defaulting to `single`. Let users discover and select packages, override inherited settings, and run checks from the root or an individual package.
-- In a nested WordPress site, configure selected plugins and themes as child projects with a path and optional settings overrides. Each child inherits applicable site settings and owns its entry files, `.configra/` folder, local tooling, dependencies, and `package.json` scripts, including children whose tools all come from Composer.
-- Make each child's checks runnable from the root through the aggregate `lint` script and from the child directory through its own scripts, so they work whether the editor workspace is the site or a single plugin or theme. Add `lint:local` for root-only checks. Have aggregate checks delegate to each child once by path, and route staged checks to each selected child through the shared Git hooks.
-- Let `--config` set standards and formatting per package. Children inherit applicable settings from their nearest selected parent. Explicit child standards merge by language, and explicit child tool and UI lists replace the inherited lists. A WordPress site can use WordPress defaults while a selected plugin or theme uses community JavaScript rules.
-- Use a package graph to track selected package roots, relationships, workspace membership, and Git boundaries. Track configuration ownership, check working directories, and installer roots explicitly so a package can own checks in multiple directories while sharing a lockfile with its peers. Exclude selected child directories from parent-local checks.
-- Have each child's PHPStan files analyse that child and scan the site's other plugins and themes. The first release scans the parent plugin and theme directories, so exclude the child's own directory from its scan list. When directories in a single layout declare different minimum PHP or WordPress versions, suggest the nested layout.
-- Switching back to the single layout keeps the selections and moves their checks to root tooling. Preview removing unchanged owned child tooling under the normal conflict rules.
-- Child `.configra/` folders, entry files, and manifests sit inside distributable plugins and themes. Document how to exclude them from release archives, such as with `.distignore`.
-- Use paths for independent nested packages and exact registered names for npm workspaces. Validate duplicate names across all registered workspaces, including unselected ones.
-- Extend the agent instructions from step 2 with each package's working directory.
-
-Verify:
-
-- Exercise a nested WordPress site, a mixed nested project, and a mixed npm workspace.
-- Inheritance, per-package overrides such as a child using community rules, explicit selection and replay, duplicate workspace names, one aggregate visit per selected package, and staged routing.
-- Child checks run from both the root and the child directory.
-- Safe cleanup when switching layouts or deselecting a directory.
-
-### 4. Add the PHP and Laravel presets
+### 5. Add the PHP and Laravel presets
 
 These reuse the Composer installation and PHP tools from the first release.
 
@@ -86,18 +100,18 @@ Verify:
 - A standalone PHP package with clean Composer installs on the minimum and latest supported PHP and Composer versions.
 - Pint and Larastan in a Laravel fixture, with Laravel's Vite config left unchanged.
 
-### 5. Add the web frontend presets and Vite
+### 6. Add the web frontend presets and Vite
 
 - **Standalone web frontend (`web-frontend`).** Configure browser globals and frontend asset checks for JavaScript or TypeScript. Offer React and Vue as UI choices and suggest Vite when the user opts into a build setup. [Vite project templates](https://vite.dev/guide/)
 - **Next.js (`nextjs`).** Enable React as part of the preset. Generate an ESLint flat config using `eslint-config-next/core-web-vitals` and add `eslint-config-next/typescript` when TypeScript is selected. Run lint through the ESLint CLI and retain the project's Next.js development and build commands. [Next.js ESLint setup](https://nextjs.org/docs/app/api-reference/config/eslint)
-- **Vite.** Offer an opt-in Vite build for standalone web frontends. Step 6 extends it to WordPress themes and plugins.
+- **Vite.** Offer an opt-in Vite build for standalone web frontends. Step 7 extends it to WordPress themes and plugins.
 
 Verify:
 
 - The Next.js flat config with and without TypeScript, and that the project's Next.js commands stay unchanged.
 - A web frontend with React and with Vue, with and without the Vite build.
 
-### 6. Add WordPress builds
+### 7. Add WordPress builds
 
 - **WordPress builds.** Offer `@wordpress/build` as the default when WordPress build setup is selected and the project meets its layout and WordPress version requirements. Offer `@wordpress/scripts` as a selectable option and as the default for projects that require its Webpack-based block build. Preserve an existing builder selection on update unless the user chooses to switch. Keep standalone Webpack setup available as an independent option. [WordPress build](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-wp-build/) · [WordPress scripts](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-scripts/)
 - **WordPress Webpack configuration.** For `@wordpress/scripts`, generate an editable `webpack.config.js` or `webpack.config.mjs` based on the target package's module type. Import the default export from `@wordpress/scripts/config/webpack.config.js` and add the selected project overrides. Preserve upstream block entry discovery, dependency extraction, and asset metadata. Apply each override to its intended config whether WordPress exports one config or separate script and module configs. Pass the generated filename explicitly with `--config` to both `wp-scripts build` and `wp-scripts start`. [Extending the WordPress Webpack config](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-scripts/#extending-the-webpack-config)
@@ -108,7 +122,7 @@ Verify:
 - Both WordPress builders, including both upstream Webpack config shapes.
 - Vite and `wp-scripts` built in both orders in a mixed fixture, with both builders keeping their assets and metadata.
 
-### 7. Add the Python and Django presets
+### 8. Add the Python and Django presets
 
 Python needs a new installer path and format-aware TOML edits for `pyproject.toml`, so build both first.
 
@@ -125,9 +139,9 @@ Verify:
 - Edits to an existing `pyproject.toml` keep unrelated tables and comments.
 - Django checks, with and without the optional mypy setup.
 
-### 8. Add the Go, Rust, Tauri, and Wails presets
+### 9. Add the Go, Rust, Tauri, and Wails presets
 
-Tauri and Wails combine a web frontend from step 5 with a Go or Rust module, routed through the package graph from step 3.
+Tauri and Wails combine a web frontend from step 6 with a Go or Rust module, routed through the package graph from step 2.
 
 - **Go (`go`).** Wire `gofmt` into project checks and Git hooks. Offer `go vet ./...` as an opt-in for full local and CI checks.
 - **Rust (`rust`).** Wire `rustfmt` into project checks and Git hooks. Offer `cargo clippy` as an opt-in for full local and CI checks.
@@ -139,7 +153,7 @@ Verify:
 - Go and Rust formatting and the optional analysis in standalone fixtures.
 - Tauri and Wails routing, with each check running in its own directory and Wails bindings excluded.
 
-### 9. Add the macOS app preset
+### 10. Add the macOS app preset
 
 - **macOS app (`macos-app`).** Add a `swift` language for native SwiftUI and AppKit apps, without separate UI IDs until a tool treats them differently.
   - Generate `.swift-format` for Apple's swift-format, which ships with Xcode 16 and later, with the shared line width and Xcode's 4-space indentation, and match it in a `[*.swift]` EditorConfig section. Run `swift format lint --strict` in checks and hooks and `swift format --in-place` for explicit fixes.
@@ -154,7 +168,7 @@ Verify:
 - Run the consumer fixtures on a macOS runner, with and without SwiftLint installed.
 - Xcode-managed files stay out of every check, and the `xcodebuild` opt-in stays out of Git hooks.
 
-### 10. Add the opt-in file linters
+### 11. Add the opt-in file linters
 
 Each of these is independent, so they can ship in any order or across several releases.
 
