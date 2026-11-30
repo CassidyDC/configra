@@ -8,6 +8,7 @@ This plan covers the presets, layouts, and integrations deferred from the first 
 - Use the same preview, ownership, and installation flow for every addition. Verify each one in clean consumer fixtures before publishing, and add its cases to `npm run test:consumer`.
 - Presets for other ecosystems still get the root `package.json` for Lefthook and the root scripts, and use EditorConfig and `.gitignore` alongside their own toolchains.
 - Add each new tool's ranges to the fixture manifests in `dev/dependency-sets/` and regenerate them with `npm run generate:ranges`. Add representative selections to `examples/` with `npm run examples:update`.
+- The first release removed the unused `available` tool flag. Reintroduce it with the first tool that ships before its renderer.
 - When a step's verification passes, add a dated line under its heading saying so, and record the step in `CHANGELOG.md` and `README.md`.
 
 ## Steps
@@ -40,7 +41,7 @@ These opt-ins apply to every preset, including the launch ones.
 - **Agent instructions.**
   - Offer a root `AGENTS.md` as an opt-in for projects that want to document their development workflow and commit policy.
   - Generate a short `AGENTS.md` with the project layout, package-specific working directories where applicable, and commands for setup, linting, formatting, builds, and tests. Include only commands available in the target project. Identify generated files and where to change their inputs when applicable.
-  - Document when to commit, which files to stage, and how to write the subject. Offer a commit-after-verification instruction as an explicit project choice, as Configra uses for its own repository. Recommend staging only the task's changes. For plain subjects, recommend a sentence-case imperative without a prefix, such as `Add agent guidance to the refactor plan`. For Conventional Commits, give an example such as `docs: add agent guidance`. With validation off, omit any generated commit-message format rule.
+  - Document when to commit, which files to stage, and how to write the subject. Offer a commit-after-verification instruction as an explicit project choice, as Configra uses for its own repository. Recommend staging only the task's changes. For plain subjects, recommend a sentence-case imperative without a prefix, such as `Add the contributor guide`. For Conventional Commits, give an example such as `docs: add agent guidance`. With validation off, omit any generated commit-message format rule.
   - Derive commands, package paths, and commit-message guidance from the same resolved settings used to generate scripts and hooks. Keep project-specific coding guidance short, including the target package's JavaScript module conventions where applicable.
   - Include `AGENTS.md` in the normal preview. Preserve an existing unowned file and show any differing proposed guidance for manual adoption. Apply the existing ownership and conflict rules to files Configra generated.
 
@@ -59,7 +60,7 @@ The package graph built here is the base for every multi-directory preset in lat
 - Make each child's checks runnable from the root through the aggregate `lint` script and from the child directory through its own scripts, so they work whether the editor workspace is the site or a single plugin or theme. Add `lint:local` for root-only checks. Have aggregate checks delegate to each child once by path, and route staged checks to each selected child through the shared Git hooks.
 - Let `--config` set standards and formatting per package. Children inherit applicable settings from their nearest selected parent. Explicit child standards merge by language, and explicit child tool and UI lists replace the inherited lists. A WordPress site can use WordPress defaults while a selected plugin or theme uses community JavaScript rules.
 - Use a package graph to track selected package roots, relationships, workspace membership, and Git boundaries. Track configuration ownership, check working directories, and installer roots explicitly so a package can own checks in multiple directories while sharing a lockfile with its peers. Exclude selected child directories from parent-local checks.
-- Have each child's PHPStan files analyse that child and scan the site's other plugins and themes. When directories in a single layout declare different minimum PHP or WordPress versions, suggest the nested layout.
+- Have each child's PHPStan files analyse that child and scan the site's other plugins and themes. The first release scans the parent plugin and theme directories, so exclude the child's own directory from its scan list. When directories in a single layout declare different minimum PHP or WordPress versions, suggest the nested layout.
 - Switching back to the single layout keeps the selections and moves their checks to root tooling. Preview removing unchanged owned child tooling under the normal conflict rules.
 - Child `.configra/` folders, entry files, and manifests sit inside distributable plugins and themes. Document how to exclude them from release archives, such as with `.distignore`.
 - Use paths for independent nested packages and exact registered names for npm workspaces. Validate duplicate names across all registered workspaces, including unselected ones.
@@ -174,3 +175,6 @@ Add these when real use shows the need, not as a scheduled step.
 
 - Add a standalone, read-only `configra discover` command if the report in `--dry-run` output proves too limited for scripts and editors.
 - Add resume and rollback through a recovery journal if the pending-run marker leaves too many interrupted runs to resolve by hand.
+- Accept full `.gitignore` syntax in exclusions if the three forms the first release accepts prove too limited.
+- Escape glob and shell characters in package paths if users need paths that the first release rejects.
+- Support selecting a plugin or theme directory that is a symbolic link, which the first release reports and leaves out.
