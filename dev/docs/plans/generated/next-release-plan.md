@@ -1,6 +1,6 @@
 # Configra next-release plan
 
-This plan covers the presets, layouts, and integrations deferred from the first release in [refactor-plan.md](../archive/refactor-plan.md). Start it after [rebuild-plan.md](rebuild-plan.md) publishes `0.1.0`.
+This plan covers the presets, layouts, and integrations deferred from the first release in [refactor-plan.md](../archive/refactor-plan.md), and the work that [rebuild-plan.md](rebuild-plan.md) defers. Start it after [rebuild-plan.md](rebuild-plan.md) publishes `0.1.0`.
 
 ## How to work through the steps
 
@@ -8,6 +8,7 @@ This plan covers the presets, layouts, and integrations deferred from the first 
 - Use the same preview, ownership, and installation flow for every addition. Verify each one in clean consumer fixtures before publishing, and add its cases to `npm run test:consumer`.
 - Presets for other ecosystems still get the root `package.json` for Lefthook and the root scripts, and use EditorConfig and `.gitignore` alongside their own toolchains.
 - Add each new tool's ranges to the fixture manifests in `dev/dependency-sets/` and regenerate them with `npm run generate:ranges`. Add representative selections to `examples/` with `npm run examples:update`.
+- If `0.1.0` was published with a token, add the npm trusted publisher no more than 2 days before the first release from this plan, because an unused configuration expires after 2 days. Then publish through it and confirm no token remains.
 - The first release removed the unused `available` tool flag. Reintroduce it with the first tool that ships before its renderer.
 - When a step's verification passes, add a dated line under its heading saying so, and record the step in `CHANGELOG.md` and `README.md`.
 
