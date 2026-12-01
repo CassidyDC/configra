@@ -23,11 +23,13 @@ Devella's standalone theme and plugin setups need these presets, and the nested 
 - Have PHPStan use the WordPress stubs alone. A standalone plugin or theme repository doesn't hold the parent site's other plugins and themes, so scanning them would let PHPStan see them on a developer's machine but not in CI, and the same commit could pass in one and fail in the other. The nested layout in step 2 scans them for children of a site, where they're part of the same checkout.
 - Report the minimum Node.js, npm, PHP, Composer, and Git versions in the `configra --version --json` document and its `version.v1.json` schema, so a tool such as Devella can check prerequisites before a target project exists. Add them as optional fields, which doesn't break the contract, so the document keeps its `version`.
 - Suggest the matching preset when `init` runs in a directory that holds a plugin header or a theme `style.css`, as it suggests `wordpress-site` today.
+- Accept a decision for each conflict from a caller, through a repeatable flag that names a conflict ID and `retain` or `replace`. `--on-conflict` settles every conflict the same way, and the saved decisions hold only `retain`, so a tool that runs Configra with `--json`, such as Devella, can't offer its own conflict prompts.
 
 Verify:
 
 - A plugin and a theme checked on their own, and each inside a site checkout, with the PHP target taken from their headers.
 - `configra --version --json` reports the minimum versions, validates against its schema, keeps its `version`, and still parses with a consumer written for `0.1.0`.
+- A `--json` run that passes a decision for each conflict applies a mix of `retain` and `replace`, and saves the retained ones.
 - A Devella-created site with the WordPress core directory installed by Composer in `wordpress/` and `wp-content` at the root, with a standalone plugin and a standalone theme that each have their own Git repository and hooks.
 
 ### 2. Support nested layouts and npm workspaces
