@@ -30,13 +30,16 @@ import {
 import { checkPrerequisites, discover } from "./discover.js";
 import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
 import { installWith } from "./install.js";
-import { preflight, unsupportedPackageManagers } from "./preflight.js";
+import { plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
 import { normalizeSelections } from "./normalize.js";
 import { composerInstallerPlugin, configPath, schemaUrlFor, statePath } from "../constants.js";
-import { createPlan, type Plan } from "./plan/index.js";
+import { buildGraph, type PackageGraph } from "./graph.js";
+import { emptyDependencies, mergeDependencies, sortDependencies } from "./plan/dependencies.js";
+import { createPlan, type PackagePlan, type Plan } from "./plan/index.js";
+import { aggregateScripts } from "./plan/scripts.js";
 import { serializeState } from "./serialize.js";
 import { resolveSettings } from "./resolve.js";
-import { withWordPressDefaults } from "./wordpress.js";
+import { isPackageFile, withWordPressDefaults } from "./wordpress.js";
 import { configSchema, type SavedConfig } from "../schemas/config.js";
 import { stateSchema, type OwnershipState } from "../schemas/state.js";
 import { parseVersioned } from "../schemas/validate.js";
@@ -92,6 +95,7 @@ export interface WorkflowRequest {
   /** A config file to use instead of the saved one, relative to the caller's working directory. */
   config?: string;
   project?: string;
+  layout?: string;
   packages?: string[];
   languages?: string[];
   ui?: string[];
@@ -181,8 +185,15 @@ function fail(report: WorkflowReport, diagnostics: Diagnostic[]): WorkflowReport
  * run gives it something to check, so a caller can keep one tool list while packages come and go. Only a
  * tool passed with `--tools` in this run is an error.
  */
-function idleDiagnostics(idle: ResolvedSettings["idle"], args: WorkflowRequest): Diagnostic[] {
-  return idle.map(({ tool, reason }) => {
+function idleDiagnostics(
+  idle: ResolvedSettings["idle"],
+  args: WorkflowRequest,
+  packages: readonly PackagePlan[] = [],
+): Diagnostic[] {
+  // In the nested layout, the project keeps a tool selected for the packages that inherit it.
+  const used = idle.filter(({ tool }) => !packages.some((item) => item.plan.tools.includes(tool)));
+
+  return used.map(({ tool, reason }) => {
     const problem = `${tools[tool].label} has nothing to check because ${reason}`;
 
     return args.toolsPassed === true && args.tools?.includes(tool)
@@ -203,14 +214,18 @@ function idleDiagnostics(idle: ResolvedSettings["idle"], args: WorkflowRequest):
  */
 function validatePackages(
   snapshot: Snapshot,
-  selected: readonly string[],
+  selections: Selections,
 ): { packages: string[]; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
-  const packages = [...new Set(selected.map((path) => realSpelling(snapshot.root, path, snapshot.reader)))].sort();
+  const packages = [
+    ...new Set(selections.packages.map((path) => realSpelling(snapshot.root, path, snapshot.reader))),
+  ].sort();
 
   for (const path of packages) {
     const entry = snapshot.entry(path);
-    const isMuPluginFile = entry.kind === "file" && path.endsWith(".php");
+
+    // Only a site checks a single file, such as a must-use plugin. A nested package is a directory.
+    const isMuPluginFile = entry.kind === "file" && isPackageFile(path) && projects[selections.project].usesPackages;
 
     if (entry.kind === "symlink") {
       diagnostics.push({
@@ -273,6 +288,129 @@ export function decisionDiagnostics(
 }
 
 /**
+ * Returns the entries of a record whose keys are paths inside a directory, with the keys made relative to
+ * it. Paths inside one of the `deeper` directories belong to a package nested further in, so they're left out.
+ */
+function inside<T>(
+  record: Readonly<Record<string, T>>,
+  directory: string,
+  deeper: readonly string[],
+): Record<string, T> {
+  const prefix = `${directory}/`;
+
+  return Object.fromEntries(
+    Object.entries(record).flatMap(([path, value]) =>
+      path.startsWith(prefix) && !deeper.some((other) => path.startsWith(`${other}/`))
+        ? [[path.slice(prefix.length), value]]
+        : [],
+    ),
+  );
+}
+
+/**
+ * Lists the aggregate scripts each package directly inside `parent` has, for the parent's own to run.
+ */
+function childScripts(
+  children: readonly string[],
+  parent: string,
+  plans: readonly PackagePlan[],
+): Array<{ path: string; scripts: string[] }> {
+  return children.map((path) => {
+    const directory = parent === "." ? path : `${parent}/${path}`;
+    const names = plans.find((item) => item.path === directory)?.plan.scripts.map((script) => script.name) ?? [];
+
+    return { path, scripts: aggregateScripts.filter((name) => names.includes(name)) };
+  });
+}
+
+/**
+ * Plans each nested package in its own directory, the innermost first, so every package knows the scripts
+ * of the packages inside it. Each plan reads the part of the project's state, decisions, and pending-run
+ * marker that lies in its directory.
+ */
+function planPackages(
+  graph: PackageGraph,
+  snapshot: Snapshot,
+  state: OwnershipState | undefined,
+  decisions: Readonly<Record<string, ConflictAction>>,
+  pending: ReadonlySet<string> | undefined,
+  input: { configraVersion: string; schemaUrl: string; onConflict?: ConflictAction },
+): PackagePlan[] {
+  const plans: PackagePlan[] = [];
+
+  for (const node of [...graph.packages].reverse()) {
+    const deeper = graph.packages.filter((other) => other.path.startsWith(`${node.path}/`)).map((other) => other.path);
+    const directory = snapshot.within(node.path);
+    const pendingHere = pending
+      ? new Set(Object.keys(inside(Object.fromEntries([...pending].map((path) => [path, true])), node.path, deeper)))
+      : undefined;
+
+    const settings = resolveSettings(node.selections, directory, pendingHere, {
+      children: node.children,
+      ...(node.scanParents.length > 0 ? { scanParents: node.scanParents } : {}),
+    });
+
+    const pendingComposer = state?.packages?.[node.path]?.pendingComposer;
+    const decided = inside(decisions, node.path, deeper);
+
+    const plan = createPlan({
+      ...input,
+      snapshot: directory,
+      settings,
+      state: state && {
+        version: 1,
+        configraVersion: state.configraVersion,
+        files: inside(state.files, node.path, deeper),
+        ...(pendingComposer ? { pendingComposer } : {}),
+      },
+      ...(Object.keys(decided).length > 0 ? { decisions: decided } : {}),
+      ...(pendingHere ? { pending: pendingHere } : {}),
+      nested: true,
+      children: childScripts(node.children, node.path, plans),
+    });
+
+    plans.push({ path: node.path, plan, settings });
+  }
+
+  return plans.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/**
+ * Notes each directory whose own tooling this run removes, because it's no longer a nested package. The
+ * files Configra doesn't own stay there, and the entry files among them load files that are gone.
+ */
+function removedToolingNotes(
+  selections: Selections,
+  state: OwnershipState | undefined,
+  graph: PackageGraph,
+): Diagnostic[] {
+  const nested = new Set(graph.packages.map((node) => node.path));
+
+  return Object.keys(state?.packages ?? {})
+    .filter((path) => !nested.has(path))
+    .sort()
+    .map((path) => {
+      const { project: _project, ...overrides } = selections.overrides[path] ?? {};
+      const settings = Object.keys(overrides);
+
+      const checkedBy = !selections.packages.includes(path)
+        ? "It's no longer selected, so nothing checks it."
+        : `The project's tooling now checks it with the project's settings.${
+            settings.length > 0
+              ? ` Its own ${settings.join(", ")} settings stay saved, so --layout nested restores them.`
+              : ""
+          }`;
+
+      return {
+        code: "PLAN_PACKAGE_TOOLING_REMOVED" as const,
+        severity: "warning" as const,
+        path,
+        message: `${path} no longer has its own tooling. ${checkedBy} Configra leaves the files it doesn't own there. Delete its entry files, which load files this run removes, and the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs.`,
+      };
+    });
+}
+
+/**
  * Lists the commands later phases would run, marked approved only when their flag was passed. The install
  * runs where npm would run it, which is the enclosing workspace root when the project is a workspace member.
  */
@@ -300,6 +438,28 @@ function plannedCommands(plan: Plan, args: WorkflowRequest, snapshot: Snapshot):
     commands.push({ phase: "install", manager: "composer", ...composer, cwd: ".", approved: args.install });
   }
 
+  // Each nested package installs its own tools in its own directory.
+  for (const { path, plan: nested } of plan.packages) {
+    const manifestChanged = nested.changes.some((change) => change.path === "package.json");
+
+    if (nested.managedPackages.npm.length > 0 && (manifestChanged || args.install)) {
+      commands.push({
+        phase: "install",
+        manager: "npm",
+        ...npmInstall,
+        args: [...npmInstall.args],
+        cwd: path,
+        approved: args.install,
+      });
+    }
+
+    const nestedComposer = composerCommand(nested, args, snapshot.within(path));
+
+    if (nestedComposer) {
+      commands.push({ phase: "install", manager: "composer", ...nestedComposer, cwd: path, approved: args.install });
+    }
+  }
+
   if (
     plan.tools.includes("lefthook") &&
     (args.installHooks || plan.changes.some((change) => change.path === "lefthook.yml" && change.action === "create"))
@@ -314,6 +474,22 @@ function plannedCommands(plan: Plan, args: WorkflowRequest, snapshot: Snapshot):
   }
 
   return commands;
+}
+
+/**
+ * Returns the dependency changes of the project and its nested packages together, for the report.
+ */
+function allDependencies(plan: Plan): Plan["dependencies"] {
+  const total = emptyDependencies();
+
+  for (const owner of [plan, ...plan.packages.map((item) => item.plan)]) {
+    mergeDependencies(total, owner.dependencies);
+  }
+
+  total.npm.remove = [...new Set(total.npm.remove)];
+  total.composer.remove = [...new Set(total.composer.remove)];
+
+  return sortDependencies(total);
 }
 
 /**
@@ -485,6 +661,7 @@ export function planWorkflow(
   const normalized = normalizeSelections(
     {
       ...(args.project !== undefined ? { project: args.project } : {}),
+      ...(args.layout !== undefined ? { layout: args.layout } : {}),
       ...(args.packages !== undefined ? { packages: args.packages } : {}),
       ...(args.languages !== undefined ? { languages: args.languages } : {}),
       ...(args.ui !== undefined ? { ui: args.ui } : {}),
@@ -502,7 +679,7 @@ export function planWorkflow(
     return { ...result, report: fail(report, []) };
   }
 
-  const validated = validatePackages(snapshot, normalized.selections.packages);
+  const validated = validatePackages(snapshot, normalized.selections);
 
   if (validated.diagnostics.length > 0) {
     return { ...result, report: fail(report, validated.diagnostics) };
@@ -512,9 +689,17 @@ export function planWorkflow(
 
   report.diagnostics.push(...repositories.diagnostics);
 
+  // A path typed in another case is saved the way the filesystem spells it, with its overrides.
+  const respelled = new Map(
+    normalized.selections.packages.map((path) => [path, realSpelling(snapshot.root, path, snapshot.reader)]),
+  );
+
   const spelled = {
     ...normalized.selections,
     packages: validated.packages,
+    overrides: Object.fromEntries(
+      Object.entries(normalized.selections.overrides).map(([path, value]) => [respelled.get(path) ?? path, value]),
+    ),
     repositories: repositories.paths,
   };
 
@@ -530,15 +715,52 @@ export function planWorkflow(
     : spelled;
 
   const detected = withWordPressDefaults(answered, snapshot);
-  const { selections } = detected;
 
   report.diagnostics.push(...detected.diagnostics);
+
+  const graph: PackageGraph =
+    detected.selections.layout === "nested"
+      ? buildGraph(detected.selections, snapshot, detected.selections.repositories)
+      : { packages: [], children: [], diagnostics: [] };
+
+  if (graph.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    return { ...result, report: fail(report, graph.diagnostics) };
+  }
+
+  report.diagnostics.push(...graph.diagnostics);
+
+  // Each nested package saves its preset with the project, so a later run doesn't detect it again.
+  const selections: Selections = {
+    ...detected.selections,
+    overrides: {
+      ...detected.selections.overrides,
+      ...Object.fromEntries(
+        graph.packages.map((node) => [
+          node.id,
+          { ...detected.selections.overrides[node.id], project: node.selections.project },
+        ]),
+      ),
+    },
+  };
+
+  report.diagnostics.push(...removedToolingNotes(selections, state, graph));
 
   const files = runFiles(root, environment.runner);
   const pending = readPendingRun(files);
   const pendingPaths = pending ? new Set(pending) : undefined;
-  const settings = resolveSettings(selections, snapshot, pendingPaths);
-  const idle = idleDiagnostics(settings.idle, args);
+
+  // A prompt answers only the conflicts the flags left undecided, so the two never name the same one.
+  const decisions = { ...args.decisions, ...environment.decisions };
+
+  const planInput = {
+    configraVersion: environment.version,
+    schemaUrl: schemaUrl(environment.version),
+    ...(args.onConflict ? { onConflict: args.onConflict as ConflictAction } : {}),
+  };
+
+  const packagePlans = planPackages(graph, snapshot, state, decisions, pendingPaths, planInput);
+  const settings = resolveSettings(selections, snapshot, pendingPaths, { children: graph.children });
+  const idle = idleDiagnostics(settings.idle, args, packagePlans);
 
   if (idle.some((diagnostic) => diagnostic.severity === "error")) {
     return { ...result, report: fail(report, idle) };
@@ -556,18 +778,15 @@ export function planWorkflow(
     });
   }
 
-  // A prompt answers only the conflicts the flags left undecided, so the two never name the same one.
-  const decisions = { ...args.decisions, ...environment.decisions };
-
   const plan = createPlan({
+    ...planInput,
     snapshot,
     settings,
     state,
-    configraVersion: environment.version,
-    schemaUrl: schemaUrl(environment.version),
-    ...(args.onConflict ? { onConflict: args.onConflict as ConflictAction } : {}),
     ...(Object.keys(decisions).length > 0 ? { decisions } : {}),
     ...(pendingPaths ? { pending: pendingPaths } : {}),
+    packages: packagePlans,
+    children: childScripts(graph.children, ".", packagePlans),
   });
 
   plan.diagnostics.push(...decisionDiagnostics(args.decisions ?? {}, plan.conflicts));
@@ -587,9 +806,12 @@ export function planWorkflow(
   report.selections = savedSelections;
   report.changes = plan.changes;
   report.conflicts = plan.conflicts;
-  report.dependencies = plan.dependencies;
-  report.scripts = plan.scripts;
-  report.hooks = hookSummary(settings, plan.checks);
+  report.dependencies = allDependencies(plan);
+  report.scripts = [
+    ...plan.scripts,
+    ...packagePlans.flatMap((item) => item.plan.scripts.map((script) => ({ ...script, package: item.path }))),
+  ];
+  report.hooks = hookSummary(settings, plan.checks, packagePlans);
   report.commands = plannedCommands(plan, args, snapshot);
   report.diagnostics.push(...plan.diagnostics);
 
@@ -610,7 +832,8 @@ export function planWorkflow(
   }
 
   const requested = args.install || args.installHooks;
-  const prerequisites = args.dryRun || requested ? checkPrerequisites(plan.tools, environment.runner, root) : undefined;
+  const prerequisites =
+    args.dryRun || requested ? checkPrerequisites(plannedTools(plan), environment.runner, root) : undefined;
 
   if (requested && prerequisites) {
     const problems = preflight(root, plan, args, discovery.packageManagers, prerequisites, environment.runner);
@@ -650,12 +873,14 @@ function savedRepositories(
 ): { paths: string[]; diagnostics: Diagnostic[] } {
   const paths = [...selections.repositories];
   const diagnostics: Diagnostic[] = [];
+  const nested = selections.layout === "nested" ? selections.packages.filter((path) => !isPackageFile(path)) : [];
 
-  if (projects[selections.project].usesPackages) {
-    return { paths, diagnostics };
-  }
+  // A site's own checks cover only its root files and selected single files, so it records the
+  // repositories inside its nested packages, whose checks cover their whole directories.
+  const checked = (path: string) =>
+    !projects[selections.project].usesPackages || nested.some((directory) => path.startsWith(`${directory}/`));
 
-  for (const path of discovered) {
+  for (const path of discovered.filter(checked)) {
     const problem = unsupportedPathCharacter(path);
 
     if (problem !== undefined) {
@@ -809,8 +1034,13 @@ function applyPhases(
     }
   }
 
+  // The plan each install command belongs to: the project's, or a nested package's by its directory.
+  const ownerOf = (cwd: string) => plan.packages.find((item) => item.path === cwd);
+  const within = (cwd: string) => (ownerOf(cwd) ? { cwd } : {});
+  let state = plan.state;
+
   for (const command of args.install ? report.commands.filter((item) => item.phase === "install") : []) {
-    const outcome = installWith(runner, snapshot.root, command, target, plan);
+    const outcome = installWith(runner, snapshot.root, command, target, ownerOf(command.cwd)?.plan ?? plan);
     const manager = command.manager ?? "npm";
 
     if (!outcome.ok) {
@@ -823,18 +1053,19 @@ function applyPhases(
         severity: "error",
         message: `Installing dependencies failed. The generated files are in place. Fix the problem, then run \`${retry}\`.`,
       });
-      phases.push({ phase: "install", manager, status: "failed", message: outcome.message });
+      phases.push({ phase: "install", manager, status: "failed", message: outcome.message, ...within(command.cwd) });
       skipPhases(phases, { ...args, install: false }, "Skipped because installation failed.");
       failRun();
 
       return;
     }
 
-    phases.push({ phase: "install", manager, status: "done", message: outcome.message });
+    phases.push({ phase: "install", manager, status: "done", message: outcome.message, ...within(command.cwd) });
 
-    if (manager === "composer" && plan.state.pendingComposer !== undefined) {
-      const { pendingComposer: _reconciled, ...state } = plan.state;
-      const problem = writeState(snapshot.root, planned.runFiles, serializeState(state));
+    const reconciled = manager === "composer" ? withoutPendingComposer(state, ownerOf(command.cwd)?.path) : state;
+
+    if (reconciled !== state) {
+      const problem = writeState(snapshot.root, planned.runFiles, serializeState(reconciled));
 
       if (problem) {
         report.diagnostics.push(problem);
@@ -842,18 +1073,25 @@ function applyPhases(
 
         return;
       }
+
+      state = reconciled;
     }
   }
 
-  const composerPlanned = report.commands.some((command) => command.manager === "composer");
+  for (const owner of args.install ? [{ path: ".", plan }, ...plan.packages] : []) {
+    const composerPlanned = report.commands.some(
+      (command) => command.manager === "composer" && command.cwd === owner.path,
+    );
 
-  if (args.install && !composerPlanned && plan.managedPackages.composer.length > 0) {
-    phases.push({
-      phase: "install",
-      manager: "composer",
-      status: "skipped",
-      message: "The PHP tools are already installed from composer.lock.",
-    });
+    if (!composerPlanned && owner.plan.managedPackages.composer.length > 0) {
+      phases.push({
+        phase: "install",
+        manager: "composer",
+        status: "skipped",
+        message: "The PHP tools are already installed from composer.lock.",
+        ...within(owner.path),
+      });
+    }
   }
 
   if (args.installHooks) {
@@ -870,6 +1108,24 @@ function applyPhases(
       failRun();
     }
   }
+}
+
+/**
+ * Returns the state without the Composer packages a successful install just reconciled, in the project or
+ * in one nested package, or the same state when nothing was pending there.
+ */
+function withoutPendingComposer(state: OwnershipState, directory: string | undefined): OwnershipState {
+  if (directory === undefined) {
+    const { pendingComposer, ...rest } = state;
+
+    return pendingComposer === undefined ? state : rest;
+  }
+
+  if (state.packages?.[directory]?.pendingComposer === undefined) {
+    return state;
+  }
+
+  return { ...state, packages: { ...state.packages, [directory]: {} } };
 }
 
 /**

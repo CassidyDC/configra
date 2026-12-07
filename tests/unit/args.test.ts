@@ -30,6 +30,15 @@ describe("parseCliArgs", () => {
     });
   });
 
+  it("takes a layout as a selection flag and rejects an unknown one", () => {
+    const nested = parseCliArgs(["update", "--layout", "nested"]);
+    const unknown = parseCliArgs(["update", "--layout", "workspace"]);
+
+    expect(nested.ok).toBe(true);
+    expect(nested.args).toMatchObject({ layout: "nested", hasSelectionFlags: true });
+    expect(!unknown.ok && unknown.diagnostics[0]?.code).toBe("ARG_INVALID_VALUE");
+  });
+
   it("treats an empty list value as an explicit empty list", () => {
     const result = parseCliArgs(["update", "--ui="]);
 

@@ -4,7 +4,7 @@
 
 import { configPath } from "../constants.js";
 import type { CommandName } from "../contracts.js";
-import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
+import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
 
 export interface OptionSpec {
   name: string;
@@ -66,6 +66,11 @@ export const commands: CommandDefinition[] = [
       {
         command: "configra init --project wordpress-plugin",
         description: "Set up a plugin's own repository",
+      },
+      {
+        command:
+          "configra init --project wordpress-site --layout nested --package wp-content/plugins/example --package wp-content/themes/example",
+        description: "Set up a site whose plugin and theme each carry their own setup",
       },
     ],
   },
@@ -141,7 +146,18 @@ export const options: OptionSpec[] = [
     multiple: true,
     placeholder: "<path>",
     commands: workflow,
-    description: "Select a plugin or theme directory, relative to the target. Repeat for more.",
+    description:
+      "Select a plugin or theme directory, relative to the target, or with --layout nested any project directory. Repeat for more.",
+  },
+  {
+    name: "layout",
+    type: "string",
+    placeholder: "<id>",
+    commands: workflow,
+    description:
+      "Check the selected directories from the root with one set of settings (single), or set each one up as its own project that inherits the root's settings (nested).",
+    values: layoutIds,
+    defaultText: "single",
   },
   {
     name: "languages",

@@ -4,20 +4,94 @@
 
 import { Type, type Static } from "typebox";
 import { configPath } from "../constants.js";
-import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
+import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
 import { literals } from "./shared.js";
 
 const standard = literals(standardIds);
+
+/** A coding standard for each language. */
+const standardsProperties = {
+  javascript: Type.Optional(standard),
+  typescript: Type.Optional(standard),
+  css: Type.Optional(standard),
+  php: Type.Optional(standard),
+};
+
+/** The formatting settings EditorConfig and Prettier share. */
+const formattingProperties = {
+  indentStyle: Type.Optional(literals(["space", "tab"])),
+  indentSize: Type.Optional(Type.Integer({ minimum: 1, maximum: 16 })),
+  lineWidth: Type.Optional(Type.Integer({ minimum: 20, maximum: 400 })),
+  endOfLine: Type.Optional(literals(["lf", "crlf"])),
+  quoteStyle: Type.Optional(literals(["double", "single"])),
+  semicolons: Type.Optional(Type.Boolean()),
+  trailingCommas: Type.Optional(literals(["all", "es5", "none"])),
+  bracketSpacing: Type.Optional(Type.Boolean()),
+};
+
+const phpTargetVersion = Type.String({
+  pattern: "^\\d+\\.\\d+$",
+  description: "The lowest PHP version the code supports.",
+});
+
+const phpstanLevel = Type.Integer({ minimum: 0, maximum: 10 });
+const wordpressMinimumVersion = Type.String({ pattern: "^\\d+\\.\\d+(\\.\\d+)?$" });
+
+/** The settings one package of a nested layout sets for itself. */
+const overridesSchema = Type.Object(
+  {
+    project: Type.Optional(
+      literals(presetIds, "The package's preset. Configra fills it in from what the directory holds."),
+    ),
+    languages: Type.Optional(Type.Array(literals(languageIds), { description: "Replaces the inherited languages." })),
+    ui: Type.Optional(Type.Array(literals(uiIds), { description: "Replaces the inherited UI frameworks." })),
+    standards: Type.Optional(
+      Type.Object(standardsProperties, {
+        additionalProperties: false,
+        description: "Merges with the inherited standards by language.",
+      }),
+    ),
+    tools: Type.Optional(Type.Array(literals(toolIds), { description: "Replaces the inherited tools." })),
+    formatting: Type.Optional(
+      Type.Object(formattingProperties, {
+        additionalProperties: false,
+        description: "Merges with the inherited formatting settings.",
+      }),
+    ),
+    php: Type.Optional(
+      Type.Object(
+        { targetVersion: Type.Optional(phpTargetVersion), phpstanLevel: Type.Optional(phpstanLevel) },
+        { additionalProperties: false },
+      ),
+    ),
+    wordpress: Type.Optional(
+      Type.Object({ minimumVersion: Type.Optional(wordpressMinimumVersion) }, { additionalProperties: false }),
+    ),
+  },
+  { additionalProperties: false },
+);
 
 export const configSchema = Type.Object(
   {
     $schema: Type.Optional(Type.String({ description: "The JSON Schema for this file. Configra writes it." })),
     version: Type.Literal(1, { description: "The config schema version." }),
     project: literals(presetIds, "The project preset."),
+    layout: Type.Optional(
+      literals(
+        layoutIds,
+        "How the selected packages are checked: by the root's tooling in the single layout, the default, or each by tooling of its own in the nested layout.",
+      ),
+    ),
     packages: Type.Optional(
       Type.Array(Type.String(), {
         description:
-          "A WordPress site's selected plugin and theme directories, or single-file must-use plugins, relative to the project root.",
+          "The selected packages, relative to the project root: a WordPress site's plugin and theme directories or single-file must-use plugins, and in the nested layout the directories that get tooling of their own.",
+      }),
+    ),
+    overrides: Type.Optional(
+      Type.Record(Type.String(), overridesSchema, {
+        description:
+          "Each package's own settings in the nested layout, keyed by its entry in `packages`. A package inherits everything it leaves out from the nearest selected package that contains it, or from the project. The single layout keeps the entries without applying them.",
       }),
     ),
     languages: Type.Optional(
@@ -27,18 +101,10 @@ export const configSchema = Type.Object(
       Type.Array(literals(uiIds), { description: "Selected UI frameworks. Replaces the preset's list." }),
     ),
     standards: Type.Optional(
-      Type.Object(
-        {
-          javascript: Type.Optional(standard),
-          typescript: Type.Optional(standard),
-          css: Type.Optional(standard),
-          php: Type.Optional(standard),
-        },
-        {
-          additionalProperties: false,
-          description: "Coding standard per language. Merges with the preset's standard by language.",
-        },
-      ),
+      Type.Object(standardsProperties, {
+        additionalProperties: false,
+        description: "Coding standard per language. Merges with the preset's standard by language.",
+      }),
     ),
     tools: Type.Optional(
       Type.Array(literals(toolIds), {
@@ -75,27 +141,16 @@ export const configSchema = Type.Object(
       }),
     ),
     formatting: Type.Optional(
-      Type.Object(
-        {
-          indentStyle: Type.Optional(literals(["space", "tab"])),
-          indentSize: Type.Optional(Type.Integer({ minimum: 1, maximum: 16 })),
-          lineWidth: Type.Optional(Type.Integer({ minimum: 20, maximum: 400 })),
-          endOfLine: Type.Optional(literals(["lf", "crlf"])),
-          quoteStyle: Type.Optional(literals(["double", "single"])),
-          semicolons: Type.Optional(Type.Boolean()),
-          trailingCommas: Type.Optional(literals(["all", "es5", "none"])),
-          bracketSpacing: Type.Optional(Type.Boolean()),
-        },
-        { additionalProperties: false, description: "Formatting settings shared by EditorConfig and Prettier." },
-      ),
+      Type.Object(formattingProperties, {
+        additionalProperties: false,
+        description: "Formatting settings shared by EditorConfig and Prettier.",
+      }),
     ),
     php: Type.Optional(
       Type.Object(
         {
-          targetVersion: Type.Optional(
-            Type.String({ pattern: "^\\d+\\.\\d+$", description: "The lowest PHP version the code supports." }),
-          ),
-          phpstanLevel: Type.Optional(Type.Integer({ minimum: 0, maximum: 10 })),
+          targetVersion: Type.Optional(phpTargetVersion),
+          phpstanLevel: Type.Optional(phpstanLevel),
           scanDirectories: Type.Optional(
             Type.Object(
               { remove: Type.Optional(Type.Array(Type.String())) },
@@ -113,7 +168,7 @@ export const configSchema = Type.Object(
     wordpress: Type.Optional(
       Type.Object(
         {
-          minimumVersion: Type.Optional(Type.String({ pattern: "^\\d+\\.\\d+(\\.\\d+)?$" })),
+          minimumVersion: Type.Optional(wordpressMinimumVersion),
           packages: Type.Optional(
             Type.Record(
               Type.String(),

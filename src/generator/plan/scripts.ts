@@ -11,53 +11,73 @@ import type {
   ResolvedCheck,
   ResolvedSettings,
 } from "../../contracts.js";
-import { renderCommand } from "../../components/tools/shared.js";
+import { quoteArg, renderCommand } from "../../components/tools/shared.js";
 import { minimums, nodeEngineRange } from "../../constants.js";
 import type { Snapshot } from "../../platform/filesystem.js";
 import type { ScriptSummary } from "../../schemas/output.js";
 import { getAt } from "../edits.js";
-import { parseManifest } from "./context.js";
+import { parseManifest, type ChildScripts } from "./context.js";
+
+/** The scripts that cover every check of a package, which a package that contains it delegates to. */
+export const aggregateScripts = ["lint", "lint:fix", "format:check", "format"];
 
 /**
- * Builds the package scripts from the resolved checks.
+ * Builds the package scripts from the resolved checks. A package with nested packages inside it runs its
+ * own checks through `lint:local`, and each aggregate script then runs the same script in each of them.
  */
-export function scriptFields(checks: readonly ResolvedCheck[]): {
+export function scriptFields(
+  checks: readonly ResolvedCheck[],
+  children: readonly ChildScripts[] = [],
+): {
   fields: ManifestFieldContribution[];
   summary: ScriptSummary[];
 } {
   const summary: ScriptSummary[] = [];
   const lintChecks = checks.filter((check) => check.aggregate === "lint");
   const formatCheck = checks.find((check) => check.aggregate === "format");
+  const local = lintChecks.map((check) => `npm run ${check.script}`);
+
+  // `--prefix` runs the script in the package's directory on every platform, without a shell `cd`.
+  const delegated = (name: string) =>
+    children
+      .filter((child) => child.scripts.includes(name))
+      .map((child) => `npm --prefix ${quoteArg(child.path)} run ${name}`);
+
+  const add = (name: string, commands: string[], writes: boolean) => {
+    if (commands.length > 0) {
+      summary.push({ name, command: commands.join(" && "), writes });
+    }
+  };
 
   for (const check of lintChecks) {
     summary.push({ name: check.script, command: renderCommand(check.command), writes: false });
   }
 
-  if (lintChecks.length > 0) {
-    summary.push({
-      name: "lint",
-      command: lintChecks.map((check) => `npm run ${check.script}`).join(" && "),
-      writes: false,
-    });
+  if (children.length > 0) {
+    add("lint:local", local, false);
+    add("lint", [...(local.length > 0 ? ["npm run lint:local"] : []), ...delegated("lint")], false);
+  } else {
+    add("lint", local, false);
   }
 
-  const fixes = lintChecks.filter((check) => check.fixCommand);
-
-  if (fixes.length > 0) {
-    summary.push({
-      name: "lint:fix",
-      command: fixes.map((check) => renderCommand(check.fixCommand as ResolvedCheck["command"])).join(" && "),
-      writes: true,
-    });
-  }
-
-  if (formatCheck) {
-    summary.push({ name: "format:check", command: renderCommand(formatCheck.command), writes: false });
-
-    if (formatCheck.fixCommand) {
-      summary.push({ name: "format", command: renderCommand(formatCheck.fixCommand), writes: true });
-    }
-  }
+  add(
+    "lint:fix",
+    [
+      ...lintChecks.flatMap((check) => (check.fixCommand ? [renderCommand(check.fixCommand)] : [])),
+      ...delegated("lint:fix"),
+    ],
+    true,
+  );
+  add(
+    "format:check",
+    [...(formatCheck ? [renderCommand(formatCheck.command)] : []), ...delegated("format:check")],
+    false,
+  );
+  add(
+    "format",
+    [...(formatCheck?.fixCommand ? [renderCommand(formatCheck.fixCommand)] : []), ...delegated("format")],
+    true,
+  );
 
   const fields = summary.map((script) => ({
     tool: "configra" as const,

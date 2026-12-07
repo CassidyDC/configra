@@ -48,6 +48,39 @@ export interface PlanInput {
    * into ownership, because the interrupted run wrote it.
    */
   pending?: ReadonlySet<string>;
+
+  /**
+   * Set for a nested package. The project saves its selections and its state, so the plan writes neither,
+   * and its paths are relative to the package.
+   */
+  nested?: boolean;
+
+  /** The nested packages directly inside this one, whose aggregate scripts its own delegate to. */
+  children?: ChildScripts[];
+
+  /** Every nested package's plan, which the project's plan takes in. Only the project's plan has them. */
+  packages?: PackagePlan[];
+}
+
+/**
+ * A nested package directly inside the planned one, with the aggregate scripts it has, such as `lint`.
+ */
+export interface ChildScripts {
+  /** The package's directory, relative to the planned one. */
+  path: string;
+  scripts: string[];
+}
+
+/**
+ * The plan of one nested package.
+ */
+export interface PackagePlan {
+  /** The package's directory, relative to the project root. */
+  path: string;
+
+  /** Its plan, with paths relative to the package. */
+  plan: Plan;
+  settings: ResolvedSettings;
 }
 
 export interface Plan {
@@ -67,6 +100,9 @@ export interface Plan {
   managedPackages: { npm: string[]; composer: string[] };
   writes: FileWrite[];
   state: OwnershipState;
+
+  /** The nested packages' plans, which this plan's changes, conflicts, writes, and state already include. */
+  packages: PackagePlan[];
 }
 
 /**

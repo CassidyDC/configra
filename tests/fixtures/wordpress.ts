@@ -55,16 +55,20 @@ export const devellaPackages = {
 
 /**
  * Returns the files of a site Devella creates: WordPress core installed by Composer in `wordpress/`,
- * `wp-content/` and `wp-config.php` at the root, the site's own plugin and theme beside a third-party
- * plugin, the `.gitignore` Devella writes, and its root files in their formatted state. `indent` is the
- * indentation the site's Prettier config formats JSON with, a tab for the WordPress config.
+ * `wp-content/`, `wp-config.php`, and `index.php` at the root, the site's own plugin and theme starters
+ * beside a third-party plugin, the marked `.gitignore` block Devella maintains, and its root files in their
+ * formatted state. The starters, the `.gitignore` block, and the manifests follow Devella's templates at its
+ * commit `09a0410`, in the function-prefix naming style. `indent` is the indentation the site's Prettier
+ * config formats JSON with, a tab for the WordPress config.
  */
 export function devellaSite(indent = "\t"): Record<string, string> {
   const json = (value: unknown) => `${JSON.stringify(value, null, indent)}\n`;
   const { plugin, theme } = devellaPackages;
 
   return {
+    "index.php": "<?php\n\nrequire_once __DIR__ . '/wordpress/index.php';\n",
     "wp-config.php": "<?php\nrequire_once __DIR__ . '/wordpress/wp-settings.php';\n",
+    "wordpress/index.php": "<?php\n",
     "wordpress/wp-settings.php": "<?php\n",
     "wordpress/wp-includes/version.php": "<?php\n$wp_version = '6.9';\n",
     "wordpress/wp-admin/index.php": "<?php\n",
@@ -74,59 +78,163 @@ export function devellaSite(indent = "\t"): Record<string, string> {
     [`${plugin}/acme-shop.php`]: [
       "<?php",
       "/**",
-      " * Plugin Name: Acme Shop",
-      " * Requires PHP: 8.4",
+      " * Plugin Name:       Acme Shop",
+      " * Version:           0.1.0",
       " * Requires at least: 6.9",
-      " * Text Domain: acme-shop",
+      " * Requires PHP:      8.4",
+      " * Text Domain:       acme-shop",
       " *",
-      " * @package AcmeShop",
+      " * @package Acme_Shop",
       " */",
       "",
+      "defined( 'ABSPATH' ) || exit;",
+      "",
+      "/**",
+      " * Set up the plugin once WordPress has loaded.",
+      " *",
+      " * @return void",
+      " */",
+      "function acme_shop_init() {",
+      "\t// Add the plugin's features here.",
+      "}",
+      "add_action( 'init', 'acme_shop_init' );",
+      "",
     ].join("\n"),
-    [`${theme}/style.css`]: "/*\nTheme Name: Acme Theme\nRequires PHP: 8.4\nText Domain: acme-theme\n*/\n",
-    [`${theme}/index.php`]: "<?php\n",
-    [`${theme}/functions.php`]: "<?php\n",
+    [`${theme}/style.css`]: [
+      "/*",
+      "Theme Name: Acme Theme",
+      "Text Domain: acme-theme",
+      "Version: 0.1.0",
+      "Requires at least: 6.9",
+      "Requires PHP: 8.4",
+      "*/",
+      "",
+    ].join("\n"),
+    [`${theme}/index.php`]: [
+      "<?php",
+      "/**",
+      " * The main template file.",
+      " *",
+      " * @package Acme_Theme",
+      " */",
+      "",
+      "?>",
+      "<!DOCTYPE html>",
+      "<html <?php language_attributes(); ?>>",
+      "<head>",
+      "\t<meta charset=\"<?php bloginfo( 'charset' ); ?>\">",
+      '\t<meta name="viewport" content="width=device-width, initial-scale=1">',
+      "\t<?php wp_head(); ?>",
+      "</head>",
+      "<body <?php body_class(); ?>>",
+      "<?php wp_body_open(); ?>",
+      "<main>",
+      "\t<?php",
+      "\tif ( have_posts() ) {",
+      "\t\twhile ( have_posts() ) {",
+      "\t\t\tthe_post();",
+      "\t\t\tthe_title( '<h1>', '</h1>' );",
+      "\t\t\tthe_content();",
+      "\t\t}",
+      "\t} else {",
+      "\t\techo '<p>' . esc_html__( 'Nothing found.', 'acme-theme' ) . '</p>';",
+      "\t}",
+      "\t?>",
+      "</main>",
+      "<?php wp_footer(); ?>",
+      "</body>",
+      "</html>",
+      "",
+    ].join("\n"),
+    [`${theme}/functions.php`]: [
+      "<?php",
+      "/**",
+      " * Theme functions and definitions.",
+      " *",
+      " * @package Acme_Theme",
+      " */",
+      "",
+      "defined( 'ABSPATH' ) || exit;",
+      "",
+      "/**",
+      " * Enqueue the theme stylesheet.",
+      " *",
+      " * @return void",
+      " */",
+      "function acme_theme_enqueue_assets() {",
+      "\twp_enqueue_style( 'acme-theme', get_stylesheet_uri(), array(), wp_get_theme()->get( 'Version' ) );",
+      "}",
+      "add_action( 'wp_enqueue_scripts', 'acme_theme_enqueue_assets' );",
+      "",
+    ].join("\n"),
     ".gitignore": [
+      "# Devella: site entries",
       "/wordpress/",
       "/vendor/",
       "/wp-content/uploads/",
-      "/logs/",
-      "/wp-config-ddev.php",
-      "/devella-config_*.bak",
-      "/wp-content/plugins/*",
-      `!/${plugin}/`,
+      "/wp-content/logs/",
       "/wp-content/themes/*",
       `!/${theme}/`,
+      "/wp-content/plugins/*",
+      `!/${plugin}/`,
+      "/wp-config-ddev.php",
+      "/devella-config_*.bak",
+      "# End of Devella's site entries",
       "",
     ].join("\n"),
     "composer.json": json({
-      name: "acme/site",
-      require: { "roots/wordpress": "^6.9" },
+      name: "cassidydc/devella",
+      description: "Local WordPress development server with DDEV.",
+      license: "MIT",
+      require: { php: ">=8.4" },
+      "require-dev": { "roots/wordpress": "^6.9" },
       extra: { "wordpress-install-dir": "wordpress" },
       config: { "allow-plugins": { "roots/wordpress-core-installer": true } },
     }),
-    "devella-config.json": json({ version: 1, site: { name: "acme", php: "8.4" } }),
+
+    // Devella saves the wizard's answers without the administrator's username, password, and email.
+    "devella-config.json": json({
+      ddev: { projectName: "acme", localhost: true, spatieRay: false },
+      wordpress: { siteTitle: "Acme", coreDir: "/wordpress", projectType: "Both" },
+      plugin: {
+        custom: true,
+        useNamespace: false,
+        customName: "Acme Shop",
+        customSlug: "acme-shop",
+        customFunctionPrefix: "acme_shop_",
+      },
+      theme: {
+        custom: true,
+        useNamespace: false,
+        customName: "Acme Theme",
+        customSlug: "acme-theme",
+        customFunctionPrefix: "acme_theme_",
+      },
+      git: { enabled: true },
+    }),
     "wp-cli.yml": "path: wordpress\n",
   };
 }
 
 /**
- * The selections Devella passes with `init --config` for the site above.
+ * The selections Devella passes with `init --config` for the site above: each child's function prefix as
+ * the package's prefix and its slug as the text domain. With `layout`, they select its child-local tooling.
  */
-export function devellaSelections(packages = true): Record<string, unknown> {
+export function devellaSelections(packages = true, layout?: "nested"): Record<string, unknown> {
   const { plugin, theme } = devellaPackages;
 
   return {
     version: 1,
     project: "wordpress-site",
+    ...(layout ? { layout } : {}),
     packages: packages ? [plugin, theme] : [],
     commitMessages: "conventional",
     ...(packages
       ? {
           wordpress: {
             packages: {
-              [plugin]: { prefix: "acme_shop", textDomain: "acme-shop" },
-              [theme]: { prefix: "acme_theme", textDomain: "acme-theme" },
+              [plugin]: { prefix: "acme_shop_", textDomain: "acme-shop" },
+              [theme]: { prefix: "acme_theme_", textDomain: "acme-theme" },
             },
           },
         }

@@ -64,15 +64,15 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
     ),
   );
 
+  // The other plugins and themes of a site hold installed npm packages, which have no symbols to scan.
   // `(?)` marks a path PHPStan skips when it doesn't exist on the machine that runs it.
-  if (settings.scanExcluded.length > 0) {
-    lines.push(
-      `${unit.repeat(2)}analyseAndScan:`,
-      ...list(
-        settings.scanExcluded.map((path) => `'${fromConfigra(path)} (?)'`),
-        3,
-      ),
-    );
+  const unscanned = [
+    ...(settings.scanSiblings && settings.scanParents.length > 0 ? ["'*/node_modules/*'"] : []),
+    ...settings.scanExcluded.map((path) => `'${fromConfigra(path)} (?)'`),
+  ];
+
+  if (unscanned.length > 0) {
+    lines.push(`${unit.repeat(2)}analyseAndScan:`, ...list(unscanned, 3));
   }
 
   lines.push("");
@@ -82,16 +82,56 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
 
 /**
  * Renders the PHP config PHPStan includes to scan whichever content directories exist when it runs, so the
- * committed files are the same on every checkout, and a missing directory is skipped instead of failing.
+ * committed files are the same on every checkout, and a missing directory is skipped instead of failing. A
+ * nested plugin or theme sits in one of those directories itself, so it scans each of their other entries.
  */
 function renderPhpstanScan(settings: ResolvedSettings): string {
   const unit = indentUnit(settings.formatting);
   const quoted = settings.scanParents.map((path) => `'${path.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`);
 
-  return [
+  const header = [
     "<?php",
     `// Managed by Configra. Change the selected and scanned directories in ${configPath}.`,
     "//",
+  ];
+
+  if (settings.scanSiblings) {
+    return [
+      ...header,
+      "// PHPStan scans the site's other plugins and themes for symbols without analysing them.",
+      "",
+      "$self        = realpath( __DIR__ . '/..' );",
+      "$directories = array();",
+      "$files       = array();",
+      "",
+      `foreach ( array( ${quoted.join(", ")} ) as $parent ) {`,
+      `${unit}$entries = glob( __DIR__ . '/../' . $parent . '/*' );`,
+      "",
+      `${unit}foreach ( false === $entries ? array() : $entries as $entry ) {`,
+      `${unit.repeat(2)}if ( realpath( $entry ) === $self ) {`,
+      `${unit.repeat(3)}continue;`,
+      `${unit.repeat(2)}}`,
+      "",
+      `${unit.repeat(2)}if ( is_dir( $entry ) ) {`,
+      `${unit.repeat(3)}$directories[] = $entry;`,
+      `${unit.repeat(2)}} elseif ( '.php' === substr( $entry, -4 ) ) {`,
+      `${unit.repeat(3)}$files[] = $entry;`,
+      `${unit.repeat(2)}}`,
+      `${unit}}`,
+      "}",
+      "",
+      "return array(",
+      `${unit}'parameters' => array(`,
+      `${unit.repeat(2)}'scanDirectories' => $directories,`,
+      `${unit.repeat(2)}'scanFiles'       => $files,`,
+      `${unit}),`,
+      ");",
+      "",
+    ].join("\n");
+  }
+
+  return [
+    ...header,
     "// PHPStan scans the plugins and themes in these directories for symbols without analysing them.",
     "",
     "$directories = array();",

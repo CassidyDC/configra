@@ -8,6 +8,11 @@ export const presetIds = ["node", "wordpress-site", "wordpress-plugin", "wordpre
 
 export type PresetId = (typeof presetIds)[number];
 
+/** Repository layouts: one set of tooling at the root, or tooling of its own in each selected package. */
+export const layoutIds = ["single", "nested"] as const;
+
+export type LayoutId = (typeof layoutIds)[number];
+
 /** Languages. */
 export const languageIds = ["javascript", "typescript", "css", "php"] as const;
 

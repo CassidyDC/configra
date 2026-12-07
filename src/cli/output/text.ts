@@ -57,7 +57,18 @@ export function renderText(document: OutputDocument, style: Style, target: strin
     lines.push(`  project          ${s.project}`);
 
     if (s.packages) {
-      lines.push(`  packages         ${s.packages.length > 0 ? s.packages.join(", ") : "(none: root files only)"}`);
+      // In the nested layout, each package shows the preset it's set up with.
+      const described = s.packages.map((path) => {
+        const preset = s.layout === "nested" ? s.overrides?.[path]?.project : undefined;
+
+        return preset ? `${path} (${preset})` : path;
+      });
+
+      lines.push(`  packages         ${described.length > 0 ? described.join(", ") : "(none: root files only)"}`);
+    }
+
+    if (s.layout === "nested") {
+      lines.push("  layout           nested (each package directory carries its own setup)");
     }
 
     lines.push(`  languages        ${s.languages?.join(", ") || "(none)"}`);
@@ -123,22 +134,28 @@ export function renderText(document: OutputDocument, style: Style, target: strin
   }
 
   if (document.scripts.length > 0) {
-    heading("Scripts (run from the project root)");
-
     const width = Math.max(...document.scripts.map((script) => script.name.length)) + 2;
+    const owners = [...new Set(document.scripts.map((script) => script.package))];
 
-    for (const script of document.scripts) {
-      lines.push(
-        `  ${script.name.padEnd(width)}${script.command}${script.writes ? style.dim("  (writes files)") : ""}`,
-      );
+    // The root's scripts come first, then each nested package's own.
+    for (const owner of owners) {
+      heading(owner === undefined ? "Scripts (run from the project root)" : `Scripts (run from ${owner})`);
+
+      for (const script of document.scripts.filter((candidate) => candidate.package === owner)) {
+        lines.push(
+          `  ${script.name.padEnd(width)}${script.command}${script.writes ? style.dim("  (writes files)") : ""}`,
+        );
+      }
     }
   }
 
   if (document.hooks.length > 0) {
     heading("Git hooks");
 
+    const width = Math.max(15, ...document.hooks.map((hook) => hook.name.length + 1));
+
     for (const hook of document.hooks) {
-      lines.push(`  ${hook.hook.padEnd(11)} ${hook.name.padEnd(15)}${style.dim(hook.run)}`);
+      lines.push(`  ${hook.hook.padEnd(11)} ${hook.name.padEnd(width)}${style.dim(hook.run)}`);
     }
   }
 
@@ -210,7 +227,9 @@ function resultLines(document: OutputDocument, style: Style): string[] {
     ...document.phases.map((phase) => {
       const color = phase.status === "done" ? style.green : phase.status === "failed" ? style.red : style.dim;
 
-      return `  ${phase.phase.padEnd(15)}${color(phase.status)}${phase.message ? `  ${phase.message}` : ""}`;
+      const where = phase.cwd ? style.dim(`  in ${phase.cwd}`) : "";
+
+      return `  ${phase.phase.padEnd(15)}${color(phase.status)}${where}${phase.message ? `  ${phase.message}` : ""}`;
     }),
   ];
 }

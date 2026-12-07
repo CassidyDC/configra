@@ -8,7 +8,7 @@ import {
   scopeGlobs,
   scriptAsset,
 } from "./shared.js";
-import type { ToolDefinition } from "./types.js";
+import type { PackageChecks, ToolDefinition } from "./types.js";
 
 /** The project-owned hook settings file, which the managed `lefthook.yml` extends. */
 export const projectFile = "lefthook-project.yml";
@@ -36,21 +36,30 @@ const competingFiles = [
  * Renders one hook command. `npx --no` runs the project's installed binary without downloading anything,
  * and checks npm doesn't provide run as written. `--` ends the options before the staged files, so a file
  * named like an option, such as `--fix.js`, is checked as a file.
+ *
+ * A nested package's command names its directory as `root`. Lefthook then runs the command there with the
+ * staged files inside it, and skips the command when there are none. It matches globs against paths from
+ * the repository root, so the package's globs get its directory in front.
  */
-function renderHookCommand(settings: ResolvedSettings, check: ResolvedCheck): string[] {
+function renderHookCommand(settings: ResolvedSettings, check: ResolvedCheck, directory?: string): string[] {
   const args = check.usesStagedFiles ? [...(check.stagedArgs ?? []), "--", "{staged_files}"] : check.command.args;
   const run = [...(check.direct ? [] : ["npx", "--no", "--"]), check.command.executable, ...args].map((arg) =>
     arg === "{staged_files}" ? arg : quoteArg(arg),
   );
-  const lines = [`    ${check.id}:`];
+  const within = (glob: string) => JSON.stringify(directory === undefined ? glob : `${directory}/${glob}`);
+  const lines = [`    ${directory === undefined ? check.id : JSON.stringify(hookCommandName(check, directory))}:`];
   const globs = check.globs ?? scopeGlobs(settings, check.extensions);
 
+  if (directory !== undefined) {
+    lines.push(`      root: ${JSON.stringify(`${directory}/`)}`);
+  }
+
   if (check.usesStagedFiles && globs.length > 0) {
-    lines.push("      glob:", ...globs.map((glob) => `        - ${JSON.stringify(glob)}`));
+    lines.push("      glob:", ...globs.map((glob) => `        - ${within(glob)}`));
   }
 
   if (check.usesStagedFiles) {
-    lines.push("      exclude:", ...exclusionGlobs(settings).map((glob) => `        - ${JSON.stringify(glob)}`));
+    lines.push("      exclude:", ...exclusionGlobs(settings).map((glob) => `        - ${within(glob)}`));
   }
 
   lines.push(`      run: ${run.join(" ")}`);
@@ -59,19 +68,46 @@ function renderHookCommand(settings: ResolvedSettings, check: ResolvedCheck): st
 }
 
 /**
+ * Names a nested package's hook command after its directory and its check, such as `packages/app:eslint`.
+ */
+function hookCommandName(check: ResolvedCheck, directory: string): string {
+  return `${directory}:${check.id}`;
+}
+
+/**
+ * Lists the checks one hook runs: the project's own, then each nested package's in path order.
+ */
+function hookChecks(
+  hook: "pre-commit" | "pre-push",
+  settings: ResolvedSettings,
+  checks: readonly ResolvedCheck[],
+  packages: readonly PackageChecks[],
+): Array<{ settings: ResolvedSettings; check: ResolvedCheck; directory?: string }> {
+  return [
+    ...checks.filter((check) => check.hook === hook).map((check) => ({ settings, check })),
+    ...packages.flatMap((item) =>
+      item.plan.checks
+        .filter((check) => check.hook === hook)
+        .map((check) => ({ settings: item.settings, check, directory: item.path })),
+    ),
+  ];
+}
+
+/**
  * Summarizes the generated hooks for previews and the JSON plan.
  */
 export function hookSummary(
   settings: ResolvedSettings,
   checks: ResolvedCheck[],
+  packages: readonly PackageChecks[] = [],
 ): Array<{ hook: string; name: string; run: string }> {
-  const hooks = checks
-    .filter((check) => check.hook !== undefined)
-    .map((check) => ({
-      hook: check.hook as string,
-      name: check.id,
-      run: (renderHookCommand(settings, check).at(-1) as string).replace(/^\s*run: /, ""),
-    }));
+  const hooks = (["pre-commit", "pre-push"] as const).flatMap((hook) =>
+    hookChecks(hook, settings, checks, packages).map((item) => ({
+      hook: hook as string,
+      name: item.directory === undefined ? item.check.id : hookCommandName(item.check, item.directory),
+      run: (renderHookCommand(item.settings, item.check, item.directory).at(-1) as string).replace(/^\s*run: /, ""),
+    })),
+  );
 
   if (settings.tools.includes("lefthook") && settings.selections.commitMessages !== "off") {
     hooks.push({
@@ -87,7 +123,11 @@ export function hookSummary(
 /**
  * Renders the Configra-owned `lefthook.yml`. It extends the project file, whose settings win.
  */
-function renderLefthookFile(settings: ResolvedSettings, checks: ResolvedCheck[]): string {
+function renderLefthookFile(
+  settings: ResolvedSettings,
+  checks: ResolvedCheck[],
+  packages: readonly PackageChecks[],
+): string {
   const lines = [
     `# Managed by Configra. Put your changes in ${projectFile}, which overrides this file.`,
     "# Put personal overrides in lefthook-local.yml, which overrides both.",
@@ -100,9 +140,9 @@ function renderLefthookFile(settings: ResolvedSettings, checks: ResolvedCheck[])
   ];
 
   for (const hook of ["pre-commit", "pre-push"] as const) {
-    const hookChecks = checks.filter((check) => check.hook === hook);
+    const commands = hookChecks(hook, settings, checks, packages);
 
-    if (hookChecks.length === 0) {
+    if (commands.length === 0) {
       continue;
     }
 
@@ -114,8 +154,8 @@ function renderLefthookFile(settings: ResolvedSettings, checks: ResolvedCheck[])
 
     lines.push("  commands:");
 
-    for (const check of hookChecks) {
-      lines.push(...renderHookCommand(settings, check));
+    for (const { settings: owner, check, directory } of commands) {
+      lines.push(...renderHookCommand(owner, check, directory));
     }
   }
 
@@ -155,8 +195,9 @@ export const lefthookTool: ToolDefinition = {
   label: "Lefthook",
   description: "Git hooks that run read-only checks on staged files and validate commit messages.",
   languages: [],
+  rootOnly: true,
   checks: () => [],
-  render: (settings, checks) => {
+  render: (settings, checks, packages = []) => {
     const contribution = emptyContribution();
 
     contribution.files.push(
@@ -164,7 +205,7 @@ export const lefthookTool: ToolDefinition = {
         tool: "lefthook",
         path: "lefthook.yml",
         ownership: "file",
-        content: renderLefthookFile(settings, checks),
+        content: renderLefthookFile(settings, checks, packages),
         reason: "Git hooks for the selected checks",
       },
       {

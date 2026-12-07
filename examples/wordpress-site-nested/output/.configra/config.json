@@ -1,0 +1,62 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "wordpress-site",
+  "layout": "nested",
+  "packages": [
+    "wp-content/plugins/example",
+    "wp-content/themes/example"
+  ],
+  "overrides": {
+    "wp-content/plugins/example": {
+      "standards": {
+        "javascript": "community"
+      },
+      "project": "wordpress-plugin"
+    },
+    "wp-content/themes/example": {
+      "project": "wordpress-theme"
+    }
+  },
+  "languages": [
+    "javascript",
+    "css",
+    "php"
+  ],
+  "ui": [],
+  "standards": {
+    "javascript": "wordpress",
+    "css": "wordpress",
+    "php": "wordpress"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "stylelint",
+    "php-lint",
+    "phpcs",
+    "phpstan",
+    "lefthook"
+  ],
+  "commitMessages": "plain",
+  "php": {
+    "targetVersion": "7.4"
+  },
+  "wordpress": {
+    "minimumVersion": "6.6",
+    "packages": {
+      "wp-content/plugins/example": {
+        "textDomain": "example",
+        "prefix": "example"
+      },
+      "wp-content/themes/example": {
+        "textDomain": "example-theme",
+        "prefix": "example"
+      }
+    }
+  }
+}

@@ -56,6 +56,26 @@ const examples: Array<{
     },
   },
   {
+    name: "wordpress-site-nested",
+    description:
+      "A WordPress site in the nested layout: a plugin with community JavaScript rules and a theme, each with its own tooling.",
+    selections: {
+      version: 1,
+      project: "wordpress-site",
+      layout: "nested",
+      packages: ["wp-content/plugins/example", "wp-content/themes/example"],
+      overrides: { "wp-content/plugins/example": { standards: { javascript: "community" } } },
+    },
+    files: {
+      "wp-config.php": "<?php\n",
+      "wp-content/plugins/example/example.php":
+        "<?php\n/**\n * Plugin Name: Example\n * Requires PHP: 8.1\n * Requires at least: 6.6\n * Text Domain: example\n */\n",
+      "wp-content/plugins/unselected/unselected.php": "<?php\n/**\n * Plugin Name: Unselected\n */\n",
+      "wp-content/themes/example/style.css":
+        "/*\nTheme Name: Example\nRequires PHP: 7.4\nText Domain: example-theme\n*/\n",
+    },
+  },
+  {
     name: "wordpress-plugin",
     description: "A plugin in its own repository, with its text domain and prefix saved under the path `.`.",
     selections: {

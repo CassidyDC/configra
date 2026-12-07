@@ -31,6 +31,16 @@ export const stateSchema = Type.Object(
           "Composer packages whose composer.json declarations changed since the last successful Composer install, which the next install reconciles in composer.lock.",
       }),
     ),
+    packages: Type.Optional(
+      Type.Record(
+        Type.String(),
+        Type.Object({ pendingComposer: Type.Optional(Type.Array(Type.String())) }, { additionalProperties: false }),
+        {
+          description:
+            "The nested packages that have their own tooling, by directory, each with its own pending Composer packages.",
+        },
+      ),
+    ),
   },
   {
     additionalProperties: false,

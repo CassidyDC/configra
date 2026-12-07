@@ -1,0 +1,250 @@
+# Managed by Configra. Put your changes in lefthook-project.yml, which overrides this file.
+# Put personal overrides in lefthook-local.yml, which overrides both.
+# Activate the hooks with `npx lefthook install`. See https://lefthook.dev/configuration/
+
+glob_matcher: doublestar
+
+extends:
+  - lefthook-project.yml
+
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      glob:
+        - "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}"
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "wp-content/plugins/example/**"
+        - "wp-content/themes/example/**"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    markdownlint:
+      glob:
+        - "*.md"
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "wp-content/plugins/example/**"
+        - "wp-content/themes/example/**"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    eslint:
+      glob:
+        - "*.{js,mjs,cjs}"
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "wp-content/plugins/example/**"
+        - "wp-content/themes/example/**"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    stylelint:
+      glob:
+        - "*.css"
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "wp-content/plugins/example/**"
+        - "wp-content/themes/example/**"
+      run: npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
+    "wp-content/plugins/example:prettier":
+      root: "wp-content/plugins/example/"
+      exclude:
+        - "wp-content/plugins/example/**/node_modules/**"
+        - "wp-content/plugins/example/**/vendor/**"
+        - "wp-content/plugins/example/**/build/**"
+        - "wp-content/plugins/example/**/dist/**"
+        - "wp-content/plugins/example/**/.configra/**"
+        - "wp-content/plugins/example/**/.cache/**"
+        - "wp-content/plugins/example/**/*.min.js"
+        - "wp-content/plugins/example/**/*.min.css"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "wp-content/plugins/example:markdownlint":
+      root: "wp-content/plugins/example/"
+      glob:
+        - "wp-content/plugins/example/**/*.md"
+      exclude:
+        - "wp-content/plugins/example/**/node_modules/**"
+        - "wp-content/plugins/example/**/vendor/**"
+        - "wp-content/plugins/example/**/build/**"
+        - "wp-content/plugins/example/**/dist/**"
+        - "wp-content/plugins/example/**/.configra/**"
+        - "wp-content/plugins/example/**/.cache/**"
+        - "wp-content/plugins/example/**/*.min.js"
+        - "wp-content/plugins/example/**/*.min.css"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    "wp-content/plugins/example:eslint":
+      root: "wp-content/plugins/example/"
+      glob:
+        - "wp-content/plugins/example/**/*.{js,mjs,cjs}"
+      exclude:
+        - "wp-content/plugins/example/**/node_modules/**"
+        - "wp-content/plugins/example/**/vendor/**"
+        - "wp-content/plugins/example/**/build/**"
+        - "wp-content/plugins/example/**/dist/**"
+        - "wp-content/plugins/example/**/.configra/**"
+        - "wp-content/plugins/example/**/.cache/**"
+        - "wp-content/plugins/example/**/*.min.js"
+        - "wp-content/plugins/example/**/*.min.css"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "wp-content/plugins/example:stylelint":
+      root: "wp-content/plugins/example/"
+      glob:
+        - "wp-content/plugins/example/**/*.css"
+      exclude:
+        - "wp-content/plugins/example/**/node_modules/**"
+        - "wp-content/plugins/example/**/vendor/**"
+        - "wp-content/plugins/example/**/build/**"
+        - "wp-content/plugins/example/**/dist/**"
+        - "wp-content/plugins/example/**/.configra/**"
+        - "wp-content/plugins/example/**/.cache/**"
+        - "wp-content/plugins/example/**/*.min.js"
+        - "wp-content/plugins/example/**/*.min.css"
+      run: npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
+    "wp-content/plugins/example:php-lint":
+      root: "wp-content/plugins/example/"
+      glob:
+        - "wp-content/plugins/example/**/*.php"
+      exclude:
+        - "wp-content/plugins/example/**/node_modules/**"
+        - "wp-content/plugins/example/**/vendor/**"
+        - "wp-content/plugins/example/**/build/**"
+        - "wp-content/plugins/example/**/dist/**"
+        - "wp-content/plugins/example/**/.configra/**"
+        - "wp-content/plugins/example/**/.cache/**"
+        - "wp-content/plugins/example/**/*.min.js"
+        - "wp-content/plugins/example/**/*.min.css"
+      run: node .configra/scripts/php-lint.mjs -- {staged_files}
+    "wp-content/plugins/example:phpcs":
+      root: "wp-content/plugins/example/"
+      glob:
+        - "wp-content/plugins/example/**/*.php"
+      exclude:
+        - "wp-content/plugins/example/**/node_modules/**"
+        - "wp-content/plugins/example/**/vendor/**"
+        - "wp-content/plugins/example/**/build/**"
+        - "wp-content/plugins/example/**/dist/**"
+        - "wp-content/plugins/example/**/.configra/**"
+        - "wp-content/plugins/example/**/.cache/**"
+        - "wp-content/plugins/example/**/*.min.js"
+        - "wp-content/plugins/example/**/*.min.css"
+      run: node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
+    "wp-content/themes/example:prettier":
+      root: "wp-content/themes/example/"
+      exclude:
+        - "wp-content/themes/example/**/node_modules/**"
+        - "wp-content/themes/example/**/vendor/**"
+        - "wp-content/themes/example/**/build/**"
+        - "wp-content/themes/example/**/dist/**"
+        - "wp-content/themes/example/**/.configra/**"
+        - "wp-content/themes/example/**/.cache/**"
+        - "wp-content/themes/example/**/*.min.js"
+        - "wp-content/themes/example/**/*.min.css"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "wp-content/themes/example:markdownlint":
+      root: "wp-content/themes/example/"
+      glob:
+        - "wp-content/themes/example/**/*.md"
+      exclude:
+        - "wp-content/themes/example/**/node_modules/**"
+        - "wp-content/themes/example/**/vendor/**"
+        - "wp-content/themes/example/**/build/**"
+        - "wp-content/themes/example/**/dist/**"
+        - "wp-content/themes/example/**/.configra/**"
+        - "wp-content/themes/example/**/.cache/**"
+        - "wp-content/themes/example/**/*.min.js"
+        - "wp-content/themes/example/**/*.min.css"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    "wp-content/themes/example:eslint":
+      root: "wp-content/themes/example/"
+      glob:
+        - "wp-content/themes/example/**/*.{js,mjs,cjs}"
+      exclude:
+        - "wp-content/themes/example/**/node_modules/**"
+        - "wp-content/themes/example/**/vendor/**"
+        - "wp-content/themes/example/**/build/**"
+        - "wp-content/themes/example/**/dist/**"
+        - "wp-content/themes/example/**/.configra/**"
+        - "wp-content/themes/example/**/.cache/**"
+        - "wp-content/themes/example/**/*.min.js"
+        - "wp-content/themes/example/**/*.min.css"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "wp-content/themes/example:stylelint":
+      root: "wp-content/themes/example/"
+      glob:
+        - "wp-content/themes/example/**/*.css"
+      exclude:
+        - "wp-content/themes/example/**/node_modules/**"
+        - "wp-content/themes/example/**/vendor/**"
+        - "wp-content/themes/example/**/build/**"
+        - "wp-content/themes/example/**/dist/**"
+        - "wp-content/themes/example/**/.configra/**"
+        - "wp-content/themes/example/**/.cache/**"
+        - "wp-content/themes/example/**/*.min.js"
+        - "wp-content/themes/example/**/*.min.css"
+      run: npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
+    "wp-content/themes/example:php-lint":
+      root: "wp-content/themes/example/"
+      glob:
+        - "wp-content/themes/example/**/*.php"
+      exclude:
+        - "wp-content/themes/example/**/node_modules/**"
+        - "wp-content/themes/example/**/vendor/**"
+        - "wp-content/themes/example/**/build/**"
+        - "wp-content/themes/example/**/dist/**"
+        - "wp-content/themes/example/**/.configra/**"
+        - "wp-content/themes/example/**/.cache/**"
+        - "wp-content/themes/example/**/*.min.js"
+        - "wp-content/themes/example/**/*.min.css"
+      run: node .configra/scripts/php-lint.mjs -- {staged_files}
+    "wp-content/themes/example:phpcs":
+      root: "wp-content/themes/example/"
+      glob:
+        - "wp-content/themes/example/**/*.php"
+      exclude:
+        - "wp-content/themes/example/**/node_modules/**"
+        - "wp-content/themes/example/**/vendor/**"
+        - "wp-content/themes/example/**/build/**"
+        - "wp-content/themes/example/**/dist/**"
+        - "wp-content/themes/example/**/.configra/**"
+        - "wp-content/themes/example/**/.cache/**"
+        - "wp-content/themes/example/**/*.min.js"
+        - "wp-content/themes/example/**/*.min.css"
+      run: node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
+
+pre-push:
+  commands:
+    "wp-content/plugins/example:phpstan":
+      root: "wp-content/plugins/example/"
+      run: node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
+    "wp-content/themes/example:phpstan":
+      root: "wp-content/themes/example/"
+      run: node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
+
+commit-msg:
+  commands:
+    commit-message:
+      run: node .configra/scripts/commit-msg.mjs --mode plain {1}

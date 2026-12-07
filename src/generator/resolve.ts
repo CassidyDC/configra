@@ -105,12 +105,24 @@ function formattingStandard(selections: Selections): StandardId {
 }
 
 /**
- * Resolves every shared setting for a plan.
+ * Where a plan sits in a nested layout.
+ */
+export interface PackageScope {
+  /** The directories of the nested packages directly inside this one, which its own checks skip. */
+  children: string[];
+
+  /** For a nested plugin or theme of a site, the content directories PHPStan scans, relative to it. */
+  scanParents?: string[];
+}
+
+/**
+ * Resolves every shared setting for a plan. In a nested layout, `scope` names the packages inside this one.
  */
 export function resolveSettings(
   selections: Selections,
   snapshot: Snapshot,
   pending?: ReadonlySet<string>,
+  scope: PackageScope = { children: [] },
 ): ResolvedSettings {
   const moduleType = planModuleType(snapshot, pending);
   const standard = formattingStandard(selections);
@@ -130,18 +142,24 @@ export function resolveSettings(
     ...defaultExclusions.filter((entry) => !selections.exclusions.remove.includes(entry)),
     ...selections.exclusions.add.map(userExclusion),
     ...selections.repositories.map(repositoryExclusion),
+    // A nested package has tooling of its own, so the checks of the package that contains it skip it.
+    ...scope.children.map(repositoryExclusion),
     ...(composer.vendor === "vendor" ? [] : [repositoryExclusion(composer.vendor)]),
   ].filter((entry, index, all) => all.indexOf(entry) === index);
 
   const project = projects[selections.project];
+  const nested = selections.layout === "nested";
 
   // Selected single files, such as a must-use plugin, are checked directly instead of through a prefix.
   const scopeFiles = project.usesPackages ? selections.packages.filter((path) => path.endsWith(".php")) : [];
-  const directories = project.usesPackages ? selections.packages.filter((path) => !path.endsWith(".php")) : [];
+
+  // In the nested layout, a site's selected directories are packages with tooling of their own.
+  const directories =
+    project.usesPackages && !nested ? selections.packages.filter((path) => !path.endsWith(".php")) : [];
 
   const scopePrefixes = !project.usesPackages
     ? ["**/"]
-    : selections.packages.length === 0
+    : selections.packages.length === 0 || nested
       ? [""]
       : directories.map((path) => `${path}/**/`);
 
@@ -154,9 +172,11 @@ export function resolveSettings(
     ),
   ];
 
-  const scanParents = contentBases
-    .flatMap((base) => ["plugins", "mu-plugins", "themes"].map((directory) => `${base}${directory}`))
-    .sort();
+  const scanParents =
+    scope.scanParents ??
+    contentBases
+      .flatMap((base) => ["plugins", "mu-plugins", "themes"].map((directory) => `${base}${directory}`))
+      .sort();
 
   const settings: ResolvedSettings = {
     selections,
@@ -170,9 +190,11 @@ export function resolveSettings(
     extensions,
     exclusions,
     scopeFiles,
-    phpPaths: project.usesPackages ? selections.packages : ["."],
+    children: scope.children,
+    phpPaths: project.usesPackages ? [...directories, ...scopeFiles].sort() : ["."],
     phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
     scanParents,
+    scanSiblings: scope.scanParents !== undefined,
     scanExcluded: [...selections.php.scanDirectories.remove].sort(),
     composerDirectories: { vendor: composer.vendor, bin: composer.bin },
     scopePrefixes,

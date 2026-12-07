@@ -18,7 +18,7 @@ export const activateHooksCommand = { executable: "npx", args: ["--no", "--", "l
 export function generatedHooks(plan: Plan): string[] {
   const hooks = new Set<string>();
 
-  for (const check of plan.checks) {
+  for (const check of [...plan.checks, ...plan.packages.flatMap((item) => item.plan.checks)]) {
     if (check.hook) {
       hooks.add(check.hook);
     }

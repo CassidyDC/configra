@@ -550,6 +550,7 @@ describe("WordPress setup wizard", () => {
       accept,
       ["wp-content/plugins/shop"],
       accept,
+      accept,
       false,
       "shop-text",
       "shop_",
@@ -560,6 +561,7 @@ describe("WordPress setup wizard", () => {
     expect(run.asked).toEqual([
       "What kind of project is this?",
       "Which plugin and theme directories should the checks cover?",
+      "Where should the checks for the selected directories live?",
       "Use the WordPress site defaults?",
       "Use these text domains and prefixes for the WordPress checks?",
       "Text domain for wp-content/plugins/shop",
@@ -583,7 +585,7 @@ describe("WordPress setup wizard", () => {
 
   it("asks where the plugins and themes are when the layout is ambiguous", async () => {
     const root = tempProject(siteWith(contentProject()));
-    const run = await runTerminal(["init"], root, [accept, "root", ["plugins/shop"], accept, accept, "save"]);
+    const run = await runTerminal(["init"], root, [accept, "root", ["plugins/shop"], accept, accept, accept, "save"]);
 
     expect(run.code, run.stdout + run.stderr).toBe(0);
     expect(run.asked[1]).toBe("Where are the site's plugins and themes?");

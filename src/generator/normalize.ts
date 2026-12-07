@@ -8,6 +8,8 @@ import type {
   CommitMessageMode,
   Diagnostic,
   LanguageId,
+  LayoutId,
+  PackageOverrides,
   PresetId,
   Selections,
   StandardId,
@@ -21,7 +23,7 @@ import {
   tools,
   universalTools,
 } from "../components/registry.js";
-import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
+import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
 import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
 import type { SavedConfig } from "../schemas/config.js";
@@ -31,6 +33,7 @@ import type { SavedConfig } from "../schemas/config.js";
  */
 export interface SelectionInput {
   project?: string;
+  layout?: string;
   packages?: string[];
   languages?: string[];
   ui?: string[];
@@ -117,6 +120,17 @@ export function normalizeSelections(
 
   const project = projectValue as PresetId;
   const preset = projects[project];
+  const layoutValue = input.layout ?? saved?.layout ?? "single";
+
+  if (!layoutIds.includes(layoutValue as LayoutId)) {
+    diagnostics.push({
+      code: "SELECTION_UNKNOWN_ID",
+      severity: "error",
+      message: `Unknown layout "${layoutValue}". Use ${layoutIds.join(", ")}.`,
+    });
+  }
+
+  const layout = layoutValue as LayoutId;
   const languages = pickIds<LanguageId>(
     input.languages ?? saved?.languages ?? preset.languages,
     languageIds,
@@ -260,12 +274,31 @@ export function normalizeSelections(
     }
   }
 
-  if (packages.length > 0 && !preset.usesPackages) {
+  if (packages.length > 0 && !preset.usesPackages && layout !== "nested") {
     diagnostics.push({
       code: "SELECTION_PACKAGES_UNSUPPORTED",
       severity: "error",
-      message: `The ${project} preset doesn't check selected directories. Use --project wordpress-site or remove --package.`,
+      message: `The ${project} preset checks the whole project in the single layout, so it takes no selected directories. Use --layout nested to give each one its own tooling, use --project wordpress-site, or remove --package.`,
     });
+  }
+
+  // A package's settings stay saved while it's selected, whichever layout applies them.
+  const overrides: Record<string, PackageOverrides> = {};
+
+  for (const [key, value] of Object.entries(saved?.overrides ?? {})) {
+    const path = normalizeProjectPath(key) ?? key;
+
+    if (packages.includes(path)) {
+      overrides[path] = value;
+    } else if (Object.keys(value).some((setting) => setting !== "project")) {
+      // An entry that holds only the preset Configra filled in goes without a note.
+      diagnostics.push({
+        code: "SELECTION_OVERRIDE_UNUSED",
+        severity: "warning",
+        path: key,
+        message: `overrides lists ${JSON.stringify(key)}, which isn't a selected package, so Configra drops the entry.`,
+      });
+    }
   }
 
   for (const entry of saved?.exclusions?.add ?? []) {
@@ -324,14 +357,20 @@ export function normalizeSelections(
 
   const wordpressPackages = saved?.wordpress?.packages ?? {};
 
-  // A site keeps the settings of its selected packages, and a single plugin or theme keeps its root's.
-  const namedPaths = preset.usesPackages ? packages : preset.rootPackage ? ["."] : [];
+  // A site and a nested layout keep the settings of their selected packages, and a single plugin or theme
+  // keeps its root's.
+  const namedPaths = [
+    ...(preset.usesPackages || layout === "nested" ? packages : []),
+    ...(preset.rootPackage ? ["."] : []),
+  ];
 
   return {
     diagnostics,
     selections: {
       project,
+      layout,
       packages: packages.sort(),
+      overrides,
       languages,
       ui,
       standards,
@@ -362,8 +401,14 @@ export function toSavedConfig(selections: Selections, schemaUrl: string): SavedC
     $schema: schemaUrl,
     version: 1,
     project: selections.project,
+    ...(selections.layout === "nested" ? { layout: selections.layout } : {}),
     ...(selections.packages.length > 0 || projects[selections.project].usesPackages
       ? { packages: selections.packages }
+      : {}),
+    ...(Object.keys(selections.overrides).length > 0
+      ? {
+          overrides: Object.fromEntries(Object.entries(selections.overrides).sort(([a], [b]) => a.localeCompare(b))),
+        }
       : {}),
     languages: selections.languages,
     ui: selections.ui,
