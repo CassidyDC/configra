@@ -2,9 +2,10 @@ import { join } from "node:path";
 import semver from "semver";
 import { minimums } from "../constants.js";
 import type { DiscoveryReport, LanguageId, Prerequisite, Selections, UiId } from "../contracts.js";
-import { listDirectory, toProjectPath, type Snapshot } from "../platform/filesystem.js";
+import { toProjectPath, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
+import type { ProjectReader } from "../platform/project.js";
 
 /** Directories the scanner never enters. Recursive checks treat them as out of scope too. */
 export const skippedDirectories = new Set([
@@ -56,7 +57,7 @@ interface Scan {
 /**
  * Walks the project within fixed bounds and collects the file extensions it finds.
  */
-function scanProject(root: string): Scan {
+function scanProject(root: string, reader: ProjectReader): Scan {
   const found = new Set<string>();
   const typeDependent: string[] = [];
   const repositories: string[] = [];
@@ -66,7 +67,7 @@ function scanProject(root: string): Scan {
   while (queue.length > 0 && seen < maxEntries) {
     const current = queue.shift() as { path: string; depth: number };
 
-    for (const entry of listDirectory(current.path)) {
+    for (const entry of reader.list(current.path)) {
       seen += 1;
 
       if (entry.symlink) {
@@ -80,7 +81,7 @@ function scanProject(root: string): Scan {
           continue;
         }
 
-        if (isGitBoundary(absolute)) {
+        if (isGitBoundary(absolute, reader)) {
           repositories.push(toProjectPath(root, absolute));
         } else if (current.depth < maxDepth) {
           queue.push({ path: absolute, depth: current.depth + 1 });
@@ -135,14 +136,14 @@ export function wordpressCandidates(snapshot: Snapshot, base: string): string[] 
   for (const parent of ["plugins", "mu-plugins", "themes"]) {
     const directory = `${base}${parent}`;
 
-    for (const entry of listDirectory(join(snapshot.root, directory))) {
+    for (const entry of snapshot.list(directory)) {
       const path = `${directory}/${entry.name}`;
 
       if (entry.symlink || entry.name.startsWith(".")) {
         continue;
       }
 
-      if (entry.directory && !isGitBoundary(join(snapshot.root, path))) {
+      if (entry.directory && !isGitBoundary(join(snapshot.root, path), snapshot.reader)) {
         candidates.push(path);
       } else if (!entry.directory && parent === "mu-plugins" && entry.name.endsWith(".php")) {
         candidates.push(path);
@@ -212,7 +213,7 @@ function projectScan(snapshot: Snapshot): Scan {
   let scan = scans.get(snapshot);
 
   if (!scan) {
-    scan = scanProject(snapshot.root);
+    scan = scanProject(snapshot.root, snapshot.reader);
     scans.set(snapshot, scan);
   }
 

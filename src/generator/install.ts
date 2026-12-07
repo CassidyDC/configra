@@ -3,7 +3,6 @@
  * and the phases that run after the files are applied.
  */
 
-import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { composerInstallerPlugin } from "../constants.js";
 import type { Diagnostic, DiagnosticCode, PlannedCommand, Prerequisite } from "../contracts.js";
@@ -11,6 +10,7 @@ import { findGitRoot } from "../platform/git.js";
 import { projectComposerDirectories } from "../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, installedBinary } from "../platform/package-managers/npm.js";
 import type { ProcessRunner, StreamTarget } from "../platform/process.js";
+import { diskReader } from "../platform/project.js";
 import type { Plan } from "./plan.js";
 
 /**
@@ -191,11 +191,9 @@ function hookPreflight(
   const existing = generatedHooks(plan).filter((hook) => {
     const path = join(resolve(root, hooksDirectory || ".git/hooks"), hook);
 
-    try {
-      return existsSync(path) && !readFileSync(path, "utf8").includes("lefthook");
-    } catch {
-      return false;
-    }
+    const text = diskReader.readFile(path);
+
+    return text !== undefined && !text.includes("lefthook");
   });
 
   if (existing.length > 0) {
@@ -233,13 +231,9 @@ export function hookCleanupAdvice(root: string, plan: Plan, runner: ProcessRunne
     return undefined;
   }
 
-  const installed = ["pre-commit", "pre-push", "commit-msg"].some((hook) => {
-    try {
-      return readFileSync(join(resolve(root, hooksDirectory), hook), "utf8").includes("lefthook");
-    } catch {
-      return false;
-    }
-  });
+  const installed = ["pre-commit", "pre-push", "commit-msg"].some(
+    (hook) => diskReader.readFile(join(resolve(root, hooksDirectory), hook))?.includes("lefthook") ?? false,
+  );
 
   if (!installed) {
     return undefined;
@@ -259,7 +253,7 @@ export function hookCleanupAdvice(root: string, plan: Plan, runner: ProcessRunne
  */
 function hasLefthookDeclared(root: string): boolean {
   try {
-    const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Record<
+    const manifest = JSON.parse(diskReader.readFile(join(root, "package.json")) ?? "") as Record<
       string,
       Record<string, unknown> | undefined
     >;

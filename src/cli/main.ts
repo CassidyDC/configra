@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { CommandName, Diagnostic } from "../contracts.js";
 import type { ApplyHooks } from "../generator/apply.js";
@@ -19,6 +18,7 @@ import { approve, settleConflicts, unresolvedConflicts } from "./prompts/approva
 import { canceled, terminalPrompter, type Prompter } from "./prompts/prompter.js";
 import { runWizard } from "./prompts/wizard.js";
 import { readVersion } from "./version.js";
+import { diskReader } from "../platform/project.js";
 
 /**
  * The streams and environment the CLI uses, injectable for tests.
@@ -261,7 +261,7 @@ function wantsWizard(args: ParsedArgs, cwd: string): boolean {
     args.command === "init" &&
     args.config === undefined &&
     !args.hasSelectionFlags &&
-    !existsSync(join(resolve(cwd, args.cwd ?? "."), configPath))
+    diskReader.entry(join(resolve(cwd, args.cwd ?? "."), configPath)).kind === "missing"
   );
 }
 

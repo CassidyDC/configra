@@ -2,7 +2,6 @@
  * The shared init and update workflow: read inputs, normalize selections, plan, and report or apply.
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type {
   CommandName,
@@ -51,6 +50,7 @@ import {
   unsupportedPathCharacter,
 } from "../../platform/filesystem.js";
 import { isGitBoundary } from "../../platform/git.js";
+import { diskReader, type ProjectReader } from "../../platform/project.js";
 import {
   composerInstall,
   composerInstallFromLock,
@@ -79,6 +79,9 @@ export interface WorkflowEnvironment {
 
   /** Test hooks for the apply phase. */
   applyHooks?: ApplyHooks;
+
+  /** Where the project is read from. Defaults to the disk. */
+  reader?: ProjectReader;
 }
 
 export interface WorkflowResult {
@@ -138,7 +141,7 @@ function validatePackages(
         path,
         message: `${path} isn't a directory or a single-file must-use plugin in the project.`,
       });
-    } else if (entry.kind === "directory" && isGitBoundary(join(snapshot.root, path))) {
+    } else if (entry.kind === "directory" && isGitBoundary(join(snapshot.root, path), snapshot.reader)) {
       diagnostics.push({
         code: "SELECTION_PACKAGE_OUTSIDE_PROJECT",
         severity: "error",
@@ -155,12 +158,13 @@ function validatePackages(
  * Lists the commands later phases would run, marked approved only when their flag was passed. The install
  * runs where npm would run it, which is the enclosing workspace root when the project is a workspace member.
  */
-function plannedCommands(plan: Plan, args: ParsedArgs, root: string): PlannedCommand[] {
+function plannedCommands(plan: Plan, args: ParsedArgs, snapshot: Snapshot): PlannedCommand[] {
+  const root = snapshot.root;
   const commands: PlannedCommand[] = [];
   const changed = (path: string) => plan.changes.some((change) => change.path === path);
 
   if (changed("package.json") || args.install) {
-    const workspaceRoot = enclosingWorkspaceRoot(root);
+    const workspaceRoot = enclosingWorkspaceRoot(root, snapshot.reader);
 
     commands.push({
       phase: "install",
@@ -172,7 +176,7 @@ function plannedCommands(plan: Plan, args: ParsedArgs, root: string): PlannedCom
     });
   }
 
-  const composer = composerCommand(plan, args, root);
+  const composer = composerCommand(plan, args, snapshot);
 
   if (composer) {
     commands.push({ phase: "install", manager: "composer", ...composer, cwd: ".", approved: args.install });
@@ -200,15 +204,15 @@ function plannedCommands(plan: Plan, args: ParsedArgs, root: string): PlannedCom
  * from the lock when the managed tools are missing and skips Composer when they're installed, so repeating
  * it leaves composer.lock untouched.
  */
-function composerCommand(plan: Plan, args: ParsedArgs, root: string): CommandSpec | undefined {
+function composerCommand(plan: Plan, args: ParsedArgs, snapshot: Snapshot): CommandSpec | undefined {
   const managed = plan.managedPackages.composer;
   const pending = plan.state.pendingComposer ?? [];
 
   if (plan.changes.some((change) => change.path === "composer.json") || pending.length > 0) {
-    return composerInstall(existsSync(join(root, "composer.lock")), [...new Set([...managed, ...pending])]);
+    return composerInstall(snapshot.exists("composer.lock"), [...new Set([...managed, ...pending])]);
   }
 
-  if (args.install && managed.length > 0 && !composerPackagesInstalled(root, managed)) {
+  if (args.install && managed.length > 0 && !composerPackagesInstalled(snapshot.root, managed, snapshot.reader)) {
     return { ...composerInstallFromLock, args: [...composerInstallFromLock.args] };
   }
 
@@ -226,12 +230,9 @@ export function planWorkflow(
   const root = resolve(environment.cwd, args.cwd ?? ".");
   const document = emptyDocument(environment.version, command, args.dryRun);
   const result = { document, target: args.cwd ?? "." };
+  const reader = environment.reader ?? diskReader;
 
-  try {
-    if (!statSync(root).isDirectory()) {
-      throw new Error("not a directory");
-    }
-  } catch {
+  if (!reader.isDirectory(root)) {
     fail(document, [
       { code: "TARGET_NOT_FOUND", severity: "error", message: `--cwd ${args.cwd ?? "."} isn't an existing directory.` },
     ]);
@@ -239,7 +240,7 @@ export function planWorkflow(
     return result;
   }
 
-  const snapshot = new Snapshot(root);
+  const snapshot = new Snapshot(root, reader);
   const hasTargetConfig = snapshot.exists(configPath);
 
   if (command === "init" && hasTargetConfig) {
@@ -276,13 +277,7 @@ export function planWorkflow(
       : undefined;
 
   if (configSource) {
-    let text: string | undefined;
-
-    try {
-      text = args.config ? readFileSync(configSource, "utf8") : snapshot.read(configPath);
-    } catch {
-      text = undefined;
-    }
+    const text = args.config ? reader.readFile(configSource) : snapshot.read(configPath);
 
     if (text === undefined) {
       fail(document, [
@@ -457,7 +452,7 @@ export function planWorkflow(
   document.dependencies = plan.dependencies;
   document.scripts = plan.scripts;
   document.hooks = hookSummary(settings, plan.checks);
-  document.commands = plannedCommands(plan, args, root);
+  document.commands = plannedCommands(plan, args, snapshot);
   document.diagnostics.push(...plan.diagnostics);
 
   const others = unsupportedPackageManagers(discovery.packageManagers);

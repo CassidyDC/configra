@@ -4,10 +4,9 @@
  */
 
 import { configPath } from "../constants.js";
-import { join } from "node:path";
 import semver from "semver";
 import type { Diagnostic, Selections, WordPressPackageSettings } from "../contracts.js";
-import { listDirectory, type Snapshot } from "../platform/filesystem.js";
+import type { Snapshot } from "../platform/filesystem.js";
 import { readJson } from "./discover.js";
 
 /** The lowest PHP version WordPress core and the shipped PHP tools support. */
@@ -74,7 +73,7 @@ export function readPackageHeaders(snapshot: Snapshot, path: string): PackageHea
     return parseHeaders(style);
   }
 
-  for (const entry of listDirectory(join(snapshot.root, path))) {
+  for (const entry of snapshot.list(path)) {
     if (entry.directory || entry.symlink || !entry.name.endsWith(".php")) {
       continue;
     }

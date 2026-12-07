@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, matchesGlob, relative, sep } from "node:path";
 import type { CommandSpec } from "../../contracts.js";
+import { diskReader, type ProjectReader } from "../project.js";
 
 /**
  * The install command Configra runs. Lifecycle scripts stay off so Lefthook's postinstall can't activate
@@ -31,16 +31,16 @@ function workspacePatterns(manifest: unknown): string[] {
  * Returns the root of an enclosing npm workspace that lists `root` as a member, where `npm install` would
  * run instead, or undefined when npm installs in `root` itself.
  */
-export function enclosingWorkspaceRoot(root: string): string | undefined {
+export function enclosingWorkspaceRoot(root: string, reader: ProjectReader = diskReader): string | undefined {
   let current = dirname(root);
 
   for (;;) {
-    const manifestPath = join(current, "package.json");
+    const manifest = reader.readFile(join(current, "package.json"));
 
-    if (existsSync(manifestPath)) {
+    if (manifest !== undefined) {
       try {
         const member = relative(current, root).split(sep).join("/");
-        const patterns = workspacePatterns(JSON.parse(readFileSync(manifestPath, "utf8")));
+        const patterns = workspacePatterns(JSON.parse(manifest));
 
         if (patterns.some((pattern) => matchesGlob(member, pattern.replace(/^\.\//, "").replace(/\/+$/, "")))) {
           return current;
@@ -63,13 +63,13 @@ export function enclosingWorkspaceRoot(root: string): string | undefined {
 /**
  * Returns the path of a project's installed binary, such as `node_modules/.bin/lefthook`.
  */
-export function installedBinary(root: string, name: string): string | undefined {
+export function installedBinary(root: string, name: string, reader: ProjectReader = diskReader): string | undefined {
   const candidates = process.platform === "win32" ? [`${name}.cmd`, `${name}.exe`, name] : [name];
 
   for (const candidate of candidates) {
     const path = join(root, "node_modules", ".bin", candidate);
 
-    if (existsSync(path)) {
+    if (reader.entry(path).kind !== "missing") {
       return path;
     }
   }
