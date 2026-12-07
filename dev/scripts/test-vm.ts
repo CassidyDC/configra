@@ -8,7 +8,9 @@
  * runs `npm run test:smoke` and `npm run test:consumer`, and deletes the clone by its exact name. It never
  * starts, changes, or deletes a VM it didn't create.
  *
- * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one.
+ * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one. `-- ubuntu-minimum`
+ * runs Ubuntu with the lowest supported PHP and Composer, 7.4 and 2.7.0, as the consumer workflow's minimum
+ * cell does. Node.js is always the lowest supported release.
  * Each VM's output is also written to `.cache/test-vm/<os>.log`.
  */
 
@@ -24,7 +26,10 @@ const nodeVersion = "24.15.0";
 const shareName = "configra";
 
 interface Target {
-  os: "macos" | "ubuntu";
+  os: "macos" | "ubuntu" | "ubuntu-minimum";
+
+  /** Runs only when named, not in the default run. */
+  optional?: boolean;
   image: string;
   memory: number;
   cpu: number;
@@ -45,6 +50,30 @@ const runTests = [
   "npm run test:smoke",
   "npm run test:consumer",
 ];
+
+/**
+ * Provisions Ubuntu with Node.js, Git, and the given PHP and Composer. Ubuntu's own packages stop at an
+ * older PHP, so PHP comes from the ondrej/php source. Without a version, each is the latest release.
+ */
+function ubuntuProvision(php?: string, composer?: string): string {
+  return [
+    "export DEBIAN_FRONTEND=noninteractive",
+    "sudo mkdir -p /mnt/shared",
+    "mountpoint -q /mnt/shared || sudo mount -t virtiofs com.apple.virtio-fs.automount /mnt/shared",
+    "sudo -E apt-get update -qq",
+    "sudo -E apt-get install -y -qq software-properties-common curl ca-certificates git unzip xz-utils",
+    "sudo -E add-apt-repository -y ppa:ondrej/php",
+    "sudo -E apt-get update -qq",
+    php
+      ? `PHP=php${php}`
+      : "PHP=$(apt-cache search --names-only '^php[0-9]+\\.[0-9]+-cli$' | cut -d' ' -f1 | sed 's/-cli$//' | sort -V | tail -1)",
+    'sudo -E apt-get install -y -qq "$PHP-cli" "$PHP-mbstring" "$PHP-xml" "$PHP-zip" "$PHP-curl"',
+    "curl -fsSL https://getcomposer.org/installer -o /tmp/composer-setup.php",
+    `sudo php /tmp/composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer${composer ? ` --version=${composer}` : ""}`,
+    `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-linux-arm64.tar.xz | tar -xJ -C "$HOME"`,
+    `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:$PATH"`,
+  ].join("\n");
+}
 
 const targets: Target[] = [
   {
@@ -67,22 +96,16 @@ const targets: Target[] = [
     memory: 4096,
     cpu: 4,
     share: `/mnt/shared/${shareName}`,
-    provision: [
-      "export DEBIAN_FRONTEND=noninteractive",
-      "sudo mkdir -p /mnt/shared",
-      "mountpoint -q /mnt/shared || sudo mount -t virtiofs com.apple.virtio-fs.automount /mnt/shared",
-      "sudo -E apt-get update -qq",
-      "sudo -E apt-get install -y -qq software-properties-common curl ca-certificates git unzip xz-utils",
-      // Ubuntu's own packages stop at an older PHP, so install the latest release from the ondrej/php source.
-      "sudo -E add-apt-repository -y ppa:ondrej/php",
-      "sudo -E apt-get update -qq",
-      "PHP=$(apt-cache search --names-only '^php[0-9]+\\.[0-9]+-cli$' | cut -d' ' -f1 | sed 's/-cli$//' | sort -V | tail -1)",
-      'sudo -E apt-get install -y -qq "$PHP-cli" "$PHP-mbstring" "$PHP-xml" "$PHP-zip" "$PHP-curl"',
-      "curl -fsSL https://getcomposer.org/installer -o /tmp/composer-setup.php",
-      "sudo php /tmp/composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer",
-      `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-linux-arm64.tar.xz | tar -xJ -C "$HOME"`,
-      `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:$PATH"`,
-    ].join("\n"),
+    provision: ubuntuProvision(),
+  },
+  {
+    os: "ubuntu-minimum",
+    optional: true,
+    image: "ghcr.io/cirruslabs/ubuntu:24.04",
+    memory: 4096,
+    cpu: 4,
+    share: `/mnt/shared/${shareName}`,
+    provision: ubuntuProvision("7.4", "2.7.0"),
   },
 ];
 
@@ -279,10 +302,14 @@ process.on("SIGINT", interrupt);
 process.on("SIGTERM", interrupt);
 
 const requested = process.argv.slice(2);
-const selected = targets.filter((target) => requested.length === 0 || requested.includes(target.os));
+const selected = targets.filter((target) =>
+  requested.length === 0 ? !target.optional : requested.includes(target.os),
+);
 
 if (selected.length === 0) {
-  console.error(`Unknown target ${requested.join(", ")}. Use macos, ubuntu, or neither for both.`);
+  console.error(
+    `Unknown target ${requested.join(", ")}. Use macos, ubuntu, ubuntu-minimum, or none for macos and ubuntu.`,
+  );
   process.exit(1);
 }
 
