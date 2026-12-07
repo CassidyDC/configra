@@ -8,7 +8,7 @@ import {
   lint,
   MAX_COMMAND_LENGTH,
 } from "../../src/components/tools/assets/php-lint.mjs";
-import { exitCode, toolArgs } from "../../src/components/tools/assets/php-tool.mjs";
+import { exitCode, phpcsMajor, toolArgs } from "../../src/components/tools/assets/php-tool.mjs";
 import { parseHeaders, suggestPrefix } from "../../src/generator/wordpress.js";
 import { tempProject } from "../helpers.js";
 
@@ -110,9 +110,38 @@ describe("php-tool helper", () => {
     expect(toolArgs(["-q", "--", "--report=x.php", "b.php"])).toEqual(["-q", "./--report=x.php", "b.php"]);
   });
 
+  it("reads phpcbf exit codes by PHP_CodeSniffer's major version", () => {
+    // 3.x: 1 means every fixable problem was fixed.
+    expect(exitCode("phpcbf", 0, "", 3)).toBe(0);
+    expect(exitCode("phpcbf", 1, "", 3)).toBe(0);
+    expect(exitCode("phpcbf", 2, "", 3)).toBe(2);
+
+    // 4.x: combined flags, so anything but 0 means problems remain or a fix failed.
+    expect(exitCode("phpcbf", 0, "", 4)).toBe(0);
+    expect(exitCode("phpcbf", 1, "", 4)).toBe(1);
+    expect(exitCode("phpcbf", 2, "", 4)).toBe(2);
+    expect(exitCode("phpcbf", 4, "", 4)).toBe(4);
+  });
+
+  it("reads the installed PHP_CodeSniffer major version from Composer's records", () => {
+    const root = tempProject({
+      "vendor/composer/installed.json": JSON.stringify({
+        packages: [{ name: "squizlabs/php_codesniffer", version: "4.0.4", version_normalized: "4.0.4.0" }],
+      }),
+      "custom/composer/installed.json": JSON.stringify({
+        packages: [{ name: "squizlabs/php_codesniffer", version: "3.13.5" }],
+      }),
+    });
+
+    expect(phpcsMajor(root)).toBe(4);
+    writeFileSync(join(root, "composer.json"), JSON.stringify({ config: { "vendor-dir": "custom" } }));
+    expect(phpcsMajor(root)).toBe(3);
+    expect(phpcsMajor(tempProject())).toBeUndefined();
+  });
+
   it("maps fixed phpcbf runs and empty PHPStan path sets to success", () => {
-    expect(exitCode("phpcbf", 1, "")).toBe(0);
-    expect(exitCode("phpcbf", 2, "")).toBe(2);
+    expect(exitCode("phpcbf", 1, "", 3)).toBe(0);
+    expect(exitCode("phpcbf", 2, "", 3)).toBe(2);
     expect(exitCode("phpstan", 1, " [ERROR] No files found to analyse.")).toBe(0);
     expect(exitCode("phpstan", 1, " [ERROR] Found 1 error")).toBe(1);
     expect(exitCode("phpcs", 2, "")).toBe(2);

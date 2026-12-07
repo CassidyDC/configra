@@ -2,7 +2,9 @@
 
 export function binDirectory(root?: string): string;
 
-export function exitCode(tool: string, status: number | null, output: string): number;
+export function exitCode(tool: string, status: number | null, output: string, major?: number): number;
+
+export function phpcsMajor(root?: string): number | undefined;
 
 export function runTool(tool: string, args: string[]): number;
 
