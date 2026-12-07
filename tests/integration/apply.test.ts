@@ -349,8 +349,9 @@ describe("interrupted and concurrent runs", () => {
       afterPlanCheck: () => symlinkSync(outside, join(root, ".configra")),
     });
 
+    // The snapshot records each target's parent directories, so the new link reads as a change.
     expect(code).toBe(1);
-    expect(document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_UNSAFE_PATH");
+    expect(document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_PROJECT_CHANGED");
     expect(readdirSync(outside)).toEqual([]);
   });
 
@@ -364,7 +365,7 @@ describe("interrupted and concurrent runs", () => {
     });
 
     expect(code).toBe(1);
-    expect(document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_UNSAFE_PATH");
+    expect(document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_PROJECT_CHANGED");
     expect(listTree(root)).toEqual([]);
   });
 });

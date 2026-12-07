@@ -162,6 +162,40 @@ function matchLineEndings(content: string, existing: string | undefined): string
 }
 
 /**
+ * Reports a target that Configra can't write as a regular file: a directory or symbolic link at the path,
+ * or a parent that isn't a real directory. Apply refuses these paths too, so the preview reports them first.
+ */
+function unwritable(context: Context, path: string): boolean {
+  const { snapshot } = context.input;
+  const parts = path.split("/");
+
+  for (let index = 1; index <= parts.length; index++) {
+    const current = parts.slice(0, index).join("/");
+    const kind = snapshot.entry(current).kind;
+    const last = index === parts.length;
+
+    if (kind === "missing") {
+      return false;
+    }
+
+    if ((last && kind !== "file") || (!last && kind !== "directory")) {
+      context.diagnostics.push({
+        code: "PLAN_PATH_NOT_A_FILE",
+        severity: "error",
+        path,
+        message: last
+          ? `${path} is a ${kind}, so Configra can't write it.`
+          : `${current} is a ${kind}, so Configra can't write ${path} inside it.`,
+      });
+
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
  * Plans one Configra-owned or entry file.
  */
 function planFile(context: Context, file: FileContribution, adoptedEntries: Set<string>): void {
@@ -170,14 +204,7 @@ function planFile(context: Context, file: FileContribution, adoptedEntries: Set<
   const previous = context.previous[file.path];
   const mode = file.executable ? 0o755 : undefined;
 
-  if (entry.kind === "directory" || entry.kind === "symlink") {
-    context.diagnostics.push({
-      code: "PLAN_PATH_NOT_A_FILE",
-      severity: "error",
-      path: file.path,
-      message: `${file.path} is a ${entry.kind}, so Configra can't write its ${file.tool} file there.`,
-    });
-
+  if (unwritable(context, file.path)) {
     return;
   }
 
@@ -353,6 +380,10 @@ interface LineRules {
  * Plans the lines Configra adds to one line-based file.
  */
 function planLines(context: Context, path: string, desired: string[], reason: string, rules: LineRules = {}): void {
+  if (unwritable(context, path)) {
+    return;
+  }
+
   const current = context.input.snapshot.read(path);
   const currentLines = splitLines(current ?? "");
   const previous = context.previous[path];
@@ -483,6 +514,11 @@ function compatibleRange(existing: JsonValue | undefined, desired: string): bool
  */
 function planManifest(context: Context, manifestPath: string, fields: ManifestFieldContribution[]): void {
   const { snapshot } = context.input;
+
+  if (unwritable(context, manifestPath)) {
+    return;
+  }
+
   const text = snapshot.read(manifestPath);
   let manifest: JsonObject = {};
 
