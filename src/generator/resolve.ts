@@ -158,7 +158,7 @@ export function resolveSettings(
     selections,
     globals: project.globals,
     moduleType,
-    configExtension: moduleType === "module" ? ".js" : ".mjs",
+    entryExtension: moduleType === "module" ? ".js" : ".mjs",
     formatting: { ...formattingDefaults[standard], ...selections.formatting },
     formattingStandard: standard,
     extensions,

@@ -131,7 +131,7 @@ export const markdownlintTool: ToolDefinition = {
   },
   render: (settings) => {
     const contribution = emptyContribution();
-    const managed = configraFile(settings, "markdownlint-cli2");
+    const managed = configraFile("markdownlint-cli2");
 
     contribution.files.push(
       {

@@ -16,7 +16,7 @@ export const projectFile = "lefthook-project.yml";
 /**
  * The generated commit-message check.
  */
-const commitMessageScript = (settings: ResolvedSettings) => configraFile(settings, "scripts/commit-msg");
+const commitMessageScript = configraFile("scripts/commit-msg");
 
 const competingFiles = [
   "lefthook.yaml",
@@ -77,7 +77,7 @@ export function hookSummary(
     hooks.push({
       hook: "commit-msg",
       name: "commit-message",
-      run: `node ${commitMessageScript(settings)} --mode ${settings.selections.commitMessages} {1}`,
+      run: `node ${commitMessageScript} --mode ${settings.selections.commitMessages} {1}`,
     });
   }
 
@@ -127,7 +127,7 @@ function renderLefthookFile(settings: ResolvedSettings, checks: ResolvedCheck[])
       "commit-msg:",
       "  commands:",
       "    commit-message:",
-      `      run: node ${commitMessageScript(settings)} --mode ${mode} {1}`,
+      `      run: node ${commitMessageScript} --mode ${mode} {1}`,
     );
   }
 
@@ -180,9 +180,9 @@ export const lefthookTool: ToolDefinition = {
     if (settings.selections.commitMessages !== "off") {
       contribution.files.push({
         tool: "lefthook",
-        path: commitMessageScript(settings),
+        path: commitMessageScript,
         ownership: "file",
-        content: scriptAsset("commit-msg.mjs", commitMessageScript(settings)),
+        content: scriptAsset("commit-msg.mjs", commitMessageScript),
         reason: `Commit-message check for ${settings.selections.commitMessages} subjects`,
         executable: true,
       });

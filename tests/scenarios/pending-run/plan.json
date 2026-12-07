@@ -114,7 +114,7 @@
       "path": "prettier.config.js",
       "action": "create",
       "ownership": "entry",
-      "reason": "Project Prettier entry file that loads .configra/prettier.js",
+      "reason": "Project Prettier entry file that loads .configra/prettier.mjs",
       "details": []
     }
   ],
@@ -187,7 +187,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.js --mode plain {1}"
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
     }
   ],
   "commands": [

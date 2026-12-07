@@ -9,16 +9,9 @@ Selections
   commit messages  plain
 
 Changes
-  delete  .configra/eslint.js               No longer needed by the selected tools
-  create  .configra/eslint.mjs              ESLint rules for the community standard
-  delete  .configra/markdownlint-cli2.js    No longer needed by the selected tools
-  create  .configra/markdownlint-cli2.mjs   markdownlint rules and exclusions
-  delete  .configra/prettier.js             No longer needed by the selected tools
-  create  .configra/prettier.mjs            Prettier options derived from the formatting settings
-  delete  .configra/scripts/commit-msg.js   No longer needed by the selected tools
-  create  .configra/scripts/commit-msg.mjs  Commit-message check for plain subjects
-  update  .configra/state.json              Ownership state for Configra's files, lines, and fields
-  update  lefthook.yml                      Git hooks for the selected checks
+  update  .configra/eslint.mjs    ESLint rules for the community standard
+  update  .configra/prettier.mjs  Prettier options derived from the formatting settings
+  update  .configra/state.json    Ownership state for Configra's files, lines, and fields
 
 Scripts (run from the project root)
   lint:md       markdownlint-cli2 "**/*.md"
@@ -35,6 +28,5 @@ Git hooks
   commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}
 
 Diagnostics
-  warning ENTRY_RENAME_SUGGESTED: prettier.config.js is the project's Prettier entry file, but the package's module type now suggests prettier.config.mjs. Rename it when convenient.
-  warning ENTRY_RENAME_SUGGESTED: eslint.config.js is the project's ESLint entry file, but the package's module type now suggests eslint.config.mjs. Rename it when convenient.
-  warning ENTRY_MISSING_REFERENCE: .markdownlint-cli2.mjs no longer loads .configra/markdownlint-cli2.mjs, so Configra's markdownlint settings don't apply. Import it again to use them.
+  warning ENTRY_RENAME_SUGGESTED: prettier.config.js is the project's Prettier entry file, and it uses ESM syntax, so it no longer loads now that package.json declares "type": "commonjs". Rename it to prettier.config.mjs.
+  warning ENTRY_RENAME_SUGGESTED: eslint.config.js is the project's ESLint entry file, and it uses ESM syntax, so it no longer loads now that package.json declares "type": "commonjs". Rename it to eslint.config.mjs.

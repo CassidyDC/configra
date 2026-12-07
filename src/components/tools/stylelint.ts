@@ -108,8 +108,8 @@ export const stylelintTool: ToolDefinition = {
   },
   render: (settings) => {
     const contribution = emptyContribution();
-    const managed = configraFile(settings, "stylelint");
-    const entryFile = `stylelint.config${settings.configExtension}`;
+    const managed = configraFile("stylelint");
+    const entryFile = `stylelint.config${settings.entryExtension}`;
     const standard = settings.selections.standards.css ?? "community";
 
     contribution.files.push(

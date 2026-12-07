@@ -28,7 +28,7 @@ Changes
             + devDependencies.@eslint/js ^10.0.1
             + devDependencies.globals ^17.14.0
             + devDependencies.lefthook ^2.2.2
-  create  prettier.config.js     Project Prettier entry file that loads .configra/prettier.js
+  create  prettier.config.js     Project Prettier entry file that loads .configra/prettier.mjs
 
 Scripts (run from the project root)
   lint:md       markdownlint-cli2 "**/*.md"
@@ -42,7 +42,7 @@ Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
   pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
-  commit-msg  commit-message node .configra/scripts/commit-msg.js --mode plain {1}
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}
 
 Commands
   npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)

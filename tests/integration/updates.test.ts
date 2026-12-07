@@ -80,3 +80,32 @@ describe("saved decisions", () => {
     ]);
   });
 });
+
+describe("module type changes", () => {
+  it("keeps every entry file's import working when the package switches to CommonJS", async () => {
+    const root = tempProject();
+
+    expect((await runJson(["init"], root)).code).toBe(0);
+
+    const manifest = JSON.parse(read(root, "package.json")) as Record<string, unknown>;
+
+    writeFileSync(join(root, "package.json"), `${JSON.stringify({ ...manifest, type: "commonjs" }, null, 2)}\n`);
+
+    const switched = await runJson(["update"], root);
+    const codes = switched.document.diagnostics.map((diagnostic) => diagnostic.code);
+
+    expect(switched.code, JSON.stringify(switched.document.diagnostics)).toBe(0);
+    expect(switched.document.changes.filter((change) => change.action === "delete")).toEqual([]);
+    expect(codes).not.toContain("ENTRY_MISSING_REFERENCE");
+
+    for (const entry of ["eslint.config.js", "prettier.config.js", ".markdownlint-cli2.mjs"]) {
+      const target = /from "\.\/(\.configra\/[^"]+)"/.exec(read(root, entry))?.[1] as string;
+
+      expect(() => read(root, target), `${entry} imports ${target}`).not.toThrow();
+    }
+
+    const rename = switched.document.diagnostics.find((diagnostic) => diagnostic.code === "ENTRY_RENAME_SUGGESTED");
+
+    expect(rename?.message).toContain("no longer loads");
+  });
+});

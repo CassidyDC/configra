@@ -1,20 +1,20 @@
 {
   "configraVersion": "0.1.0",
   "files": {
-    ".configra/eslint.js": {
+    ".configra/eslint.mjs": {
       "hash": "97c192c59b6291262821b562641645e5c3941b92e93c93dd835d40ba1c154380",
       "kind": "file"
     },
-    ".configra/markdownlint-cli2.js": {
+    ".configra/markdownlint-cli2.mjs": {
       "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
       "kind": "file"
     },
-    ".configra/prettier.js": {
+    ".configra/prettier.mjs": {
       "hash": "ccb506ca8c51633f8943471b9712ee63312a15fc604b1b76c11ed80932f17a5c",
       "kind": "file"
     },
-    ".configra/scripts/commit-msg.js": {
-      "hash": "552f77e2bbb28e356e05b290c3568cad139cf0ccc352b7644e92ad6c7ddc40c2",
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "49c59645e7d67582ab5a8a80aef343f5df47c4c830a26dc24f71924a1e1f33c1",
       "kind": "file"
     },
     ".editorconfig": {
@@ -62,7 +62,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "fe4c0b2114913154a9d9dccd64acb77b1849b4808cb8c617330e78259d49cb07",
+      "hash": "323735b05279ab8d9ca46ef7658dc84915a8181f923ceb56158f089d999769a7",
       "kind": "file"
     },
     "package.json": {

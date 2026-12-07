@@ -24,11 +24,11 @@ export function managedHeader(entryFile: string): string {
 }
 
 /**
- * Returns the path of a JavaScript file Configra owns, such as `.configra/eslint.js`. It uses `.js` in
- * ESM packages and `.mjs` elsewhere so the file always loads as ESM.
+ * Returns the path of a JavaScript file Configra owns, such as `.configra/eslint.mjs`. It always uses
+ * `.mjs`, so the file loads as ESM under any module type and never moves when the module type changes.
  */
-export function configraFile(settings: ResolvedSettings, name: string): string {
-  return `.configra/${name}${settings.configExtension}`;
+export function configraFile(name: string): string {
+  return `.configra/${name}.mjs`;
 }
 
 /**

@@ -59,7 +59,7 @@ function formatTargets(settings: ResolvedSettings): string[] | undefined {
 }
 
 /**
- * Renders `.configra/prettier.js`, or `.mjs` outside ESM packages.
+ * Renders `.configra/prettier.mjs`.
  */
 function renderConfigraFile(settings: ResolvedSettings, entryFile: string): string {
   const header = `// ${managedHeader(entryFile)}\n`;
@@ -141,8 +141,8 @@ export const prettierTool: ToolDefinition = {
   },
   render: (settings) => {
     const contribution = emptyContribution();
-    const managed = configraFile(settings, "prettier");
-    const entryFile = `prettier.config${settings.configExtension}`;
+    const managed = configraFile("prettier");
+    const entryFile = `prettier.config${settings.entryExtension}`;
 
     contribution.files.push(
       {

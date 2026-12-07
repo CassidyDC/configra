@@ -143,7 +143,7 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
     // even when problems it can't fix remain.
     write(root, `${plugin}/unfixable.php`, "<?php\nfunction no_prefix() { echo $_GET['x']; }\n");
 
-    const fixed = exec(root, "node", ".configra/scripts/php-tool.js", "phpcbf");
+    const fixed = exec(root, "node", ".configra/scripts/php-tool.mjs", "phpcbf");
 
     expect(fixed.status, fixed.output).toBe(0);
     rmSync(join(root, `${plugin}/unfixable.php`));
@@ -248,7 +248,7 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
     // PHP_CodeSniffer 4, which the community standard uses, fails a fix that leaves problems it can't fix.
     write(root, `${plugin}/src/bad_name.php`, "<?php\n\nclass bad_name\n{\n}\n");
 
-    const fixed = exec(root, "node", ".configra/scripts/php-tool.js", "phpcbf");
+    const fixed = exec(root, "node", ".configra/scripts/php-tool.mjs", "phpcbf");
 
     expect(fixed.status, fixed.output).not.toBe(0);
     rmSync(join(root, `${plugin}/src/bad_name.php`));
