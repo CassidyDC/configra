@@ -3,6 +3,7 @@
  */
 
 import type { Diagnostic } from "../../contracts.js";
+import { fromPointer } from "../../generator/edits.js";
 import type { OutputDocument } from "../../schemas/output.js";
 
 /**
@@ -89,9 +90,7 @@ export function renderText(document: OutputDocument, style: Style, target: strin
       for (const detail of change.details) {
         const sign = detail.kind.startsWith("add") || detail.kind === "set-field" ? "+" : "-";
         const isField = detail.kind.endsWith("field");
-        const target = isField
-          ? detail.target.replace(/^\//, "").replaceAll("/", ".").replaceAll("~1", "/").replaceAll("~0", "~")
-          : detail.target;
+        const target = isField ? fromPointer(detail.target).join(".") : detail.target;
         const value = detail.value !== undefined ? ` ${formatValue(detail.value)}` : "";
         const previous =
           detail.previous !== undefined && detail.kind === "set-field"
