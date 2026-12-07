@@ -11,6 +11,7 @@ import {
   runJson,
   runTerminal,
   tempProject,
+  writeFiles,
 } from "../helpers.js";
 
 const existing = {
@@ -80,6 +81,36 @@ describe("terminal approval for flag runs", () => {
     expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8"))).toMatchObject({
       scripts: { lint: "eslint ." },
     });
+  });
+
+  it("replays conflicts in a terminal for a caller that passes --config, then updates without conflicts", async () => {
+    const caller = tempProject({
+      "selections.json": `${JSON.stringify({ version: 1, project: "node", commitMessages: "conventional" })}\n`,
+    });
+    const root = join(caller, "project");
+
+    writeFiles(root, { ...existing, ".editorconfig": "root = true\n" });
+
+    // Conflicts are asked in ID order: keep the project's lint script and replace its .editorconfig.
+    const replay = await runTerminal(["init", "--config", "selections.json", "--cwd", "project"], caller, [
+      "replace",
+      "retain",
+      true,
+    ]);
+
+    expect(replay.code).toBe(0);
+    expect(replay.asked.slice(0, 2).map((message) => message.split(" ")[0])).toEqual([
+      ".editorconfig",
+      "scripts.lint",
+    ]);
+    expect(readFileSync(join(root, ".editorconfig"), "utf8")).toContain("Managed by Configra");
+    expect(savedConfig(root).decisions).toEqual({ "package.json#/scripts/lint": "retain" });
+
+    const update = await runJson(["update", "--cwd", "project"], caller);
+
+    expect(update.code).toBe(0);
+    expect(update.document.status).not.toBe("conflicts");
+    expect(update.document.conflicts.every((conflict) => conflict.decision !== undefined)).toBe(true);
   });
 
   it("leaves conflicts to --on-conflict when --yes skips the prompts", async () => {
