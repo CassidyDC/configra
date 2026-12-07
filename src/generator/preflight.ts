@@ -13,6 +13,7 @@ import { diskReader } from "../platform/project.js";
 import { checkPrerequisites } from "./discover.js";
 import { generatedHooks } from "./activate-hooks.js";
 import type { Plan } from "./plan/index.js";
+import { parseJson } from "../platform/json.js";
 
 /**
  * The later phases a run asks for.
@@ -204,7 +205,7 @@ export function hookPreflight(
  */
 function hasLefthookDeclared(root: string): boolean {
   try {
-    const manifest = JSON.parse(diskReader.readFile(join(root, "package.json")) ?? "") as Record<
+    const manifest = parseJson(diskReader.readFile(join(root, "package.json")) ?? "") as Record<
       string,
       Record<string, unknown> | undefined
     >;

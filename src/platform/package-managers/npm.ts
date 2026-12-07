@@ -1,6 +1,7 @@
 import { dirname, join, matchesGlob, relative, sep } from "node:path";
 import type { CommandSpec } from "../../contracts.js";
 import { diskReader, type ProjectReader } from "../project.js";
+import { parseJson } from "../json.js";
 
 /**
  * The install command Configra runs. Lifecycle scripts stay off so Lefthook's postinstall can't activate
@@ -40,7 +41,7 @@ export function enclosingWorkspaceRoot(root: string, reader: ProjectReader = dis
     if (manifest !== undefined) {
       try {
         const member = relative(current, root).split(sep).join("/");
-        const patterns = workspacePatterns(JSON.parse(manifest));
+        const patterns = workspacePatterns(parseJson(manifest));
 
         if (patterns.some((pattern) => matchesGlob(member, pattern.replace(/^\.\//, "").replace(/\/+$/, "")))) {
           return current;

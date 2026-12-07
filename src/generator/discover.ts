@@ -6,6 +6,7 @@ import { toProjectPath, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
 import type { ProjectReader } from "../platform/project.js";
+import { parseJson } from "../platform/json.js";
 
 /** Directories the scanner never enters. Recursive checks treat them as out of scope too. */
 export const skippedDirectories = new Set([
@@ -196,7 +197,7 @@ export function readJson(snapshot: Snapshot, path: string): Record<string, unkno
   }
 
   try {
-    const value = JSON.parse(text) as unknown;
+    const value = parseJson(text);
 
     return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
   } catch {

@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { CommandSpec } from "../../contracts.js";
 import { normalizeProjectPath } from "../filesystem.js";
 import { diskReader, type ProjectReader } from "../project.js";
+import { parseJson } from "../json.js";
 
 /**
  * Composer's vendor and bin directories, as project-relative POSIX paths.
@@ -55,7 +56,7 @@ export function composerDirectories(manifest: unknown): ComposerDirectories {
  */
 export function projectComposerDirectories(root: string, reader: ProjectReader = diskReader): ComposerDirectories {
   try {
-    return composerDirectories(JSON.parse(reader.readFile(join(root, "composer.json")) ?? "null"));
+    return composerDirectories(parseJson(reader.readFile(join(root, "composer.json")) ?? "null"));
   } catch {
     return composerDirectories(undefined);
   }
@@ -84,7 +85,7 @@ export function composerPackagesInstalled(
   }
 
   try {
-    const installed = JSON.parse(text) as {
+    const installed = parseJson(text) as {
       packages?: Array<{ name?: unknown }>;
     };
     const found = new Set((installed.packages ?? []).map((entry) => entry.name));

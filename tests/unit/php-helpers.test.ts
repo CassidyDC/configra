@@ -136,6 +136,8 @@ describe("php-tool helper", () => {
     expect(phpcsMajor(root)).toBe(4);
     writeFileSync(join(root, "composer.json"), JSON.stringify({ config: { "vendor-dir": "custom" } }));
     expect(phpcsMajor(root)).toBe(3);
+    writeFileSync(join(root, "composer.json"), `\uFEFF${JSON.stringify({ config: { "vendor-dir": "custom" } })}`);
+    expect(phpcsMajor(root)).toBe(3);
     expect(phpcsMajor(tempProject())).toBeUndefined();
   });
 

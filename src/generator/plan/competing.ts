@@ -7,6 +7,7 @@ import type { Contribution, Diagnostic, FileContribution, JsonValue } from "../.
 import { tools } from "../../components/registry.js";
 import { getAt, toPointer } from "../edits.js";
 import { addConflict, resultOf, startPlanning, type PlanContext, type PlanResult } from "./context.js";
+import { parseJson } from "../../platform/json.js";
 
 /**
  * The competing configuration's plan and what it means for the rest of the plan.
@@ -28,7 +29,7 @@ function hasJsonField(text: string | undefined, path: readonly string[]): boolea
   }
 
   try {
-    return getAt(JSON.parse(text) as JsonValue, path) !== undefined;
+    return getAt(parseJson(text) as JsonValue, path) !== undefined;
   } catch {
     return false;
   }

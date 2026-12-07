@@ -18,6 +18,7 @@ import type { Snapshot } from "../../platform/filesystem.js";
 import type { SavedConfig } from "../../schemas/config.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
 import type { OwnershipState, StateEntry } from "../../schemas/state.js";
+import { parseJson } from "../../platform/json.js";
 
 /**
  * A file write the apply phase performs. Null content deletes the file.
@@ -188,7 +189,7 @@ export function matchLineEndings(content: string, existing: string | undefined):
  */
 export function parseManifest(text: string): JsonObject | undefined {
   try {
-    const parsed = JSON.parse(text) as JsonValue;
+    const parsed = parseJson(text) as JsonValue;
 
     return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : undefined;
   } catch {

@@ -5,6 +5,7 @@
 import type { TSchema } from "typebox";
 import { Value } from "typebox/value";
 import type { Diagnostic, DiagnosticCode } from "../diagnostics.js";
+import { parseJson } from "../platform/json.js";
 
 /**
  * Validates parsed JSON against a schema and reports each problem as a diagnostic.
@@ -40,7 +41,7 @@ export function parseVersioned<T>(
   let value: unknown;
 
   try {
-    value = JSON.parse(text);
+    value = parseJson(text);
   } catch (error) {
     return {
       diagnostics: [
