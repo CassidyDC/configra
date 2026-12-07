@@ -5,14 +5,11 @@
 
 import semver from "semver";
 import type {
-  ChangeDetail,
   Contribution,
   Diagnostic,
   FileContribution,
-  JsonObject,
   JsonValue,
   ManifestFieldContribution,
-  PlannedChange,
   ResolvedCheck,
   ResolvedSettings,
   Selections,
@@ -23,7 +20,7 @@ import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/to
 import { renderCommand } from "../../components/tools/shared.js";
 import { textHash, type Snapshot } from "../../platform/filesystem.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
-import { deleteAt, fromPointer, getAt, jsonEqual, serializeJson, setAt, toPointer } from "../edits.js";
+import { getAt, toPointer } from "../edits.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
 import { configPath, minimums, nodeEngineRange, packageName, statePath } from "../../constants.js";
 
@@ -40,7 +37,9 @@ import {
   type Plan,
   type PlanInput,
 } from "./context.js";
+import { emptyDependencies, managedNames, mergeDependencies, sortDependencies } from "./dependencies.js";
 import { planLines, type LineRules } from "./lines.js";
+import { planManifest, type ManifestPlan } from "./manifest.js";
 import { planSelections } from "./selections.js";
 
 export type { FileWrite, Plan, PlanInput };
@@ -216,255 +215,10 @@ function planFile(context: Context, file: FileContribution, adoptedEntries: Set<
   }
 }
 
-/** Matches the pointer of a dependency declaration in `package.json` or `composer.json`. */
-const dependencyPointer = /^\/((dev)?[dD]ependencies|require(-dev)?)\/(.+)$/;
-
-/**
- * Lists the dependencies the selected tools declare in one manifest.
- */
-function managedNames(contributions: Contribution[], manifest: ManifestFieldContribution["manifest"]): string[] {
-  const names = contributions
-    .flatMap((contribution) => contribution.fields)
-    .filter((field) => field.manifest === manifest && field.kind === "dependency")
-    .map((field) => field.path[1] as string);
-
-  return [...new Set(names)].sort();
-}
-
-/**
- * Returns whether an existing dependency range is a verified subset of the shipped range.
- */
-function compatibleRange(existing: JsonValue | undefined, desired: string): boolean {
-  if (typeof existing !== "string" || semver.validRange(existing) === null) {
-    return false;
-  }
-
-  try {
-    return semver.subset(existing, desired);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Plans the managed fields of one JSON manifest.
- */
-function planManifest(context: Context, manifestPath: string, fields: ManifestFieldContribution[]): void {
-  const { snapshot } = context.input;
-
-  if (unwritable(context, manifestPath)) {
-    return;
-  }
-
-  const text = snapshot.read(manifestPath);
-  let manifest: JsonObject = {};
-
-  if (text !== undefined) {
-    const parsed = parseManifest(text);
-
-    if (parsed !== undefined) {
-      manifest = parsed;
-    } else {
-      context.diagnostics.push({
-        code: "PLAN_MANIFEST_INVALID",
-        severity: "error",
-        path: manifestPath,
-        message: `${manifestPath} isn't a valid JSON object, so Configra can't update its fields.`,
-      });
-
-      return;
-    }
-  }
-
-  const previous = context.previous[manifestPath];
-  const ownedFields: Record<string, unknown> = previous?.kind === "fields" ? previous.fields : {};
-  const nextOwned: Record<string, JsonValue> = {};
-  const details: ChangeDetail[] = [];
-  let updated = manifest;
-  const desiredPointers = new Set(fields.map((field) => toPointer(field.path)));
-
-  const set = (path: string[], value: JsonValue, own: boolean) => {
-    const pointer = toPointer(path);
-    const previousValue = getAt(updated, path);
-
-    updated = setAt(updated, path, value);
-    details.push({
-      kind: "set-field",
-      target: pointer,
-      value,
-      ...(previousValue !== undefined ? { previous: previousValue } : {}),
-    });
-
-    if (own) {
-      nextOwned[pointer] = value;
-    }
-  };
-
-  for (const field of fields) {
-    const pointer = toPointer(field.path);
-    const current = getAt(manifest, field.path);
-    const isOwned = pointer in ownedFields;
-
-    if (field.kind === "setting") {
-      if (current === undefined) {
-        set(field.path, field.value, false);
-      }
-
-      continue;
-    }
-
-    if (field.kind === "permission") {
-      const parent = getAt(manifest, field.path.slice(0, -1));
-
-      // An existing denial stays, and a blanket allowance already covers the entry.
-      if (current === false || typeof parent === "boolean") {
-        if (current === false || parent === false) {
-          context.diagnostics.push({
-            code: "PLAN_COMPOSER_PLUGIN_DENIED",
-            severity: "warning",
-            path: manifestPath,
-            message: `${manifestPath} denies the ${field.path.at(-1) ?? ""} Composer plugin, so Composer won't register the WordPress coding standard with PHP_CodeSniffer. Configra leaves the denial in place; allow the plugin under config.allow-plugins to use the standard.`,
-          });
-        }
-
-        continue;
-      }
-    }
-
-    if (field.kind === "dependency") {
-      const name = field.path[1] as string;
-      const productionKey = manifestPath === "composer.json" ? "require" : "dependencies";
-      const production = getAt(manifest, [productionKey, name]);
-
-      if (production !== undefined) {
-        if (!compatibleRange(production, field.value as string)) {
-          const decision = addConflict(context, {
-            id: `${manifestPath}#${toPointer([productionKey, name])}`,
-            path: manifestPath,
-            kind: "unowned-content",
-            message: `${productionKey}.${name} is ${JSON.stringify(production)}, which isn't within the tested range ${String(field.value)}.`,
-          });
-
-          if (decision === "replace") {
-            set([productionKey, name], field.value, false);
-          }
-        }
-
-        continue;
-      }
-    }
-
-    if (current === undefined) {
-      if (isOwned || savedRetain(context, `${manifestPath}#${pointer}`)) {
-        const decision = addConflict(context, {
-          id: `${manifestPath}#${pointer}`,
-          path: manifestPath,
-          kind: "deleted-owned",
-          message: `Configra set ${field.path.join(".")} in ${manifestPath}, and it has since been removed.`,
-        });
-
-        if (decision !== "replace") {
-          continue;
-        }
-      }
-
-      set(field.path, field.value, true);
-
-      continue;
-    }
-
-    if (jsonEqual(current, field.value)) {
-      if (isOwned || isPending(context, manifestPath)) {
-        nextOwned[pointer] = field.value;
-      }
-
-      continue;
-    }
-
-    if (field.kind === "dependency" && !isOwned && compatibleRange(current, field.value as string)) {
-      continue;
-    }
-
-    if (isOwned && jsonEqual(current, ownedFields[pointer] as JsonValue)) {
-      set(field.path, field.value, true);
-
-      continue;
-    }
-
-    const decision = addConflict(context, {
-      id: `${manifestPath}#${pointer}`,
-      path: manifestPath,
-      kind: isOwned ? "edited-owned" : "unowned-content",
-      message: isOwned
-        ? `${field.path.join(".")} in ${manifestPath} has been edited since Configra set it to ${JSON.stringify(ownedFields[pointer])}.`
-        : `${field.path.join(".")} in ${manifestPath} is already ${JSON.stringify(current)}; Configra would set ${JSON.stringify(field.value)}.`,
-    });
-
-    if (decision === "replace") {
-      set(field.path, field.value, true);
-    }
-  }
-
-  for (const [pointer, ownedValue] of Object.entries(ownedFields)) {
-    if (desiredPointers.has(pointer)) {
-      continue;
-    }
-
-    const path = fromPointer(pointer);
-    const current = getAt(manifest, path);
-
-    if (current === undefined) {
-      continue;
-    }
-
-    if (!jsonEqual(current, ownedValue as JsonValue)) {
-      const decision = addConflict(context, {
-        id: `${manifestPath}#${pointer}`,
-        path: manifestPath,
-        kind: "edited-owned",
-        message: `${path.join(".")} in ${manifestPath} is no longer needed but has been edited since Configra set it.`,
-      });
-
-      if (decision !== "replace") {
-        continue;
-      }
-    }
-
-    updated = deleteAt(updated, path);
-    details.push({ kind: "remove-field", target: pointer, previous: current });
-  }
-
-  if (Object.keys(nextOwned).length > 0) {
-    context.files[manifestPath] = { kind: "fields", fields: nextOwned };
-  }
-
-  if (details.length > 0) {
-    const scripts = details.filter((detail) => detail.target.startsWith("/scripts/")).length;
-    const dependencies = details.filter((detail) => dependencyPointer.test(detail.target)).length;
-    const parts = [
-      dependencies > 0 ? `${dependencies} dependency declarations` : "",
-      scripts > 0 ? `${scripts} scripts` : "",
-    ].filter(Boolean);
-
-    context.changes.push({
-      path: manifestPath,
-      action: text === undefined ? "create" : "update",
-      ownership: "fields",
-      reason: parts.length > 0 ? `Update ${parts.join(" and ")}` : "Update project settings",
-      details,
-    });
-
-    const { formatting } = context.input.settings;
-    const indent = formatting.indentStyle === "tab" ? "\t" : " ".repeat(formatting.indentSize);
-
-    context.writes.push({ path: manifestPath, content: serializeJson(updated, text, indent) });
-  }
-}
-
 /**
  * Plans removal of files and line sets Configra owned that the selections no longer need.
  */
-function planRemovals(context: Context, desiredPaths: Set<string>): void {
+function planRemovals(context: Context, desiredPaths: Set<string>, dependencies: DependencyChanges): void {
   for (const [path, entry] of Object.entries(context.previous)) {
     if (desiredPaths.has(path) || path === configPath || path === statePath) {
       continue;
@@ -519,7 +273,10 @@ function planRemovals(context: Context, desiredPaths: Set<string>): void {
     }
 
     if (entry.kind === "fields") {
-      planManifest(context, path, []);
+      const manifest = planManifest(context, path, []);
+
+      absorb(context, manifest);
+      mergeDependencies(dependencies, manifest.dependencies);
     }
   }
 }
@@ -709,7 +466,7 @@ export function createPlan(input: PlanInput): Plan {
 
   const plannedFiles = new Set(files.map((file) => file.path));
   const adoptedEntries = new Set<string>();
-  const fieldRemovals: ManifestFieldContribution[] = [];
+  const fieldRemovals: string[][] = [];
 
   // Competing configuration that would shadow or replace Configra's files.
   const seen = new Set<string>();
@@ -738,14 +495,7 @@ export function createPlan(input: PlanInput): Plan {
       });
 
       if (decision === "replace") {
-        fieldRemovals.push({
-          tool: competing.tool,
-          manifest: "package.json",
-          path: competing.field,
-          value: null,
-          reason: "Remove competing configuration",
-          kind: "setting",
-        });
+        fieldRemovals.push(competing.field);
       } else if (decision === "retain") {
         context.diagnostics.push(retainedCompetingDiagnostic(competing.tool, id));
       }
@@ -829,6 +579,12 @@ export function createPlan(input: PlanInput): Plan {
     absorb(context, planLines(context, path, lines, reasons.join("; "), rules));
   }
 
+  const dependencies = emptyDependencies();
+  const takeManifest = (manifest: ManifestPlan) => {
+    absorb(context, manifest);
+    mergeDependencies(dependencies, manifest.dependencies);
+  };
+
   const packageFields = [
     ...settingFields(context, settings),
     ...scripts,
@@ -837,11 +593,7 @@ export function createPlan(input: PlanInput): Plan {
 
   if (packageFields.length > 0 || context.previous["package.json"] || fieldRemovals.length > 0) {
     desiredPaths.add("package.json");
-    planManifest(context, "package.json", packageFields);
-
-    if (fieldRemovals.length > 0) {
-      applyFieldRemovals(context, fieldRemovals);
-    }
+    takeManifest(planManifest(context, "package.json", packageFields, fieldRemovals));
   }
 
   const composerFields = contributions
@@ -850,12 +602,11 @@ export function createPlan(input: PlanInput): Plan {
 
   if (composerFields.length > 0 || context.previous["composer.json"]) {
     desiredPaths.add("composer.json");
-    planManifest(context, "composer.json", composerFields);
+    takeManifest(planManifest(context, "composer.json", composerFields));
   }
 
-  planRemovals(context, desiredPaths);
-
-  const dependencies = dependencyChanges(context.changes);
+  planRemovals(context, desiredPaths, dependencies);
+  sortDependencies(dependencies);
 
   // Keep every Composer package whose declaration changed until a Composer install reconciles composer.lock,
   // so a generate-only or failed run still updates them on the next install.
@@ -911,42 +662,6 @@ function withNewFileLineEndings(
 }
 
 /**
- * Collects the dependency declarations the planned manifest changes add, change, or remove.
- */
-function dependencyChanges(changes: readonly PlannedChange[]): DependencyChanges {
-  const dependencies: DependencyChanges = { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] } };
-
-  for (const change of changes) {
-    const manager = change.path === "package.json" ? "npm" : change.path === "composer.json" ? "composer" : undefined;
-
-    if (!manager) {
-      continue;
-    }
-
-    for (const detail of change.details) {
-      const match = dependencyPointer.exec(detail.target);
-
-      if (!match) {
-        continue;
-      }
-
-      const name = (match[4] as string).replaceAll("~1", "/").replaceAll("~0", "~");
-
-      if (detail.kind === "set-field") {
-        dependencies[manager].add[name] = detail.value as string;
-      } else {
-        dependencies[manager].remove.push(name);
-      }
-    }
-  }
-
-  dependencies.npm.remove.sort();
-  dependencies.composer.remove.sort();
-
-  return dependencies;
-}
-
-/**
  * Returns whether JSON text has a value at a key path. Invalid JSON has no fields.
  */
 function hasJsonField(text: string | undefined, path: readonly string[]): boolean {
@@ -971,55 +686,6 @@ function retainedCompetingDiagnostic(tool: keyof typeof tools, id: string): Diag
     path: id,
     message: `Keeping ${id} means ${tools[tool].label} won't load Configra's settings. Remove ${tool} from the tool list, or replace the existing configuration.`,
   };
-}
-
-/**
- * Applies competing-field removals to the planned `package.json` write.
- */
-function applyFieldRemovals(context: Context, removals: ManifestFieldContribution[]): void {
-  const index = context.writes.findIndex((write) => write.path === "package.json");
-  const original = context.input.snapshot.read("package.json");
-  const base = index >= 0 ? context.writes[index]?.content : original;
-
-  if (base === undefined || base === null) {
-    return;
-  }
-
-  let manifest = JSON.parse(base) as JsonObject;
-  const details: ChangeDetail[] = [];
-
-  for (const removal of removals) {
-    const previous = getAt(manifest, removal.path);
-
-    manifest = deleteAt(manifest, removal.path);
-    details.push({
-      kind: "remove-field",
-      target: toPointer(removal.path),
-      ...(previous !== undefined ? { previous } : {}),
-    });
-  }
-
-  const content = serializeJson(manifest, original);
-
-  if (index >= 0) {
-    context.writes[index] = { path: "package.json", content };
-  } else {
-    context.writes.push({ path: "package.json", content });
-  }
-
-  const change = context.changes.find((item) => item.path === "package.json");
-
-  if (change) {
-    change.details.push(...details);
-  } else {
-    context.changes.push({
-      path: "package.json",
-      action: "update",
-      ownership: "fields",
-      reason: "Remove competing configuration",
-      details,
-    });
-  }
 }
 
 /**
