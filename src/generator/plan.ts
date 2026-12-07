@@ -1080,6 +1080,14 @@ export function createPlan(input: PlanInput): Plan {
     planRemovals(context, desiredPaths);
   }
 
+  // Keep only the decisions whose conflict this run raised, so a stale retain can't settle a later,
+  // unrelated conflict with the same ID. A retained deletion raises its conflict on every run, so it stays.
+  if (!input.saveOnly) {
+    const raised = new Set(context.conflicts.map((conflict) => conflict.id));
+
+    selections.decisions = Object.fromEntries(Object.entries(selections.decisions).filter(([id]) => raised.has(id)));
+  }
+
   const config = toSavedConfig(selections, input.schemaUrl);
   const configText = snapshot.read(configPath);
   let configChanged = true;
