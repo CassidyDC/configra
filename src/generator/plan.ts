@@ -34,11 +34,11 @@ import {
   jsonEqual,
   serializeJson,
   setAt,
-  sortKeys,
   splitLines,
   toPointer,
 } from "./edits.js";
 import { toSavedConfig } from "./normalize.js";
+import { serializeConfig, serializeState } from "./serialize.js";
 import type { SavedConfig } from "../schemas/config.js";
 import type { DependencyChanges, ScriptSummary } from "../schemas/output.js";
 import type { OwnershipState, StateEntry } from "../schemas/state.js";
@@ -1142,8 +1142,8 @@ export function createPlan(input: PlanInput): Plan {
     try {
       const saved = JSON.parse(configText) as JsonValue;
 
-      configChanged = !jsonEqual(withoutKey(saved, "$schema"), withoutKey(config as unknown as JsonValue, "$schema"));
-      configStampChanged = !jsonEqual(saved, config as unknown as JsonValue);
+      configChanged = !jsonEqual(withoutKey(saved, "$schema"), withoutKey(config, "$schema"));
+      configStampChanged = !jsonEqual(saved, config);
     } catch {
       configChanged = true;
     }
@@ -1164,7 +1164,7 @@ export function createPlan(input: PlanInput): Plan {
   const stateFor = (configraVersion: string): OwnershipState => ({
     version: 1,
     configraVersion,
-    files: sortKeys(context.files as unknown as JsonValue) as unknown as OwnershipState["files"],
+    files: context.files,
     ...(pendingComposer.length > 0 ? { pendingComposer } : {}),
   });
 
@@ -1198,7 +1198,7 @@ export function createPlan(input: PlanInput): Plan {
       details: [],
     });
 
-    context.writes.push({ path: configPath, content: serializeJson(config as unknown as JsonValue, configText) });
+    context.writes.push({ path: configPath, content: serializeConfig(config, configText) });
   }
 
   if (changed && (stateText === undefined || textHash(stateText) !== textHash(stateContent))) {
@@ -1261,13 +1261,6 @@ function withoutKey(value: JsonValue, key: string): JsonValue {
   }
 
   return Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
-}
-
-/**
- * Renders ownership state as the text Configra writes to `.configra/state.json`.
- */
-export function serializeState(state: OwnershipState): string {
-  return serializeJson(sortKeys(state as unknown as JsonValue) as JsonValue);
 }
 
 /**
