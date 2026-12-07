@@ -34,11 +34,8 @@ export function configraFile(name: string): string {
 /**
  * Reads a script asset and points its usage comment at the generated path.
  */
-export function scriptAsset(asset: string, path: string): string {
-  return readFileSync(new URL(`./assets/${asset}`, import.meta.url), "utf8").replace(
-    /\.configra\/scripts\/[\w-]+\.mjs/,
-    path,
-  );
+export function scriptAsset(asset: URL, path: string): string {
+  return readFileSync(asset, "utf8").replace(/\.configra\/scripts\/[\w-]+\.mjs/, path);
 }
 
 /**

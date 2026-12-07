@@ -4,7 +4,7 @@
 
 import semver from "semver";
 import type { Diagnostic, Selections } from "../../contracts.js";
-import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php.js";
+import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php/phpstan.js";
 import { packageName, statePath } from "../../constants.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
 import type { PlanInput } from "./context.js";

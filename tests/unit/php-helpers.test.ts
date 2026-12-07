@@ -7,8 +7,8 @@ import {
   isExcluded,
   lint,
   MAX_COMMAND_LENGTH,
-} from "../../src/components/tools/assets/php-lint.mjs";
-import { exitCode, phpcsMajor, toolArgs } from "../../src/components/tools/assets/php-tool.mjs";
+} from "../../src/components/tools/php/assets/php-lint.mjs";
+import { exitCode, phpcsMajor, toolArgs } from "../../src/components/tools/php/assets/php-tool.mjs";
 import { parseHeaders, suggestPrefix } from "../../src/generator/wordpress.js";
 import { tempProject } from "../helpers.js";
 

@@ -181,7 +181,7 @@ export const lefthookTool: ToolDefinition = {
         tool: "lefthook",
         path: commitMessageScript,
         ownership: "file",
-        content: scriptAsset("commit-msg.mjs", commitMessageScript),
+        content: scriptAsset(new URL("./assets/commit-msg.mjs", import.meta.url), commitMessageScript),
         reason: `Commit-message check for ${settings.selections.commitMessages} subjects`,
         executable: true,
       });
