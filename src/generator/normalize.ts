@@ -324,6 +324,9 @@ export function normalizeSelections(
 
   const wordpressPackages = saved?.wordpress?.packages ?? {};
 
+  // A site keeps the settings of its selected packages, and a single plugin or theme keeps its root's.
+  const namedPaths = preset.usesPackages ? packages : preset.rootPackage ? ["."] : [];
+
   return {
     diagnostics,
     selections: {
@@ -344,7 +347,7 @@ export function normalizeSelections(
       },
       wordpress: {
         ...(saved?.wordpress?.minimumVersion ? { minimumVersion: saved.wordpress.minimumVersion } : {}),
-        packages: Object.fromEntries(Object.entries(wordpressPackages).filter(([path]) => packages.includes(path))),
+        packages: Object.fromEntries(Object.entries(wordpressPackages).filter(([path]) => namedPaths.includes(path))),
       },
       decisions: { ...saved?.decisions },
     },

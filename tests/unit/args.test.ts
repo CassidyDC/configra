@@ -66,6 +66,35 @@ describe("parseCliArgs", () => {
     expect(!result.ok && result.diagnostics[0]?.code).toBe("ARG_REQUIRES");
   });
 
+  it("parses a decision for each conflict, splitting at the last equals sign", () => {
+    const result = parseCliArgs([
+      "update",
+      "--decision",
+      ".editorconfig=retain",
+      "--decision",
+      "package.json#/scripts/a=b=replace",
+    ]);
+
+    expect(result.ok).toBe(true);
+    expect(result.args.decisions).toEqual({ ".editorconfig": "retain", "package.json#/scripts/a=b": "replace" });
+  });
+
+  it("rejects a malformed or repeated decision", () => {
+    for (const values of [["=retain"], [".editorconfig"], [".editorconfig=keep"], ["a=retain", "a=replace"]]) {
+      const result = parseCliArgs(["update", ...values.flatMap((value) => ["--decision", value])]);
+
+      expect(!result.ok && result.diagnostics.map((diagnostic) => diagnostic.code), values.join()).toEqual([
+        "ARG_INVALID_VALUE",
+      ]);
+    }
+  });
+
+  it("rejects --decision with --interactive", () => {
+    const result = parseCliArgs(["update", "--interactive", "--decision", "a=retain"]);
+
+    expect(!result.ok && result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["ARG_CONFLICT"]);
+  });
+
   it("validates single-value options against the registry", () => {
     const result = parseCliArgs(["init", "--project", "rails"]);
 

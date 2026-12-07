@@ -16,7 +16,8 @@ export const configSchema = Type.Object(
     project: literals(presetIds, "The project preset."),
     packages: Type.Optional(
       Type.Array(Type.String(), {
-        description: "Plugin and theme directories, or single-file must-use plugins, relative to the project root.",
+        description:
+          "A WordPress site's selected plugin and theme directories, or single-file must-use plugins, relative to the project root.",
       }),
     ),
     languages: Type.Optional(
@@ -120,6 +121,10 @@ export const configSchema = Type.Object(
                 { textDomain: Type.Optional(Type.String()), prefix: Type.Optional(Type.String()) },
                 { additionalProperties: false },
               ),
+              {
+                description:
+                  "The text domain and prefix of each selected plugin or theme, keyed by its path. The plugin or theme at the project root has the key `.`.",
+              },
             ),
           ),
         },

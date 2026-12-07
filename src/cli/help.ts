@@ -41,7 +41,7 @@ function formatOption(option: OptionSpec): string[] {
 export function overviewHelp(version: string): string {
   const lines = [
     `Configra ${version}`,
-    "Generate editable linting, formatting, and Git hook configuration for Node.js projects and WordPress sites.",
+    "Generate editable linting, formatting, and Git hook configuration for Node.js and WordPress projects.",
     "",
     "Usage: configra <command> [options]",
     "",

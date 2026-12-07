@@ -20,6 +20,7 @@ export function workflowRequest(args: ParsedArgs): WorkflowRequest {
     ...(args.tools !== undefined ? { tools: args.tools, toolsPassed: args.toolsPassed !== false } : {}),
     ...(args.commitMessages !== undefined ? { commitMessages: args.commitMessages } : {}),
     ...(args.onConflict !== undefined ? { onConflict: args.onConflict } : {}),
+    ...(args.decisions !== undefined ? { decisions: args.decisions } : {}),
     dryRun: args.dryRun,
     exitCode: args.exitCode,
     install: args.install,

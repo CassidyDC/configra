@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import type { CommandName, Diagnostic } from "../contracts.js";
 import type { ApplyHooks } from "../generator/apply.js";
-import { configPath } from "../constants.js";
+import { configPath, minimums } from "../constants.js";
 import { diskReader } from "../platform/project.js";
 import { systemRunner, type ProcessRunner } from "../platform/process.js";
 import { parseCliArgs, type ParsedArgs } from "./args.js";
@@ -141,7 +141,7 @@ async function runCommand(argv: readonly string[], io: CliIo): Promise<number> {
   const { args } = parsed;
 
   if (args.version) {
-    io.stdout(args.json ? `${JSON.stringify({ version: 1, configra: version })}\n` : `${version}\n`);
+    io.stdout(args.json ? `${JSON.stringify({ version: 1, configra: version, minimums })}\n` : `${version}\n`);
 
     return 0;
   }

@@ -1,5 +1,5 @@
 /**
- * Clean consumer installs for a WordPress site with npm and Composer. These tests install the shipped
+ * Clean consumer installs for a WordPress site, plugin, and theme with npm and Composer. These tests install the shipped
  * dependency ranges from the npm registry and Packagist, so they need network access, PHP, and Composer.
  * Run them with `npm run test:consumer`.
  */
@@ -431,5 +431,112 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
     expect(reconciled.exitCode, JSON.stringify(reconciled.diagnostics)).toBe(0);
     expect(after.packages.map((entry) => entry.name)).not.toContain("phpstan/phpstan");
     expect(after.packages.find((entry) => entry.name === "psr/log")?.version).toBe("1.1.4");
+  });
+});
+
+/** A plugin and a theme in their own repositories, each named after the directory that holds it. */
+const standalone: Array<{ preset: string; name: string; files: Record<string, string> }> = [
+  {
+    preset: "wordpress-plugin",
+    name: "my-shop",
+    files: {
+      "my-shop.php": site[`${plugin}/shop.php`] as string,
+      "assets/shop.css": "body {\n\tcolor: #000;\n}\n",
+      "assets/shop.js": "const greeting = 'Hello';\n\nexport default greeting;\n",
+      "README.md": "# Shop\n\nA sample plugin.\n",
+    },
+  },
+  {
+    preset: "wordpress-theme",
+    name: "brand",
+    files: {
+      "style.css": "/*\nTheme Name: Brand\nRequires PHP: 7.4\nText Domain: brand\n*/\n\nbody {\n\tcolor: #000;\n}\n",
+      "functions.php": [
+        "<?php",
+        "/**",
+        " * Theme functions.",
+        " *",
+        " * @package Brand",
+        " */",
+        "",
+        "/**",
+        " * Sets up the theme.",
+        " *",
+        " * @return void",
+        " */",
+        "function brand_setup() {",
+        "\tadd_theme_support( 'title-tag' );",
+        "}",
+        "add_action( 'after_setup_theme', 'brand_setup' );",
+        "",
+      ].join("\n"),
+      "assets/main.js": "const greeting = 'Hello';\n\nexport default greeting;\n",
+    },
+  },
+];
+
+describe.skipIf(skip)("WordPress plugin and theme consumer installs", () => {
+  it.each(standalone)("installs the tools at the root of a $preset and runs every check", async (project) => {
+    const root = tempProject(project.files, project.name);
+    const document = await configra(root, "init", "--project", project.preset, "--install");
+
+    expect(document.exitCode, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(document.phases?.map((phase) => phase.status)).toEqual(["done", "done", "done"]);
+
+    // The installed node_modules/ and vendor/ would fail these checks if they were in scope, and PHPStan
+    // resolves WordPress functions from the stubs alone.
+    for (const script of ["lint", "format:check"]) {
+      const result = exec(root, "npm", "run", script);
+
+      expect(result.status, `${script}: ${result.output}`).toBe(0);
+    }
+
+    const failures: Array<[string, string, string]> = [
+      ["lint:php-syntax", "includes/syntax.php", "<?php function broken( {\n"],
+      ["lint:phpcs", "includes/style.php", '<?php\nfunction no_prefix() { echo $_GET["x"]; }\n'],
+      [
+        "lint:phpstan",
+        "includes/undefined.php",
+        "<?php\n/**\n * Calls a missing function.\n *\n * @package Shop\n */\n\nshop_missing();\n",
+      ],
+      ["lint:css", "assets/bad.css", "a {\n\tcolour: red;\n}\n"],
+      ["lint:js", "assets/bad.js", "const unused = 1;\n"],
+    ];
+
+    mkdirSync(join(root, "includes"));
+
+    for (const [script, path, content] of failures) {
+      write(root, path, content);
+      expect(exec(root, "npm", "run", script).status, script).not.toBe(0);
+      rmSync(join(root, path));
+    }
+
+    rmSync(join(root, "includes"), { recursive: true });
+
+    // A fresh clone under another directory name generates the same files and passes the same checks,
+    // because the saved text domain and prefix don't depend on the name.
+    const checkout = join(tempProject(), "checkout");
+
+    for (const args of [
+      ["init", "-q"],
+      ["add", "-A"],
+      ["-c", "user.name=T", "-c", "user.email=t@e.com", "commit", "-qm", "Set up"],
+    ]) {
+      expect(git(root, ...args).status).toBe(0);
+    }
+
+    expect(git(root, "clone", "-q", ".", checkout).status).toBe(0);
+    expect((await configra(checkout, "update", "--dry-run", "--exit-code")).exitCode).toBe(0);
+
+    for (const [command, ...args] of [
+      ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+      ["composer", "install", "--no-scripts", "--no-interaction"],
+      ["npm", "run", "lint"],
+      ["npm", "run", "format:check"],
+    ] as Array<[string, ...string[]]>) {
+      const result = exec(checkout, command, ...args);
+
+      expect(result.status, `${[command, ...args].join(" ")}: ${result.output}`).toBe(0);
+    }
   });
 });

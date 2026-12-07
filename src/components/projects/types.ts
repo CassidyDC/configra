@@ -16,4 +16,10 @@ export interface ProjectDefinition {
 
   /** Whether the preset checks selected plugin and theme directories. */
   usesPackages: boolean;
+
+  /**
+   * The WordPress package the project root holds. Its header sets the PHP and WordPress targets, and its
+   * text domain and prefix are saved under the path `.`.
+   */
+  rootPackage?: "plugin" | "theme";
 }
