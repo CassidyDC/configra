@@ -134,10 +134,60 @@ function processAlive(pid: number): boolean {
   }
 }
 
+/** How many times this process holds each lock, so a workflow can hold it across the steps that take it. */
+const heldLocks = new Map<string, number>();
+
 /**
- * Takes the per-project lock, replacing a lock left by a process on this machine that no longer runs.
+ * Takes the per-project lock, replacing a lock left by a process on this machine that no longer runs. A
+ * lock this process already holds is taken again, and stays until each taker releases it.
  */
-function acquireLock(files: RunFiles): Diagnostic | undefined {
+export function acquireLock(files: RunFiles): Diagnostic | undefined {
+  const depth = heldLocks.get(files.lock) ?? 0;
+
+  if (depth > 0) {
+    heldLocks.set(files.lock, depth + 1);
+
+    return undefined;
+  }
+
+  const problem = createLock(files);
+
+  if (!problem) {
+    heldLocks.set(files.lock, 1);
+  }
+
+  return problem;
+}
+
+/**
+ * Releases one hold on the per-project lock, and removes the lock when the last hold is released.
+ */
+export function releaseLock(files: RunFiles): void {
+  const depth = heldLocks.get(files.lock) ?? 0;
+
+  if (depth > 1) {
+    heldLocks.set(files.lock, depth - 1);
+
+    return;
+  }
+
+  heldLocks.delete(files.lock);
+  rmSync(files.lock, { force: true });
+
+  // Leave no empty run directory behind inside the project.
+  if (files.projectDirectories.length > 0) {
+    try {
+      rmdirSync(files.directory);
+    } catch {
+      // The directory still holds a marker or other files.
+    }
+  }
+}
+
+/**
+ * Creates the lock file, replacing one left by a process on this machine that no longer runs.
+ */
+function createLock(files: RunFiles): Diagnostic | undefined {
   mkdirSync(files.directory, { recursive: true });
 
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -334,7 +384,7 @@ export function writeState(root: string, files: RunFiles, content: string): Diag
       message: `Writing ${statePath} failed: ${(error as Error).message}`,
     };
   } finally {
-    rmSync(files.lock, { force: true });
+    releaseLock(files);
   }
 }
 
@@ -446,15 +496,6 @@ export function applyWrites(
       ],
     };
   } finally {
-    rmSync(files.lock, { force: true });
-
-    // Leave no empty run directory behind inside the project.
-    for (const directory of files.projectDirectories.slice(1)) {
-      try {
-        rmdirSync(join(root, directory));
-      } catch {
-        // The directory still holds a marker or other files.
-      }
-    }
+    releaseLock(files);
   }
 }
