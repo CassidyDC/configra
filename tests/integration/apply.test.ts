@@ -1,3 +1,4 @@
+import spawn from "cross-spawn";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -450,11 +451,7 @@ describe("generated configuration in ESM and CommonJS consumers", () => {
    * Runs a package script's tool from the repository's own installed tools.
    */
   function runTool(root: string, executable: string, args: string[]): { status: number | null; output: string } {
-    const result = spawnSync(join(root, "node_modules", ".bin", executable), args, {
-      cwd: root,
-      encoding: "utf8",
-      shell: isWindows,
-    });
+    const result = spawn.sync(join(root, "node_modules", ".bin", executable), args, { cwd: root, encoding: "utf8" });
 
     return { status: result.status, output: `${result.stdout}${result.stderr}` };
   }

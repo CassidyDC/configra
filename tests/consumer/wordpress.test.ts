@@ -4,6 +4,7 @@
  * Run them with `npm run test:consumer`.
  */
 
+import spawn from "cross-spawn";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,9 +15,8 @@ import { systemRunner } from "../../src/platform/process.js";
 import { siteWith } from "../fixtures/wordpress.js";
 import { tempProject } from "../helpers.js";
 
-const isWindows = process.platform === "win32";
-const hasPhp = spawnSync("php", ["--version"], { shell: isWindows }).status === 0;
-const hasComposer = spawnSync("composer", ["--version"], { shell: isWindows }).status === 0;
+const hasPhp = spawn.sync("php", ["--version"]).status === 0;
+const hasComposer = spawn.sync("composer", ["--version"]).status === 0;
 
 // The space checks that every generated check handles a package path with one.
 const plugin = "wp-content/plugins/my shop";
@@ -52,10 +52,10 @@ const site: Record<string, string> = siteWith({
 });
 
 /**
- * Runs a command in the project and returns its status and output.
+ * Runs a command in the project without a shell and returns its status and output.
  */
 function exec(root: string, command: string, ...args: string[]): { status: number | null; output: string } {
-  const result = spawnSync(command, args, { cwd: root, encoding: "utf8", shell: isWindows });
+  const result = spawn.sync(command, args, { cwd: root, encoding: "utf8" });
 
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }

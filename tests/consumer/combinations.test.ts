@@ -4,7 +4,7 @@
  * `npm run test:consumer` whenever a preset or the dependency set changes.
  */
 
-import { spawnSync } from "node:child_process";
+import spawn from "cross-spawn";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,8 +12,6 @@ import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output/document.js";
 import { systemRunner } from "../../src/platform/process.js";
 import { tempProject } from "../helpers.js";
-
-const isWindows = process.platform === "win32";
 
 /**
  * Plugins bundled by `@wordpress/eslint-plugin` whose peer ranges stop at ESLint 9, as documented in the
@@ -66,10 +64,10 @@ function sources(combination: Combination): Record<string, string> {
 }
 
 /**
- * Runs an npm command in the consumer and returns its status and output.
+ * Runs an npm command in the consumer without a shell and returns its status and output.
  */
 function npm(root: string, ...args: string[]): { status: number | null; output: string } {
-  const result = spawnSync("npm", args, { cwd: root, encoding: "utf8", shell: isWindows });
+  const result = spawn.sync("npm", args, { cwd: root, encoding: "utf8" });
 
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }
@@ -83,7 +81,7 @@ describe.concurrent("clean consumer installs", () => {
       ...sources(combination),
     });
 
-    spawnSync("git", ["init", "-q"], { cwd: root });
+    spawn.sync("git", ["init", "-q"], { cwd: root });
 
     const argv = [
       "init",
