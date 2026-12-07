@@ -22,15 +22,15 @@
       "kind": "file"
     },
     ".configra/scripts/commit-msg.js": {
-      "hash": "17b35825895cd59a56a6b00b602b6b428068dfec6162452fa2ac63c100fa9a33",
+      "hash": "552f77e2bbb28e356e05b290c3568cad139cf0ccc352b7644e92ad6c7ddc40c2",
       "kind": "file"
     },
     ".configra/scripts/php-lint.js": {
-      "hash": "75860fc007bb95dc0c5e613091766bdeb166c0e3b53a364ed4c606842ea3479d",
+      "hash": "ff91c31111854f9f9cd9ba2a71528a3c96dd8f679ffa22df5c20723117ed3a7b",
       "kind": "file"
     },
     ".configra/scripts/php-tool.js": {
-      "hash": "217724d1bc87aa4a1755b33da18909b77bd3155541b566c8c22cca54e99f8a21",
+      "hash": "26677a7039b9a4a7d29f7c59a6a594f5fdb7674ebf0fa6e9e1a84ce90d8bd20c",
       "kind": "file"
     },
     ".configra/stylelint.js": {

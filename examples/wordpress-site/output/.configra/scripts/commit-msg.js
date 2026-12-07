@@ -92,6 +92,21 @@ export function main(argv) {
   return 0;
 }
 
+/**
+ * Returns whether a Node.js version meets the generated checks' minimum, 24.15. Older releases may lack
+ * `import.meta.main`, which would leave this script silently unrun.
+ */
+export function nodeSupported(version) {
+  const [major = 0, minor = 0] = version.split(".").map(Number);
+
+  return major > 24 || (major === 24 && minor >= 15);
+}
+
+if (!nodeSupported(process.versions.node)) {
+  process.stderr.write(`This check needs Node.js 24.15 or later, but ${process.version} is running.\n`);
+  process.exit(1);
+}
+
 if (import.meta.main) {
   process.exitCode = main(process.argv.slice(2));
 }
