@@ -103,6 +103,9 @@ const discoverySchema = Type.Object(
     wordpress: Type.Object({
       kind: literals(["site", "wp-content", "ambiguous", "none"]),
       candidates: Type.Array(Type.String()),
+      links: Type.Array(Type.String(), {
+        description: "Plugins and themes that are symbolic links, which Configra doesn't check.",
+      }),
     }),
     repositories: Type.Array(Type.String()),
     languages: Type.Array(literals(languageIds)),

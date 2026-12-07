@@ -67,4 +67,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Give the reason when removing owned lines from a file the project keeps, which previewed with no reason.
 - Read JSON files that start with a byte-order mark, as npm and Composer do, and keep the mark when rewriting `package.json`, `composer.json`, or the saved config.
 - Say in a competing-configuration conflict and its prompt that replacing deletes the file or removes the field without keeping a copy, and give a `package.json` Configra creates the reason "Add" instead of "Update".
+- Report a symlinked plugin or theme with `SELECTION_PACKAGE_SYMLINK`, which says to run Configra in the linked repository, and list the links discovery skipped under `discovery.wordpress.links`.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.
