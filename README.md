@@ -74,6 +74,7 @@ configra init --install --install-hooks
 ```
 
 - Installation runs `npm install --ignore-scripts --no-audit --no-fund`, so no lifecycle script runs and Lefthook's postinstall can't activate hooks. When the PHP tools are selected, Composer runs next. If either fails, the generated files stay in place and `configra update --install` retries it.
+- Composer updates only Configra's PHP tools and any it removed, keeping every other locked version. `.configra/state.json` records the packages whose declarations changed until a Composer install succeeds, so a run without `--install` or a failed install still gets them reconciled later. When nothing changed, `--install` runs `composer install` if the tools are missing and skips Composer if they're installed, so repeating it leaves both lockfiles as they were.
 - Configra installs JavaScript dependencies with npm only. In a project that uses another package manager, it still generates the files, and you install the declared dependencies with that package manager.
 - When the project is a member of an npm workspace, npm would install in the workspace root, so `--install` stops before writing. Run Configra from the workspace root instead.
 - Hook activation runs `npx --no -- lefthook install`. It needs a Git repository whose root is the project, Lefthook installed or installed by the same run, and no existing hooks or `core.hooksPath` from another hook manager.

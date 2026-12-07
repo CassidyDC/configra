@@ -1,7 +1,28 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { CommandSpec } from "../../contracts.js";
 
 /** Flags every Configra-driven Composer run uses: no project scripts and no prompts. */
 const commonFlags = ["--no-scripts", "--no-interaction", "--no-progress"];
+
+/** Installs the locked versions without resolving anything, for a lockfile that already matches. */
+export const composerInstallFromLock: CommandSpec = { executable: "composer", args: ["install", ...commonFlags] };
+
+/**
+ * Returns whether Composer records every named package as installed in the project's `vendor/`.
+ */
+export function composerPackagesInstalled(root: string, names: readonly string[]): boolean {
+  try {
+    const installed = JSON.parse(readFileSync(join(root, "vendor", "composer", "installed.json"), "utf8")) as {
+      packages?: Array<{ name?: unknown }>;
+    };
+    const found = new Set((installed.packages ?? []).map((entry) => entry.name));
+
+    return names.every((name) => found.has(name));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Returns the Composer command that reconciles the managed packages. With a lockfile, it runs a partial

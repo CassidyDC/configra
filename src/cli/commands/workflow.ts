@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type {
   CommandName,
+  CommandSpec,
   ConflictAction,
   Diagnostic,
   PlannedCommand,
@@ -14,7 +15,14 @@ import type {
   WordPressPackageSettings,
 } from "../../contracts.js";
 import { hookSummary } from "../../components/tools/lefthook.js";
-import { applyWrites, readPendingRun, runFiles, type ApplyHooks, type RunFiles } from "../../generator/apply.js";
+import {
+  applyWrites,
+  readPendingRun,
+  runFiles,
+  writeState,
+  type ApplyHooks,
+  type RunFiles,
+} from "../../generator/apply.js";
 import { checkPrerequisites, discover } from "../../generator/discover.js";
 import {
   activateHooks,
@@ -25,7 +33,7 @@ import {
   unsupportedPackageManagers,
 } from "../../generator/install.js";
 import { normalizeSelections } from "../../generator/normalize.js";
-import { configPath, createPlan, statePath, type Plan } from "../../generator/plan.js";
+import { configPath, createPlan, serializeState, statePath, type Plan } from "../../generator/plan.js";
 import { resolveSettings } from "../../generator/resolve.js";
 import { withWordPressDefaults } from "../../generator/wordpress.js";
 import {
@@ -43,7 +51,11 @@ import {
   unsupportedPathCharacter,
 } from "../../platform/filesystem.js";
 import { isGitBoundary } from "../../platform/git.js";
-import { composerInstall } from "../../platform/package-managers/composer.js";
+import {
+  composerInstall,
+  composerInstallFromLock,
+  composerPackagesInstalled,
+} from "../../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, npmInstall } from "../../platform/package-managers/npm.js";
 import type { ProcessRunner } from "../../platform/process.js";
 import type { ParsedArgs } from "../args.js";
@@ -160,14 +172,10 @@ function plannedCommands(plan: Plan, args: ParsedArgs, root: string): PlannedCom
     });
   }
 
-  const removed = plan.dependencies.composer.remove;
+  const composer = composerCommand(plan, args, root);
 
-  if (changed("composer.json") || (args.install && plan.managedPackages.composer.length > 0)) {
-    const command = composerInstall(existsSync(join(root, "composer.lock")), [
-      ...new Set([...plan.managedPackages.composer, ...removed]),
-    ]);
-
-    commands.push({ phase: "install", manager: "composer", ...command, cwd: ".", approved: args.install });
+  if (composer) {
+    commands.push({ phase: "install", manager: "composer", ...composer, cwd: ".", approved: args.install });
   }
 
   if (
@@ -184,6 +192,27 @@ function plannedCommands(plan: Plan, args: ParsedArgs, root: string): PlannedCom
   }
 
   return commands;
+}
+
+/**
+ * Chooses the Composer command, if any. A run that changes composer.json, or follows one whose Composer
+ * install hasn't succeeded yet, updates the managed and pending packages. Otherwise `--install` installs
+ * from the lock when the managed tools are missing and skips Composer when they're installed, so repeating
+ * it leaves composer.lock untouched.
+ */
+function composerCommand(plan: Plan, args: ParsedArgs, root: string): CommandSpec | undefined {
+  const managed = plan.managedPackages.composer;
+  const pending = plan.state.pendingComposer ?? [];
+
+  if (plan.changes.some((change) => change.path === "composer.json") || pending.length > 0) {
+    return composerInstall(existsSync(join(root, "composer.lock")), [...new Set([...managed, ...pending])]);
+  }
+
+  if (args.install && managed.length > 0 && !composerPackagesInstalled(root, managed)) {
+    return { ...composerInstallFromLock, args: [...composerInstallFromLock.args] };
+  }
+
+  return undefined;
 }
 
 /**
@@ -628,6 +657,29 @@ export function applyWorkflow(
     }
 
     phases.push({ phase: "install", manager, status: "done", message: outcome.message });
+
+    if (manager === "composer" && plan.state.pendingComposer !== undefined) {
+      const { pendingComposer: _reconciled, ...state } = plan.state;
+      const problem = writeState(snapshot.root, planned.runFiles, serializeState(state));
+
+      if (problem) {
+        document.diagnostics.push(problem);
+        failRun();
+
+        return;
+      }
+    }
+  }
+
+  const composerPlanned = document.commands.some((command) => command.manager === "composer");
+
+  if (args.install && !composerPlanned && plan.managedPackages.composer.length > 0) {
+    phases.push({
+      phase: "install",
+      manager: "composer",
+      status: "skipped",
+      message: "The PHP tools are already installed from composer.lock.",
+    });
   }
 
   if (args.installHooks) {

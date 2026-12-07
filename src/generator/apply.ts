@@ -304,6 +304,41 @@ function writeAtomically(target: string, content: string, mode: number | undefin
 }
 
 /**
+ * Rewrites the ownership state on its own under the per-project lock, as after a Composer install clears
+ * its pending packages.
+ */
+export function writeState(root: string, files: RunFiles, content: string): Diagnostic | undefined {
+  const lockError = acquireLock(files);
+
+  if (lockError) {
+    return lockError;
+  }
+
+  try {
+    const problem = unsafePath(resolve(root), statePath);
+
+    if (problem) {
+      return { code: "APPLY_UNSAFE_PATH", severity: "error", path: statePath, message: problem };
+    }
+
+    const target = join(resolve(root), statePath);
+
+    writeAtomically(target, content, existingMode(target));
+
+    return undefined;
+  } catch (error) {
+    return {
+      code: "APPLY_WRITE_FAILED",
+      severity: "error",
+      path: statePath,
+      message: `Writing ${statePath} failed: ${(error as Error).message}`,
+    };
+  } finally {
+    rmSync(files.lock, { force: true });
+  }
+}
+
+/**
  * Orders writes so the saved selections come second to last and ownership state comes last.
  */
 export function orderWrites(writes: readonly FileWrite[]): FileWrite[] {
