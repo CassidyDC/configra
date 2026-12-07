@@ -3,8 +3,8 @@
 ## Project context
 
 - Configra is being rebuilt from scratch as a TypeScript CLI published to npm as `@cassidydc/configra`.
-- [release-plan.md](dev/docs/plans/generated/release-plan.md) is the working plan for publishing the first release. Its milestones M and N are mostly the owner's steps, and its recurring checks can still change what `0.1.0` ships. Keep the plan current when a decision changes. The archived [rebuild-plan.md](dev/docs/plans/archive/rebuild-plan.md) records the fixes and restructure before the release, and the archived [refactor-plan.md](dev/docs/plans/archive/refactor-plan.md) describes the first release's product behavior. Read them for reference, but don't update them.
-- [next-release-plan.md](dev/docs/plans/generated/next-release-plan.md) holds the presets, layouts, and integrations deferred from the first release. Don't implement them before the first release unless the plan changes.
+- [release-plan.md](dev/docs/plans/generated/release-plan.md) is the working plan for publishing the first release. Its features before the release add presets, layouts, and integrations to `0.1.0` and end by running the launch gates again. Its milestones M and N are mostly the owner's steps, and its recurring checks can still change what `0.1.0` ships. Keep the plan current when a decision changes. The archived [rebuild-plan.md](dev/docs/plans/archive/rebuild-plan.md) records the fixes and restructure before the release, and the archived [refactor-plan.md](dev/docs/plans/archive/refactor-plan.md) describes the first release's product behavior. Read them for reference, but don't update them.
+- [next-release-plan.md](dev/docs/plans/generated/next-release-plan.md) holds the work that has to wait until `0.1.0` is published, needs Devella, or waits for real use. Don't start it before the first release unless the plan changes.
 - [removed-files.md](dev/docs/references/removed-files.md) records each file removed before the first release, including the previous implementation, and how to bring it back. Restore one only to read it, and don't commit it again.
 
 ## Commands
