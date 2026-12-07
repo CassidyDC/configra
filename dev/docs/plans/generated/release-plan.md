@@ -7,8 +7,8 @@ This is the working plan for publishing the first release. It holds the features
 Recorded on 2026-12-08.
 
 - Milestones A to L of the rebuild plan are complete, and every defect in the archived [defects.md](../archive/defects.md) is fixed.
-- `refactor` is at `956a780`, with draft PR #1 into `main` open. Nothing is merged, staged, or published.
-- The [test and release gates](../archive/rebuild-plan.md#test-and-release-gates) passed on `95d6970`, as the rebuild plan's "Launch gates passed" decision records. `956a780` changed only the plan, and CI and the consumer workflow passed on it too.
+- `refactor` has draft PR #1 into `main` open. Nothing is merged, staged, or published.
+- The [test and release gates](../archive/rebuild-plan.md#test-and-release-gates) passed on `95d6970`, as the rebuild plan's "Launch gates passed" decision records. The commits since then change only the plans, `AGENTS.md`, and `dev/docs/references/removed-files.md`, and CI and the consumer workflow passed on `956a780` too.
 - The [features before the release](#features-before-the-release) have not started. Once step 1 lands, the launch gates that passed on `95d6970` no longer cover what `0.1.0` ships, so step 12 runs them again before milestone M.
 - The rebuild plan's [decisions](../archive/rebuild-plan.md#decisions) still apply, in particular "Release order", "First publish", "Image history", and "Release jobs".
 
@@ -16,14 +16,38 @@ Recorded on 2026-12-08.
 
 On 2026-12-08 the owner moved the presets, layouts, and integrations from [next-release-plan.md](next-release-plan.md) into `0.1.0`. The archived [refactor-plan.md](../archive/refactor-plan.md) had deferred them from the first release. They come before milestone M, and step 12 runs the launch gates again over the result.
 
+### Progress
+
+Check a step when its verification passes, and add the date.
+
+- [ ] 1. WordPress plugin and theme presets
+- [ ] 2a. Nested WordPress sites
+- [ ] 2b. Other nested projects
+- [ ] 2c. npm workspaces
+- [ ] 3. Launch languages and commit checks
+- [ ] 4. Repository integrations
+- [ ] 5. PHP and Laravel presets
+- [ ] 6. Web frontend presets and Vite
+- [ ] 7. WordPress builds
+- [ ] 8. Python and Django presets
+- [ ] 9. Go, Rust, Tauri, and Wails presets
+- [ ] 10. macOS app preset
+- [ ] 11. Opt-in file linters
+- [ ] 12. Launch gates
+
 ### How to work through the steps
 
-- Work through the steps in order. Steps 1 and 2 come first because Devella's standalone and child-local tooling setups depend on them. Each step builds on the ones before it, such as the package graph that the multi-directory presets reuse, and lands on `refactor` with `npm run check` passing.
+- Work through the steps in order. Steps 1 and 2a come first because Devella's standalone and child-local tooling setups depend on them. Each step builds on the ones before it, such as the package graph that the multi-directory presets reuse, and lands on `refactor` with `npm run check` passing, in a state that could ship.
+- The owner can cut the scope after any finished step: run step 12 over what has landed, and move the remaining steps to [next-release-plan.md](next-release-plan.md) with their text unchanged. Move a single step or preset there the same way when a package it depends on blocks it, so another project's release never holds `0.1.0`.
 - Use the same preview, ownership, and installation flow for every addition. Verify each one in clean consumer fixtures, and add its cases to `npm run test:consumer`, which runs locally only through `npm run test:vm`.
 - Presets for other ecosystems still get the root `package.json` for Lefthook and the root scripts, and use EditorConfig and `.gitignore` alongside their own toolchains.
 - Add each new tool's ranges to the fixture manifests in `dev/dependency-sets/` and regenerate them with `npm run generate:ranges`. Add representative selections to `examples/` with `npm run examples:update`.
+- Nothing has consumed the config, output, or version schemas before `0.1.0` is published. Add every new field, ID, and diagnostic code to version 1 of `config.v1.json`, `output.v1.json`, and `version.v1.json` without changing a `version`. In the same step, update the help output and the README, including its table of diagnostic codes.
+- Configra installs tools only through npm, Composer, and, from step 8, `uv` or `pip`. A tool that an npm package ships, such as commitlint or CSpell, installs through npm like the existing ones. Every other tool is a prerequisite the developer installs: `actionlint`, the Go and Rust toolchains, `swift-format`, SwiftLint, ShellCheck, `shfmt`, SQLFluff, Hadolint, and PowerShell with PSScriptAnalyzer. Report each one in the `prerequisites` list of the preview and the JSON output, with what needs it and any minimum version a generated command depends on, and say how to install it in the README. Generating the files never needs it. The generated scripts and hooks call it directly and fail when it's missing, so a check is never skipped silently.
+- A step that adds a runtime or a prerequisite provisions it where its cases run, in the same step: in the macOS and Ubuntu targets of `dev/scripts/test-vm.ts`, and in `.github/workflows/consumer.yml`, which sets up only Node.js, PHP, and Composer on Linux and Windows today.
+- Step 4's integrations cover every preset. Each preset, language, and tool that lands after step 4 adds its part to the generated VS Code settings and recommendations, CI workflow, and `AGENTS.md` commands in its own step, and verifies it there.
 - The rebuild removed the unused `available` tool flag. Reintroduce it with the first tool that ships before its renderer.
-- When a step's verification passes, add a dated line under its heading saying so, and record the step in the `0.1.0` section of `CHANGELOG.md` and in `README.md`.
+- When a step's verification passes, check its box under [Progress](#progress) with the date, and record the step in the `0.1.0` section of `CHANGELOG.md` and in `README.md`.
 
 ### 1. Add the WordPress plugin and theme presets
 
@@ -32,38 +56,64 @@ Devella's standalone theme and plugin setups need these presets, and the nested 
 - **WordPress plugin (`wordpress-plugin`).** Check a single plugin as its own project, with the WordPress standards, the PHP tools, and JavaScript and CSS checks scoped to the plugin directory. Read the minimum PHP and WordPress versions from the main plugin file's header.
 - **WordPress theme (`wordpress-theme`).** Check a single theme the same way, reading the minimum versions from the `style.css` header.
 - Have PHPStan use the WordPress stubs alone. A standalone plugin or theme repository doesn't hold the parent site's other plugins and themes, so scanning them would let PHPStan see them on a developer's machine but not in CI, and the same commit could pass in one and fail in the other. The nested layout in step 2 scans them for children of a site, where they're part of the same checkout.
-- Report the minimum Node.js, npm, PHP, Composer, and Git versions in the `configra --version --json` document and its `version.v1.json` schema, so a tool such as Devella can check prerequisites before a target project exists. Nothing has consumed the version 1 document yet, so add them to it without changing its `version`.
+- Report the minimum Node.js, npm, PHP, Composer, and Git versions in the `configra --version --json` document and its `version.v1.json` schema, so a tool such as Devella can check prerequisites before a target project exists. Add them as a required `minimums` object with the keys `node`, `npm`, `php`, `composer`, and `git`, each a full version such as `24.15.0`, taken from the `minimums` constant in `src/constants.ts`.
 - Suggest the matching preset when `init` runs in a directory that holds a plugin header or a theme `style.css`, as it suggests `wordpress-site` today.
-- Accept a decision for each conflict from a caller, through a repeatable flag that names a conflict ID and `retain` or `replace`. `--on-conflict` settles every conflict the same way, and the saved decisions hold only `retain`, so a tool that runs Configra with `--json`, such as Devella, can't offer its own conflict prompts.
+- Accept a decision for each conflict from a caller through `--decision <id>=<action>`, which can be repeated. The ID is a conflict's `id` from the JSON output, and the action is `retain` or `replace`. `--on-conflict` settles every conflict the same way, and the saved decisions hold only `retain`, so a tool that runs Configra with `--json`, such as Devella, can't offer its own conflict prompts. The planner already takes a decision for each ID from the prompts, so the flag feeds the same input.
+  - A `--decision` outranks `--on-conflict`, which outranks a saved `retain`, so a caller can name some conflicts and settle the rest one way.
+  - Split the value at its last `=`, because an ID can hold one. Report a value without an ID, one with another action, and an ID passed twice as `ARG_INVALID_VALUE`.
+  - Stop before writing with `PLAN_DECISION_UNKNOWN` when a decision names a conflict the run doesn't raise, and with `PLAN_DECISION_NOT_OFFERED` when the conflict's `options` don't include the action. The caller then plans again instead of applying a decision it made for an older state of the project.
 
 Verify:
 
 - A plugin and a theme checked on their own, and each inside a site checkout, with the PHP target taken from their headers.
-- `configra --version --json` reports the minimum versions, validates against its schema, and keeps `version` 1.
-- A `--json` run that passes a decision for each conflict applies a mix of `retain` and `replace`, and saves the retained ones.
+- `configra --version --json` reports the minimum versions in `minimums`, validates against its schema, and keeps `version` 1.
+- A `--json` run that passes a `--decision` for each conflict applies a mix of `retain` and `replace`, and saves the retained ones. A run that passes some with `--on-conflict` settles the rest that way.
+- A decision for a conflict the run doesn't raise, or for an action the conflict doesn't offer, stops the run before any write.
 
 ### 2. Support nested layouts and npm workspaces
 
-The package graph built here is the base for every multi-directory preset in later steps.
+The package graph built here is the base for every multi-directory preset in later steps. The step has three parts, and each one is verified and checked off on its own. Devella's child-local tooling needs only part 2a.
 
-- Add the opt-in `nested` layout, chosen with `--layout <id>` and saved as `layout` in selections. Start with WordPress sites, extend it to other projects, and support existing npm workspaces. Fresh setups keep defaulting to `single`. Let users discover and select packages, override inherited settings, and run checks from the root or an individual package.
+#### 2a. Nested WordPress sites
+
+- Add the opt-in `nested` layout, chosen with `--layout <id>` and saved as `layout` in selections. Fresh setups keep defaulting to `single`. Let users discover and select packages, override inherited settings, and run checks from the root or an individual package.
 - In a nested WordPress site, configure selected plugins and themes as child projects with a path, the `wordpress-plugin` or `wordpress-theme` preset from step 1, and optional settings overrides. Each child inherits applicable site settings and owns its entry files, `.configra/` folder, local tooling, dependencies, and `package.json` scripts, including children whose tools all come from Composer.
+- A child must be tracked by the site's own Git repository, because the shared Git hooks can only route staged files inside one repository. A plugin or theme with its own repository stays outside the project in both layouts. Configra keeps rejecting it as a package with `SELECTION_PACKAGE_OUTSIDE_PROJECT`, the package graph records it as a boundary that every parent and child check skips, and it gets its tooling from a run of Configra inside it with a step 1 preset.
 - Make each child's checks runnable from the root through the aggregate `lint` script and from the child directory through its own scripts, so they work whether the editor workspace is the site or a single plugin or theme. Add `lint:local` for root-only checks. Have aggregate checks delegate to each child once by path, and route staged checks to each selected child through the shared Git hooks.
 - Let `--config` set standards and formatting per package. Children inherit applicable settings from their nearest selected parent. Explicit child standards merge by language, and explicit child tool and UI lists replace the inherited lists. A WordPress site can use WordPress defaults while a selected plugin or theme uses community JavaScript rules.
-- Use a package graph to track selected package roots, relationships, workspace membership, and Git boundaries, starting from the list of nested repositories the single layout saves in `.configra/config.json`. Track configuration ownership, check working directories, and installer roots explicitly so a package can own checks in multiple directories while sharing a lockfile with its peers. Exclude selected child directories from parent-local checks.
+- Use a package graph to track selected package roots, relationships, and Git boundaries, starting from the list of nested repositories the single layout saves in `.configra/config.json`. Track configuration ownership, check working directories, and installer roots explicitly, so a package can own checks in multiple directories, and so part 2c can add workspace membership and packages that share a lockfile. Exclude selected child directories from parent-local checks.
 - Have each child's PHPStan files analyse that child and scan the site's other plugins and themes. The single layout scans the parent plugin and theme directories, so exclude the child's own directory from its scan list. When directories in a single layout declare different minimum PHP or WordPress versions, suggest the nested layout.
 - Switching back to the single layout keeps the selections and moves their checks to root tooling. Two children can override standards or tools in ways one root configuration can't hold, so keep each child's overrides saved for a later switch back, apply the site's settings to every child in the single layout, and show in the preview which checks change for each child. Preview removing unchanged owned child tooling under the normal conflict rules.
 - Keep a selected single-file package, such as a must-use plugin file, under the site's tooling, so it needs no child manifest.
 - Child `.configra/` folders, entry files, and manifests sit inside distributable plugins and themes. Document how to exclude them from release archives, such as with `.distignore`.
-- Use paths for independent nested packages and exact registered names for npm workspaces. Validate duplicate names across all registered workspaces, including unselected ones.
 
 Verify:
 
-- Exercise a nested WordPress site, a mixed nested project, and a mixed npm workspace.
-- Inheritance, per-package overrides such as a child using community rules, explicit selection and replay, duplicate workspace names, one aggregate visit per selected package, and staged routing.
+- Exercise a nested WordPress site.
+- Inheritance, per-package overrides such as a child using community rules, explicit selection and replay, one aggregate visit per selected package, and staged routing.
 - Child checks run from both the root and the child directory.
+- A plugin with its own Git repository is rejected as a child, and the site's checks and its siblings' checks skip it.
 - Safe cleanup when switching layouts or deselecting a directory.
 - A round trip from nested to single and back, with two children that use different JavaScript standards, restores each child's overrides.
+
+#### 2b. Other nested projects
+
+- Extend the `nested` layout from WordPress sites to the other presets, so a project such as a `node` one can select child directories by path, each with its own settings and local tooling under the rules of part 2a. The multi-directory presets in later steps, such as Tauri and Wails in step 9, build on this.
+
+Verify:
+
+- Exercise a mixed nested project.
+- Explicit selection and replay, inheritance and per-package overrides, one aggregate visit per selected package, staged routing, and checks run from both the root and each child.
+
+#### 2c. npm workspaces
+
+- Support existing npm workspaces in the `nested` layout. Select each workspace by its exact registered name, where independent nested packages use paths. Validate duplicate names across all registered workspaces, including unselected ones.
+- Add workspace membership to the package graph. Workspaces share the root's lockfile, so keep each one's installer root apart from its check working directories.
+
+Verify:
+
+- Exercise a mixed npm workspace.
+- Duplicate workspace names, selection by name and replay, one aggregate visit per selected workspace, staged routing, and one install at the root that holds the lockfile.
 
 ### 3. Extend the launch languages and commit checks
 
@@ -74,7 +124,7 @@ These additions reuse the existing presets and tools, so they need no new infras
 - **Vue.** Add Vue as a UI choice. Cover `.vue` files and support JavaScript and TypeScript script blocks through `eslint-plugin-vue`. Include Vue components in formatting when Prettier is selected.
 - **PHP compatibility.** Offer PHPCompatibility, or PHPCompatibilityWP for WordPress projects, checked against the minimum PHP version recorded in saved selections.
 - **commitlint.** Offer commitlint as a tool for Conventional Commits in place of the generated `commit-msg` script. Declare `@commitlint/cli` and `@commitlint/config-conventional`, generate `commitlint.config.js` or `.mjs` importing `.configra/commitlint.mjs`, and override its header length limit to 72 characters. Reject commitlint with other commit-message modes.
-- **Shorter Lefthook exclusions.** The generated `lefthook.yml` repeats the full exclusion list for every command. Shorten it, such as with YAML anchors, if Lefthook's `extends` merge keeps the result unchanged. The rebuild plan deferred this because it changes every consumer's generated file, and before `0.1.0` there are no consumers.
+- **Shorter Lefthook exclusions.** The generated `lefthook.yml` repeats the full exclusion list for every command. Write the list once for each hook, as the hook's own `exclude`, which Lefthook combines with a command's `exclude`. A test on 2026-12-08 with Lefthook 2.2.2, the lowest version in the shipped range, showed every command skipping the files in the hook's list. It also showed that a project's `exclude` for a command in `lefthook-project.yml` then adds to Configra's list, where today it replaces that command's copy, and that a project's `exclude` on the hook itself replaces the list. Say both in the README. The rebuild plan deferred this because it changes every consumer's generated file, and before `0.1.0` there are no consumers.
 
 Verify:
 
@@ -82,14 +132,14 @@ Verify:
 - The `typecheck` opt-in with a generated starter `tsconfig.json` and with an existing one, which it preserves.
 - PHP compatibility findings against the recorded minimum PHP version for both the community and WordPress standards.
 - The merge, revert, fixup, and squash cases against both commitlint and the generated script.
-- `lefthook dump` prints the same merged configuration before and after shortening the exclusions.
+- With the list on the hook, every command skips a staged file under each excluded path and checks one outside them, and a command's `exclude` in `lefthook-project.yml` adds to the list.
 
 ### 4. Add repository integrations
 
 These opt-ins apply to every preset.
 
 - **VS Code.** Offer `.vscode/settings.json` and `.vscode/extensions.json` with formatter, linter, and file-association settings and extension recommendations for the selected tools. Merge into existing JSONC files with format-aware edits and own only the keys Configra adds.
-- **GitHub Actions.** Offer a `.github/workflows/quality.yml` workflow that runs the generated project checks on pull requests. Offer `actionlint` as a separate option for checking workflow files.
+- **GitHub Actions.** Offer a `.github/workflows/quality.yml` workflow that runs the generated project checks on pull requests. Set up only the runtimes the selected tools need, such as Node.js at the project's `engines.node` minimum and PHP at the saved PHP target, and install the project's dependencies from its lockfiles. Pin each action to a full commit SHA with its version in a comment, as Configra's own workflows do. Configra owns the file, so `update` moves the pins with each release. Decide in this step how the pins stay current in this repository, as `dev/dependency-sets/` keeps the npm and Composer packages current. Offer `actionlint` as a separate option for checking workflow files.
 - **Agent instructions.**
   - Offer a root `AGENTS.md` as an opt-in for projects that want to document their development workflow and commit policy.
   - Generate a short `AGENTS.md` with the project layout, each package's working directory from the step 2 package graph where applicable, and commands for setup, linting, formatting, builds, and tests. Include only commands available in the target project. Identify generated files and where to change their inputs when applicable.
@@ -119,6 +169,8 @@ Verify:
 
 - **Standalone web frontend (`web-frontend`).** Configure browser globals and frontend asset checks for JavaScript or TypeScript. Offer React and Vue as UI choices and suggest Vite when the user opts into a build setup. [Vite project templates](https://vite.dev/guide/)
 - **Next.js (`nextjs`).** Enable React as part of the preset. Generate an ESLint flat config using `eslint-config-next/core-web-vitals` and add `eslint-config-next/typescript` when TypeScript is selected. Run lint through the ESLint CLI and retain the project's Next.js development and build commands. [Next.js ESLint setup](https://nextjs.org/docs/app/api-reference/config/eslint)
+  - Check the install before building the preset. On 2026-12-08, npm 11.20.0 resolved `eslint-config-next` 16.5.1 beside ESLint 10.16.0 only by overriding the peer ranges of `eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react`, which stop at ESLint 9. Those are the three plugins behind the README's known issue for the WordPress ESLint setup. This was a lockfile-only resolution, and the lint wasn't run.
+  - `@wordpress/eslint-plugin` wraps two of those plugins in a compatibility layer, and `eslint-config-next` may not. Ship the preset only if its lint runs on ESLint 10 and reports the same problems as on ESLint 9 for the same files, and then document the peer warnings as a known issue. Otherwise move the preset to [next-release-plan.md](next-release-plan.md#waiting-on-other-projects) and finish the rest of the step.
 - **Vite.** Offer an opt-in Vite build for standalone web frontends. Step 7 extends it to WordPress themes and plugins.
 
 Verify:
@@ -128,7 +180,7 @@ Verify:
 
 ### 7. Add WordPress builds
 
-- **WordPress builds.** Offer `@wordpress/build` as the default when WordPress build setup is selected and the project meets its layout and WordPress version requirements. Offer `@wordpress/scripts` as a selectable option and as the default for projects that require its Webpack-based block build. Preserve an existing builder selection on update unless the user chooses to switch. Keep standalone Webpack setup available as an independent option. [WordPress build](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-wp-build/) · [WordPress scripts](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-scripts/)
+- **WordPress builds.** Offer `@wordpress/scripts` as the default when WordPress build setup is selected. Offer `@wordpress/build` as an opt-in when the project meets its layout and WordPress version requirements. It was a 0.x release, 0.29.0, on 2026-12-08, so it isn't the default yet. Preserve an existing builder selection on update unless the user chooses to switch. Keep standalone Webpack setup available as an independent option. [WordPress build](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-wp-build/) · [WordPress scripts](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-scripts/)
 - **WordPress Webpack configuration.** For `@wordpress/scripts`, generate an editable `webpack.config.js` or `webpack.config.mjs` based on the target package's module type. Import the default export from `@wordpress/scripts/config/webpack.config.js` and add the selected project overrides. Preserve upstream block entry discovery, dependency extraction, and asset metadata. Apply each override to its intended config whether WordPress exports one config or separate script and module configs. Pass the generated filename explicitly with `--config` to both `wp-scripts build` and `wp-scripts start`. [Extending the WordPress Webpack config](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-scripts/#extending-the-webpack-config)
 - **Vite in WordPress.** Offer Vite for independent frontend assets in WordPress themes and plugins. In a mixed WordPress setup, give Vite its own npm scripts, entry points, and output directory. Use Vite's manifest to enqueue its assets and preserve the WordPress builder's metadata and registration flow. [Vite backend integration](https://vite.dev/guide/backend-integration.html)
 
@@ -177,18 +229,19 @@ Verify:
   - Exclude Xcode-managed files such as `*.xcodeproj/`, `*.xcworkspace/`, `*.xcassets/**/Contents.json`, `*.xcstrings`, `*.entitlements`, and `Info.plist` from every check, and never generate the Xcode project, `.xcconfig` files, `Info.plist`, or entitlements.
   - Offer an opt-in `xcodebuild -scheme <scheme> build` for full local and CI checks, with the scheme saved in selections, and keep it out of Git hooks.
   - Require macOS and Xcode 16 or later, confirmed with `xcrun --find swift-format`.
-  - The macOS targets in `npm run test:vm` use `macos-tahoe-base`, which has no Xcode. Add a macOS target that clones a Cirrus Labs image with Xcode 16 or later, and keep it optional like `macos-quickstart`, because the image is large. [swift-format](https://github.com/swiftlang/swift-format) · [SwiftLint](https://github.com/realm/SwiftLint)
+  - The macOS targets in `npm run test:vm` use `macos-tahoe-base`, which has no Xcode. Check first whether its Command Line Tools already provide `swift-format`, with `xcrun --find swift-format` in the VM. The development Mac's Command Line Tools 27.0 do. If they do, run the swift-format and SwiftLint cases in the existing macOS target, and accept the Command Line Tools in place of Xcode. Only the `xcodebuild` opt-in then needs Xcode, so add an optional target that clones a Cirrus Labs image with Xcode, like `macos-quickstart`, for that case alone. If they don't, that target runs every case.
+  - Add a macOS job to `.github/workflows/consumer.yml` for these cases. It runs only Linux and Windows today, and GitHub's macOS runners include Xcode. [swift-format](https://github.com/swiftlang/swift-format) · [SwiftLint](https://github.com/realm/SwiftLint)
 
 Verify:
 
-- Run the consumer fixtures in the macOS Xcode VM, with and without SwiftLint installed.
+- Run the consumer fixtures in a macOS VM and on the macOS runner, with and without SwiftLint installed, and the `xcodebuild` opt-in where Xcode is installed.
 - Xcode-managed files stay out of every check, and the `xcodebuild` opt-in stays out of Git hooks.
 
 ### 11. Add the opt-in file linters
 
 Each of these is independent, so they can land in any order.
 
-- **TOML.** Offer opt-in Tombi formatting and validation for `.toml` files such as `pyproject.toml`, `Cargo.toml`, and `ruff.toml`. Generate `tombi.toml` for project settings and surface an existing Taplo setup in the preview before switching tools.
+- **TOML.** Offer opt-in Tombi formatting and validation for `.toml` files such as `pyproject.toml`, `Cargo.toml`, and `ruff.toml`. Generate `tombi.toml` for project settings and surface an existing Taplo setup in the preview before switching tools. The `tombi` npm package was at 1.11.4 on 2026-12-08. Confirm that it's Tombi's own build before installing through npm, and treat Tombi as a prerequisite otherwise.
 - **Spelling.** Offer opt-in CSpell for documentation and source files. Generate `cspell.json` with file scope and a shared project vocabulary.
 - **Bash and POSIX shell.** Offer opt-in ShellCheck linting and `shfmt` formatting for shell scripts. Generate `.shellcheckrc` and add shell formatting settings to `.editorconfig`.
 - **SQL.** Offer opt-in SQLFluff linting and formatting for `.sql` files. Generate `.sqlfluff` using a dialect the user selects, such as MySQL, PostgreSQL, or SQLite.
@@ -202,18 +255,43 @@ Verify:
 
 ### 12. Run the launch gates again
 
-The launch gates that passed on `95d6970` don't cover steps 1 to 11.
+The launch gates that passed on `95d6970` don't cover the feature steps. Run this step after step 11, or after the last finished step when the owner cuts the scope.
 
-- Run the [test and release gates](../archive/rebuild-plan.md#test-and-release-gates) over the new presets, layouts, tools, and flags: `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, the macOS Xcode target from step 10, and the CI and consumer workflows on PR #1.
+- Run the [test and release gates](../archive/rebuild-plan.md#test-and-release-gates) over the new presets, layouts, tools, and flags: `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, the Xcode target if step 10 added one, and the CI and consumer workflows on PR #1.
+- Run Devella's packed-tarball tests against the release candidate: `npm pack` here, then Devella's `npm run test:vm` with the tarball's path. Include a Devella-created site with the WordPress core directory installed by Composer in `wordpress/` and `wp-content` at the root, and a standalone plugin and a standalone theme that each have their own Git repository and hooks.
+- The Devella gate is required. It was optional at milestone L only because Devella's VM script didn't take a Configra tarball yet, and a contract problem that Devella finds after `0.1.0` is published needs another Configra release. The gate waits for Devella's stage 6. Only the owner can waive it, and the launch-gates decision then says so.
 - If the wizard's questions changed, update the README quickstart and `dev/scripts/quickstart-wizard.exp` to match before running `macos-quickstart`.
 - Record the result as a dated decision in this plan, as the rebuild plan's "Launch gates passed" decision did. Milestone M follows.
 
 ## Milestones
 
-The merge, the steps on npmjs.com, and the GitHub release are the owner's.
+The merge, the steps on npmjs.com, and the GitHub release are the owner's. Work through each list in order.
 
-1. [ ] **M. First release.** Start after step 12. Set the release date in the `0.1.0` section of `CHANGELOG.md`, the only change to a shipped file after step 12's launch gates. Protect `main` so that the `CI` workflow's jobs are required. Don't require the `Consumer installs` jobs, because their path filter skips most pull requests, which would then wait forever. The release workflow runs them instead. Create the `npm` environment with a required reviewer, so the publish job waits for approval. Mark PR #1 ready for review, then squash-merge it into `main` and wait for CI to pass there. Confirm `@cassidydc/configra` is still available on npm. Create a short-lived stage-only granular token on npmjs.com and store it as the `NPM_STAGE_TOKEN` secret in the `npm` environment. The package can't be selected before it exists, so grant the token access to the `@cassidydc` organization's scope, and check how the token form offers that when creating it. Create a GitHub release tagged `v0.1.0` on `main`, which runs `.github/workflows/release.yml` to test the tarball and stage it with provenance. Check the staged package on npmjs.com, including that it shows provenance, because no first-party source confirms that `npm stage publish --provenance` attaches it with a token. If it doesn't, approve `0.1.0` anyway and say so in the GitHub release's notes, since `CHANGELOG.md` is already in the staged tarball, because trusted publishing, which adds provenance, can only be configured once the package exists. Provenance then starts with the next release. If the staged package is wrong in any other way, run `npm stage reject <stage-id>`, delete the GitHub release and its `v0.1.0` tag, fix the problem through a pull request to `main`, and release again. Otherwise approve `0.1.0` with 2FA, and run `npm view @cassidydc/configra@0.1.0`. Then revoke the token on npmjs.com and remove the `NPM_STAGE_TOKEN` secret from the `npm` environment. Add a trusted publisher limited to staged publishing, for this repository with the workflow file `release.yml` and the environment `npm`, no more than 2 days before the next release, because a configuration that hasn't published within 2 days [expires](https://github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire).
-2. [ ] **N. After the release.** Check the package page on npmjs.com, including how the README's logos render, and run `npx @cassidydc/configra@0.1.0 --version` from the registry. With the owner's confirmation, delete the `refactor` and `dev` branches on GitHub, because this repository doesn't delete merged branches automatically. Move the open [recurring checks](#recurring-checks) into [next-release-plan.md](next-release-plan.md), then move this plan to `dev/docs/plans/archive/`. Fix the relative links between the plans in this file and in [next-release-plan.md](next-release-plan.md), because nothing checks links between files. Point `AGENTS.md` at [next-release-plan.md](next-release-plan.md), and add an Unreleased section to `CHANGELOG.md`. Update the repository's description and topics on GitHub, and add a security policy. Move the stable contract into `docs/`, as the rebuild plan's [Documentation](../archive/rebuild-plan.md#documentation) findings describe.
+### M. First release
+
+Start after step 12.
+
+- [ ] Set the release date in the `0.1.0` section of `CHANGELOG.md`, the only change to a shipped file after step 12's launch gates.
+- [ ] Protect `main` so that the `CI` workflow's jobs are required. Don't require the `Consumer installs` jobs, because their path filter skips most pull requests, which would then wait forever. The release workflow runs them instead.
+- [ ] Create the `npm` environment with a required reviewer, so the publish job waits for approval.
+- [ ] Mark PR #1 ready for review, then squash-merge it into `main` and wait for CI to pass there.
+- [ ] Confirm `@cassidydc/configra` is still available on npm.
+- [ ] Create a short-lived stage-only granular token on npmjs.com and store it as the `NPM_STAGE_TOKEN` secret in the `npm` environment. The package can't be selected before it exists, so grant the token access to the `@cassidydc` organization's scope, and check how the token form offers that when creating it.
+- [ ] Create a GitHub release tagged `v0.1.0` on `main`, which runs `.github/workflows/release.yml` to test the tarball and stage it with provenance.
+- [ ] Check the staged package on npmjs.com, including that it shows provenance, because no first-party source confirms that `npm stage publish --provenance` attaches it with a token.
+  - If it lacks provenance, approve `0.1.0` anyway and say so in the GitHub release's notes, since `CHANGELOG.md` is already in the staged tarball. Trusted publishing, which adds provenance, can only be configured once the package exists, so provenance then starts with the next release.
+  - If the staged package is wrong in any other way, run `npm stage reject <stage-id>`, delete the GitHub release and its `v0.1.0` tag, fix the problem through a pull request to `main`, and release again.
+- [ ] Approve `0.1.0` with 2FA, and run `npm view @cassidydc/configra@0.1.0`.
+- [ ] Revoke the token on npmjs.com and remove the `NPM_STAGE_TOKEN` secret from the `npm` environment. [next-release-plan.md](next-release-plan.md#after-010-is-published) adds the trusted publisher that replaces it.
+
+### N. After the release
+
+- [ ] Check the package page on npmjs.com, including how the README's logos render, and run `npx @cassidydc/configra@0.1.0 --version` from the registry.
+- [ ] With the owner's confirmation, delete the `refactor` and `dev` branches on GitHub, because this repository doesn't delete merged branches automatically.
+- [ ] Move the open [recurring checks](#recurring-checks) into [next-release-plan.md](next-release-plan.md), then move this plan to `dev/docs/plans/archive/`. Fix the relative links between the plans in this file and in [next-release-plan.md](next-release-plan.md), because nothing checks links between files.
+- [ ] Point `AGENTS.md` at [next-release-plan.md](next-release-plan.md), and add an Unreleased section to `CHANGELOG.md`.
+- [ ] Update the repository's description and topics on GitHub, and add a security policy.
+- [ ] Move the stable contract into `docs/`, as the rebuild plan's [Documentation](../archive/rebuild-plan.md#documentation) findings describe.
 
 ## Recurring checks
 
@@ -229,3 +307,9 @@ Repeat these checks on the given schedule and record each result here until the 
 
 - **Plan split.** Decided on 2026-12-08. Once milestones A to L were complete, milestones M and N and the open recurring checks moved here, and the rebuild plan and its defect list moved to `dev/docs/plans/archive/` together, ahead of milestone N, which had planned that move after the release.
 - **Features in 0.1.0.** Decided on 2026-12-08. The next-release plan's eleven steps moved into this plan as [features before the release](#features-before-the-release), so `0.1.0` ships them and the release waits for them and for step 12's launch gates. Only the work that needs the published package, Devella, or real use stayed in [next-release-plan.md](next-release-plan.md). The owner chose this over building them on a branch for minor releases after `0.1.0`.
+- **Scope cut.** Decided on 2026-12-08. The owner can release after any finished feature step, by running step 12 over what has landed and moving the rest to [next-release-plan.md](next-release-plan.md). A step or preset that another project's release blocks moves there too. The Next.js preset is the first candidate, because the plugins `eslint-config-next` bundles still stop at ESLint 9.
+- **Devella gate.** Decided on 2026-12-08. Devella's packed-tarball tests are a required launch gate in step 12, where they were optional at milestone L. The release waits on the feature steps anyway, and a contract problem found after publishing needs another release. Only the owner can waive the gate.
+- **Caller contract names.** Decided on 2026-12-08, because Devella's plan cites them. The flag for a decision on one conflict is `--decision <id>=<action>`, its diagnostic codes are `PLAN_DECISION_UNKNOWN` and `PLAN_DECISION_NOT_OFFERED`, and the version document reports the minimum versions in a `minimums` object.
+- **Nested children and Git.** Decided on 2026-12-08. A nested child must be tracked by its parent's Git repository. A directory with its own repository stays outside the project in both layouts, as the archived refactor plan set for the single layout, because shared hooks can't route staged files across repositories. Devella sets up such a plugin or theme as a standalone project.
+- **Tools outside npm and Composer.** Decided on 2026-12-08. Configra installs through npm, Composer, and `uv` or `pip` only. Any other tool is a prerequisite that Configra reports and never installs, and the generated checks fail without it instead of skipping.
+- **Default WordPress builder.** Decided on 2026-12-08. `@wordpress/scripts` is the default and `@wordpress/build` an opt-in while it's a 0.x release. The next-release plan makes it the default once it reaches 1.0.
