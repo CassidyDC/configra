@@ -91,15 +91,31 @@ export class Snapshot {
   readonly reader: ProjectReader;
   readonly entries = new Map<string, SnapshotEntry>();
 
-  constructor(root: string, reader: ProjectReader = diskReader) {
+  /** The snapshot this one is a directory of, which records what it reads. */
+  private readonly parent: { snapshot: Snapshot; path: string } | undefined;
+
+  constructor(root: string, reader: ProjectReader = diskReader, parent?: { snapshot: Snapshot; path: string }) {
     this.root = resolve(root);
     this.reader = reader;
+    this.parent = parent;
+  }
+
+  /**
+   * Returns a snapshot of one directory of the project, whose paths are relative to that directory. Its
+   * observations are recorded in this snapshot, so the apply phase rechecks them with the rest.
+   */
+  within(path: string): Snapshot {
+    return new Snapshot(join(this.root, path), this.reader, { snapshot: this, path });
   }
 
   /**
    * Returns what exists at a project-relative path, reading it on first use.
    */
   entry(path: string): SnapshotEntry {
+    if (this.parent) {
+      return this.parent.snapshot.entry(posix.join(this.parent.path, path));
+    }
+
     const cached = this.entries.get(path);
 
     if (cached) {

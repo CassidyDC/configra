@@ -61,11 +61,20 @@ export function planSelections(
     }
   }
 
+  // Every nested package is recorded, so a later run knows which directories had their own tooling.
+  const packages = Object.fromEntries(
+    (input.packages ?? []).map(({ path, plan }) => [
+      path,
+      plan.state.pendingComposer ? { pendingComposer: plan.state.pendingComposer } : {},
+    ]),
+  );
+
   const stateFor = (configraVersion: string): OwnershipState => ({
     version: 1,
     configraVersion,
     files: total.files,
     ...(pendingComposer.length > 0 ? { pendingComposer: [...pendingComposer] } : {}),
+    ...(Object.keys(packages).length > 0 ? { packages } : {}),
   });
 
   const state = stateFor(input.configraVersion);

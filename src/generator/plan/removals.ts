@@ -55,6 +55,9 @@ export function planRemovals(base: PlanContext, desiredPaths: ReadonlySet<string
           message: `${path} is no longer needed but has been edited since Configra wrote it.`,
         });
 
+        // A retained file leaves Configra's ownership here, so there's no decision to save for later runs.
+        delete context.selections.decisions[path];
+
         if (decision !== "replace") {
           continue;
         }
@@ -78,7 +81,11 @@ export function planRemovals(base: PlanContext, desiredPaths: ReadonlySet<string
       const manifest = planManifest(context, path, []);
 
       absorb(context, manifest);
-      mergeDependencies(dependencies, manifest.dependencies);
+
+      // A manifest in a directory that had its own tooling isn't installed from the project root.
+      if (!path.includes("/")) {
+        mergeDependencies(dependencies, manifest.dependencies);
+      }
     }
   }
 

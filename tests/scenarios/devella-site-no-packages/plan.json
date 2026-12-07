@@ -460,7 +460,7 @@
     ],
     "commitMessages": "conventional",
     "php": {
-      "targetVersion": "7.4"
+      "targetVersion": "8.4"
     }
   }
 }

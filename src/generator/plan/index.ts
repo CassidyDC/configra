@@ -4,13 +4,21 @@
  * part of the plan, and this module only sequences them.
  */
 
-import type { Contribution, ResolvedSettings } from "../../contracts.js";
+import type { Contribution, Diagnostic, ResolvedSettings } from "../../contracts.js";
 import { tools } from "../../components/registry.js";
 import type { Snapshot } from "../../platform/filesystem.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
 import { planChecks } from "./checks.js";
 import { planCompeting } from "./competing.js";
-import { absorb, startPlanning, type FileWrite, type Plan, type PlanInput } from "./context.js";
+import {
+  absorb,
+  startPlanning,
+  type FileWrite,
+  type PackagePlan,
+  type Plan,
+  type PlanInput,
+  type PlanResult,
+} from "./context.js";
 import { emptyDependencies, managedNames, mergeDependencies, sortDependencies } from "./dependencies.js";
 import { planEntry } from "./entries.js";
 import { planOwnedFile } from "./files.js";
@@ -19,8 +27,9 @@ import { planManifest, type ManifestPlan } from "./manifest.js";
 import { planRemovals } from "./removals.js";
 import { scriptFields, settingFields } from "./scripts.js";
 import { planSelections } from "./selections.js";
+import { toSavedConfig } from "../normalize.js";
 
-export type { FileWrite, Plan, PlanInput };
+export type { FileWrite, PackagePlan, Plan, PlanInput };
 export type { DependencyChanges, ScriptSummary };
 
 /**
@@ -30,8 +39,9 @@ export function createPlan(input: PlanInput): Plan {
   const { settings, snapshot } = input;
   const selections = { ...settings.selections, decisions: { ...settings.selections.decisions } };
   const context = startPlanning({ input, selections, previous: input.state?.files ?? {} });
+  const packages = input.packages ?? [];
   const checks = settings.tools.flatMap((id) => tools[id].checks(settings));
-  const contributions: Contribution[] = settings.tools.map((id) => tools[id].render(settings, checks));
+  const contributions: Contribution[] = settings.tools.map((id) => tools[id].render(settings, checks, packages));
 
   // Tools can share a helper, such as the PHP tool runner, so each path is planned once.
   const files = [
@@ -39,7 +49,26 @@ export function createPlan(input: PlanInput): Plan {
   ];
 
   const desiredPaths = new Set<string>();
-  const { fields: scripts, summary } = scriptFields(checks);
+  const { fields: scripts, summary } = scriptFields(checks, input.children ?? []);
+  const dependencies = emptyDependencies();
+
+  // Each nested package planned its own directory, including what it no longer needs there. Its decisions
+  // are saved with the project's, under paths from the project root.
+  for (const path of [...Object.keys(context.previous), ...Object.keys(selections.decisions)]) {
+    if (packages.some((item) => path.startsWith(`${item.path}/`))) {
+      desiredPaths.add(path);
+      delete selections.decisions[path];
+    }
+  }
+
+  // Each package declares and installs its own dependencies, so they stay out of the project's.
+  for (const { path, plan } of packages) {
+    absorb(context, relocate(plan, path));
+
+    for (const id of Object.keys(plan.selections.decisions)) {
+      selections.decisions[`${path}/${id}`] = "retain";
+    }
+  }
 
   context.diagnostics.push(...planChecks(input));
   context.diagnostics.push(...contributions.flatMap((contribution) => contribution.diagnostics));
@@ -65,7 +94,6 @@ export function createPlan(input: PlanInput): Plan {
     absorb(context, planLines(context, path, lines, reason, rules));
   }
 
-  const dependencies = emptyDependencies();
   const takeManifest = (manifest: ManifestPlan) => {
     absorb(context, manifest);
     mergeDependencies(dependencies, manifest.dependencies);
@@ -108,9 +136,27 @@ export function createPlan(input: PlanInput): Plan {
     ]),
   ].sort();
 
-  const { result: saved, config, state } = planSelections(context, context, pendingComposer);
+  // A nested package's selections and state are saved with the project's.
+  const {
+    result: saved,
+    config,
+    state,
+  } = input.nested
+    ? {
+        result: undefined,
+        config: toSavedConfig(selections, input.schemaUrl),
+        state: {
+          version: 1 as const,
+          configraVersion: input.configraVersion,
+          files: context.files,
+          ...(pendingComposer.length > 0 ? { pendingComposer } : {}),
+        },
+      }
+    : planSelections(context, context, pendingComposer);
 
-  absorb(context, saved);
+  if (saved) {
+    absorb(context, saved);
+  }
 
   const byPath = (a: { path: string }, b: { path: string }) => a.path.localeCompare(b.path);
 
@@ -130,6 +176,29 @@ export function createPlan(input: PlanInput): Plan {
     },
     writes: withNewFileLineEndings(mergeWrites(context.writes), snapshot, settings.formatting.endOfLine),
     state,
+    packages,
+  };
+}
+
+/**
+ * Returns a nested package's results with their paths and conflict IDs made relative to the project root.
+ */
+function relocate(plan: Plan, directory: string): PlanResult {
+  const within = (path: string) => `${directory}/${path}`;
+
+  return {
+    changes: plan.changes.map((change) => ({ ...change, path: within(change.path) })),
+    conflicts: plan.conflicts.map((conflict) => ({
+      ...conflict,
+      id: within(conflict.id),
+      path: within(conflict.path),
+    })),
+    diagnostics: plan.diagnostics.map((diagnostic): Diagnostic => ({
+      ...diagnostic,
+      path: diagnostic.path === undefined ? directory : within(diagnostic.path),
+    })),
+    writes: plan.writes.map((write) => ({ ...write, path: within(write.path) })),
+    files: Object.fromEntries(Object.entries(plan.state.files).map(([path, entry]) => [within(path), entry])),
   };
 }
 

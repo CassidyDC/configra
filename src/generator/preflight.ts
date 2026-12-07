@@ -4,7 +4,7 @@
 
 import { join, resolve } from "node:path";
 import { composerInstallerPlugin } from "../constants.js";
-import type { Diagnostic, DiagnosticCode, Prerequisite } from "../contracts.js";
+import type { Diagnostic, DiagnosticCode, Prerequisite, ToolId } from "../contracts.js";
 import { error, type Wording } from "../diagnostics.js";
 import { findGitRoot } from "../platform/git.js";
 import { enclosingWorkspaceRoot, installedBinary } from "../platform/package-managers/npm.js";
@@ -28,6 +28,13 @@ export interface PhaseRequest {
  */
 export function unsupportedPackageManagers(packageManagers: readonly string[]): string[] {
   return packageManagers.filter((manager) => manager !== "npm");
+}
+
+/**
+ * Lists the tools a plan sets up, in the project and in its nested packages.
+ */
+export function plannedTools(plan: Plan): ToolId[] {
+  return [...new Set([...plan.tools, ...plan.packages.flatMap((item) => item.plan.tools)])];
 }
 
 /**
@@ -94,7 +101,11 @@ export function preflight(
 
     diagnostics.push(...[node, npm].filter((diagnostic) => diagnostic !== undefined));
 
-    if (plan.managedPackages.composer.length > 0 || (plan.state.pendingComposer ?? []).length > 0) {
+    const usesComposer = [plan, ...plan.packages.map((item) => item.plan)].some(
+      (owner) => owner.managedPackages.composer.length > 0 || (owner.state.pendingComposer ?? []).length > 0,
+    );
+
+    if (usesComposer) {
       const php = prerequisiteError(find("php"), "Installing the PHP tools");
       const composer = prerequisiteError(find("composer"), "Installing the PHP tools");
 
@@ -130,7 +141,7 @@ export function hookPreflight(
   plan: Plan,
   install: boolean,
   runner: ProcessRunner,
-  git = checkPrerequisites(plan.tools, runner, root).find((prerequisite) => prerequisite.name === "git"),
+  git = checkPrerequisites(plannedTools(plan), runner, root).find((prerequisite) => prerequisite.name === "git"),
 ): Diagnostic[] {
   const fail = (code: DiagnosticCode, message: string | Wording): Diagnostic[] => [error(code, message)];
 

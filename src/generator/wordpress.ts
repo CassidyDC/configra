@@ -27,6 +27,14 @@ export function suggestedPreset(kind: DiscoveryReport["wordpress"]["kind"]): Pre
 }
 
 /**
+ * Returns whether a path is a selected single file, such as a must-use plugin, which stays under the
+ * project's own tooling in every layout.
+ */
+export function isPackageFile(path: string): boolean {
+  return path.endsWith(".php");
+}
+
+/**
  * Returns the paths whose headers set the WordPress settings: a site's selected packages, or the root of
  * a single plugin or theme.
  */
@@ -52,6 +60,17 @@ function majorMinor(value: string): string | undefined {
   const version = (range ? semver.minVersion(range) : null) ?? semver.coerce(value);
 
   return version ? `${version.major}.${version.minor}` : undefined;
+}
+
+/**
+ * Returns the PHP and WordPress versions a plugin's or theme's header requires, as `major.minor`.
+ */
+export function declaredVersions(snapshot: Snapshot, path: string): { php?: string; wordpress?: string } {
+  const headers = readPackageHeaders(snapshot, path);
+  const php = headers.requiresPhp ? majorMinor(headers.requiresPhp) : undefined;
+  const wordpress = headers.requiresWordPress ? majorMinor(headers.requiresWordPress) : undefined;
+
+  return { ...(php ? { php } : {}), ...(wordpress ? { wordpress } : {}) };
 }
 
 /**
@@ -101,10 +120,21 @@ export function withWordPressDefaults(
   const php = { ...selections.php };
   const wordpress = { ...selections.wordpress, packages: {} as Record<string, WordPressPackageSettings> };
 
-  const declared = (key: "requiresPhp" | "requiresWordPress") =>
-    [...headers.values()]
-      .map((header) => (header[key] ? majorMinor(header[key]) : undefined))
+  const nested = selections.layout === "nested";
+
+  const declared = (key: "requiresPhp" | "requiresWordPress", among = paths) =>
+    among
+      .map((path) => headers.get(path)?.[key])
+      .map((value) => (value ? majorMinor(value) : undefined))
       .filter((version): version is string => version !== undefined);
+
+  // In the nested layout each directory is checked against its own versions, so only the single files
+  // the root checks can disagree.
+  const differing = (key: "requiresPhp" | "requiresWordPress") => [
+    ...new Set(declared(key, nested ? paths.filter(isPackageFile) : paths)),
+  ];
+
+  const nestedHint = nested ? "" : " Use --layout nested to check each directory against its own version.";
 
   if (selections.languages.includes("php") && php.targetVersion === undefined) {
     const versions = declared("requiresPhp");
@@ -113,11 +143,11 @@ export function withWordPressDefaults(
 
     php.targetVersion = lowest(versions) ?? composerVersion ?? defaultPhpTargetVersion;
 
-    if (new Set(versions).size > 1) {
+    if (differing("requiresPhp").length > 1) {
       diagnostics.push({
         code: "SELECTION_PHP_VERSIONS_DIFFER",
         severity: "warning",
-        message: `The selected directories require different PHP versions (${[...new Set(versions)].join(", ")}). Configra checks against the lowest, ${php.targetVersion}. Change php.targetVersion in ${configPath} to override it.`,
+        message: `The selected ${nested ? "files" : "directories"} require different PHP versions (${differing("requiresPhp").join(", ")}). Configra checks against the lowest, ${php.targetVersion}. Change php.targetVersion in ${configPath} to override it.${nestedHint}`,
       });
     }
   }
@@ -130,11 +160,11 @@ export function withWordPressDefaults(
       wordpress.minimumVersion = minimum;
     }
 
-    if (new Set(versions).size > 1) {
+    if (differing("requiresWordPress").length > 1) {
       diagnostics.push({
         code: "SELECTION_WORDPRESS_VERSIONS_DIFFER",
         severity: "warning",
-        message: `The selected directories require different WordPress versions (${[...new Set(versions)].join(", ")}). Configra checks against the lowest, ${minimum}.`,
+        message: `The selected ${nested ? "files" : "directories"} require different WordPress versions (${differing("requiresWordPress").join(", ")}). Configra checks against the lowest, ${minimum}.${nestedHint}`,
       });
     }
   }

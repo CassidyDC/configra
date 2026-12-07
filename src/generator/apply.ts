@@ -364,6 +364,24 @@ function removeLeftovers(targets: readonly string[]): void {
 }
 
 /**
+ * Removes the directories a deleted file leaves empty inside a Configra directory, up to that directory
+ * itself, so removed tooling leaves no empty folders behind.
+ */
+function pruneConfigraDirectories(root: string, path: string): void {
+  const parts = path.split("/");
+  const start = parts.lastIndexOf(configraDirectory);
+
+  for (let depth = parts.length - 1; start !== -1 && depth > start; depth--) {
+    try {
+      rmdirSync(join(root, ...parts.slice(0, depth)));
+    } catch {
+      // The directory still holds other files.
+      return;
+    }
+  }
+}
+
+/**
  * Writes one file through a temporary file beside it and renames it into place.
  */
 function writeAtomically(target: string, content: string, mode: number | undefined): void {
@@ -513,6 +531,7 @@ export function applyWrites(
 
       if (write.content === null) {
         rmSync(target, { force: true });
+        pruneConfigraDirectories(root, write.path);
       } else {
         writeAtomically(target, write.content, write.mode ?? existingMode(target));
       }

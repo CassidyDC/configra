@@ -14,6 +14,7 @@ export function workflowRequest(args: ParsedArgs): WorkflowRequest {
     ...(args.config !== undefined ? { config: args.config } : {}),
     ...(args.project !== undefined ? { project: args.project } : {}),
     ...(args.packages !== undefined ? { packages: args.packages } : {}),
+    ...(args.layout !== undefined ? { layout: args.layout } : {}),
     ...(args.languages !== undefined ? { languages: args.languages } : {}),
     ...(args.ui !== undefined ? { ui: args.ui } : {}),
     ...(args.standards !== undefined ? { standards: args.standards } : {}),

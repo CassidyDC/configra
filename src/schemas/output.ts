@@ -128,7 +128,16 @@ const dependencyChangesSchema = Type.Object({
 export type DependencyChanges = Static<typeof dependencyChangesSchema>;
 
 const scriptSchema = Type.Object(
-  { name: Type.String(), command: Type.String(), writes: Type.Boolean() },
+  {
+    name: Type.String(),
+    command: Type.String(),
+    writes: Type.Boolean(),
+    package: Type.Optional(
+      Type.String({
+        description: "The nested package whose package.json holds the script, relative to the project root.",
+      }),
+    ),
+  },
   { additionalProperties: false },
 );
 
@@ -141,6 +150,11 @@ const phaseSchema = Type.Object(
     manager: Type.Optional(literals(["npm", "composer"])),
     status: literals(["done", "skipped", "failed"]),
     message: Type.Optional(Type.String()),
+    cwd: Type.Optional(
+      Type.String({
+        description: "The nested package the phase ran in, relative to the project root, when it isn't the root.",
+      }),
+    ),
   },
   { additionalProperties: false },
 );

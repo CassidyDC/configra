@@ -7,6 +7,7 @@ import type {
   CommitMessageMode,
   DiscoveryReport,
   LanguageId,
+  LayoutId,
   PresetId,
   StandardId,
   ToolId,
@@ -15,7 +16,7 @@ import type {
 } from "../../contracts.js";
 import { languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
 import { defaultTools } from "../../generator/normalize.js";
-import { suggestedPreset, wordpressPackagePaths } from "../../generator/wordpress.js";
+import { isPackageFile, suggestedPreset, wordpressPackagePaths } from "../../generator/wordpress.js";
 import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../../ids.js";
 import { canceled, type Canceled, type Choice, type Prompter } from "./prompter.js";
 
@@ -36,6 +37,7 @@ export type Discovery = Omit<DiscoveryReport, "prerequisites"> & {
 export interface Answers {
   project: PresetId;
   packages: string[];
+  layout: LayoutId;
   languages: LanguageId[];
   ui: UiId[];
   standards: Partial<Record<LanguageId, StandardId>>;
@@ -45,7 +47,16 @@ export interface Answers {
 }
 
 export type StepId =
-  "project" | "packages" | "customize" | "languages" | "ui" | "standards" | "tools" | "names" | "commitMessages";
+  | "project"
+  | "packages"
+  | "layout"
+  | "customize"
+  | "languages"
+  | "ui"
+  | "standards"
+  | "tools"
+  | "names"
+  | "commitMessages";
 
 /**
  * One wizard step.
@@ -59,6 +70,25 @@ interface Step {
 
   /** Asks the step's question and returns the updated answers. */
   ask(answers: Answers, discovery: Discovery, prompter: Prompter): Promise<Answers | Canceled>;
+}
+
+/**
+ * Returns whether the answers select a directory that can carry its own setup, which is when the wizard
+ * asks for the layout.
+ */
+export function offersLayout(answers: Answers): boolean {
+  return projects[answers.project].usesPackages && answers.packages.some((path) => !isPackageFile(path));
+}
+
+/**
+ * Returns whether the wizard asks a step for these answers.
+ */
+export function asksStep(step: StepId, answers: Answers): boolean {
+  if (step === "packages") {
+    return projects[answers.project].usesPackages;
+  }
+
+  return step !== "layout" || offersLayout(answers);
 }
 
 /**
@@ -110,6 +140,7 @@ export function presetDefaults(project: PresetId, discovery: Discovery): Answers
   return {
     project,
     packages: [],
+    layout: "single",
     languages: selectedLanguages,
     ui: ordered(uiIds, [...preset.ui, ...discovery.ui]),
     standards: Object.fromEntries(selectedLanguages.map((language) => [language, preset.standard])),
@@ -147,7 +178,7 @@ function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
 export const steps: Record<StepId, Step> = {
   project: {
     label: "Project preset",
-    dependents: ["packages", "customize", "names"],
+    dependents: ["packages", "layout", "customize", "names"],
     async ask(answers, discovery, prompter) {
       const suggested = suggestedPreset(discovery.wordpress.kind);
 
@@ -172,7 +203,7 @@ export const steps: Record<StepId, Step> = {
   },
   packages: {
     label: "Plugin and theme directories",
-    dependents: ["names"],
+    dependents: ["layout", "names"],
     async ask(answers, discovery, prompter) {
       let found = discovery.wordpress.candidates;
 
@@ -211,6 +242,29 @@ export const steps: Record<StepId, Step> = {
       });
 
       return packages === canceled ? canceled : { ...answers, packages };
+    },
+  },
+  layout: {
+    label: "Layout of the selected directories",
+    async ask(answers, _discovery, prompter) {
+      const layout = await prompter.select<LayoutId>({
+        message: "Where should the checks for the selected directories live?",
+        choices: [
+          {
+            value: "single",
+            label: "At the site root",
+            hint: "one set of config files, scripts, and installed tools for the whole site",
+          },
+          {
+            value: "nested",
+            label: "In each directory",
+            hint: "each plugin and theme gets its own config files, scripts, and installed tools, and the root runs them all",
+          },
+        ],
+        initial: answers.layout,
+      });
+
+      return layout === canceled ? canceled : { ...answers, layout };
     },
   },
   customize: {
@@ -436,7 +490,8 @@ export const steps: Record<StepId, Step> = {
 export function answerSteps(answers: Answers): StepId[] {
   return [
     "project",
-    ...(projects[answers.project].usesPackages ? (["packages"] as const) : []),
+    ...(asksStep("packages", answers) ? (["packages"] as const) : []),
+    ...(asksStep("layout", answers) ? (["layout"] as const) : []),
     "languages",
     "ui",
     ...(answers.languages.length > 0 ? (["standards"] as const) : []),
@@ -458,7 +513,7 @@ export async function askAgain(
   let current = answers;
 
   for (const next of [step, ...(steps[step].dependents ?? [])]) {
-    if (next === "packages" && !projects[current.project].usesPackages) {
+    if (!asksStep(next, current)) {
       continue;
     }
 

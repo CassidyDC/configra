@@ -14,6 +14,7 @@ export interface ParsedArgs {
   config?: string;
   project?: string;
   packages?: string[];
+  layout?: string;
   languages?: string[];
   ui?: string[];
   standards?: string[];
@@ -40,7 +41,7 @@ export interface ParsedArgs {
 export type ParseResult =
   { ok: true; args: ParsedArgs } | { ok: false; args: Partial<ParsedArgs>; diagnostics: Diagnostic[] };
 
-const selectionFlags = ["project", "package", "languages", "ui", "standard", "tools", "commit-messages"];
+const selectionFlags = ["project", "package", "layout", "languages", "ui", "standard", "tools", "commit-messages"];
 
 /**
  * Splits a comma-separated list. An empty value is an explicit empty list.
@@ -233,6 +234,7 @@ export function parseCliArgs(argv: readonly string[]): ParseResult {
   assign("config", str("config"));
   assign("project", str("project"));
   assign("packages", list("package"));
+  assign("layout", str("layout"));
   assign("languages", splitList(str("languages")));
   assign("ui", splitList(str("ui")));
   assign("standards", list("standard"));

@@ -1,0 +1,28 @@
+{
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=24.15"
+	},
+	"scripts": {
+		"lint:md": "markdownlint-cli2 \"*.md\"",
+		"lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"*.{js,mjs,cjs}\"",
+		"lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"*.css\"",
+		"lint:local": "npm run lint:md && npm run lint:js && npm run lint:css",
+		"lint": "npm run lint:local && npm --prefix wp-content/plugins/example run lint && npm --prefix wp-content/themes/example run lint",
+		"lint:fix": "markdownlint-cli2 --fix \"*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"*.css\" && npm --prefix wp-content/plugins/example run lint:fix && npm --prefix wp-content/themes/example run lint:fix",
+		"format:check": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" && npm --prefix wp-content/plugins/example run format:check && npm --prefix wp-content/themes/example run format:check",
+		"format": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" && npm --prefix wp-content/plugins/example run format && npm --prefix wp-content/themes/example run format"
+	},
+	"devDependencies": {
+		"@wordpress/eslint-plugin": "^28.2.0",
+		"@wordpress/prettier-config": "^5.2.0",
+		"@wordpress/stylelint-config": "^27.2.0",
+		"eslint": "^10.15.0",
+		"lefthook": "^2.2.2",
+		"markdownlint-cli2": "^0.24.2",
+		"prettier": "^3.10.1",
+		"stylelint": "^17.16.0",
+		"stylelint-scss": "^7.5.0"
+	}
+}

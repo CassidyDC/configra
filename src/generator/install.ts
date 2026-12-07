@@ -41,9 +41,10 @@ export function runPhase(
 }
 
 /**
- * Runs one planned install command from its working directory. After a Composer install for the
- * WordPress PHP standard, it checks that PHP_CodeSniffer registered the standard, because a denied or
- * missing installer plugin leaves it unregistered without an error.
+ * Runs one planned install command from its working directory, which is the project root or the nested
+ * package the given plan belongs to. After a Composer install for the WordPress PHP standard, it checks
+ * that PHP_CodeSniffer registered the standard, because a denied or missing installer plugin leaves it
+ * unregistered without an error.
  */
 export function installWith(
   runner: ProcessRunner,
@@ -52,14 +53,19 @@ export function installWith(
   target: StreamTarget,
   plan: Plan,
 ): PhaseOutcome {
-  const outcome = runPhase(runner, command, resolve(root, command.cwd), target);
+  const directory = resolve(root, command.cwd);
+  const outcome = runPhase(runner, command, directory, target);
   const needsStandard = plan.tools.includes("phpcs") && plan.selections.standards.php === "wordpress";
 
   if (!outcome.ok || command.manager !== "composer" || !needsStandard) {
     return outcome;
   }
 
-  const installed = runner.run("php", [join(...projectComposerDirectories(root).bin.split("/"), "phpcs"), "-i"], root);
+  const installed = runner.run(
+    "php",
+    [join(...projectComposerDirectories(directory).bin.split("/"), "phpcs"), "-i"],
+    directory,
+  );
 
   if (installed.status !== 0 || !installed.stdout.includes("WordPress")) {
     return {

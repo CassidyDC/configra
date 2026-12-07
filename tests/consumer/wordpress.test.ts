@@ -1,7 +1,7 @@
 /**
- * Clean consumer installs for a WordPress site, plugin, and theme with npm and Composer. These tests install the shipped
- * dependency ranges from the npm registry and Packagist, so they need network access, PHP, and Composer.
- * Run them with `npm run test:consumer`.
+ * Clean consumer installs for a WordPress site in both layouts, a plugin, and a theme with npm and Composer.
+ * These tests install the shipped dependency ranges from the npm registry and Packagist, so they need
+ * network access, PHP, and Composer. Run them with `npm run test:consumer`.
  */
 
 import spawn from "cross-spawn";
@@ -432,6 +432,206 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
     expect(after.packages.map((entry) => entry.name)).not.toContain("phpstan/phpstan");
     expect(after.packages.find((entry) => entry.name === "psr/log")?.version).toBe("1.1.4");
   });
+});
+
+/** A site whose plugin calls a function that only an unselected sibling plugin defines. */
+const nestedSite: Record<string, string> = siteWith({
+  "wp-includes/js/core.js": "var   x=1;;\n",
+  [`${plugin}/shop.php`]: [
+    "<?php",
+    "/**",
+    " * Plugin Name: Shop",
+    " * Requires PHP: 7.4",
+    " * Text Domain: shop",
+    " *",
+    " * @package Shop",
+    " */",
+    "",
+    "/**",
+    " * Returns the greeting.",
+    " *",
+    " * @return string",
+    " */",
+    "function my_shop_greeting() {",
+    "\treturn __( 'Hello', 'shop' ) . helper_plugin_value();",
+    "}",
+    "",
+  ].join("\n"),
+  [`${plugin}/assets/shop.js`]: "const greeting = 'Hello';\n\nexport default greeting;\n",
+  "wp-content/plugins/helper/helper.php":
+    "<?php\n/**\n * Plugin Name: Helper\n */\nfunction helper_plugin_value() {\n\treturn 'value';\n}\n",
+  "wp-content/plugins/other/broken.php": "<?php function (\n",
+  "wp-content/mu-plugins/loader.php": "<?php\n/**\n * Plugin Name: Loader\n *\n * @package Loader\n */\n",
+  [`${theme}/style.css`]: "/*\nTheme Name: Brand\nText Domain: brand\n*/\n",
+
+  // Community formatting: double quotes, which the site's WordPress rules reject.
+  [`${theme}/main.js`]: 'const greeting = "Hello";\n\nexport default greeting;\n',
+});
+
+describe.skipIf(skip)("nested WordPress site consumer installs", () => {
+  it("installs each package's tools in its own directory and runs its checks from the root and the package", async () => {
+    const root = tempProject(nestedSite);
+    const selections = join(root, "..", "selections.json");
+    const loader = "wp-content/mu-plugins/loader.php";
+
+    writeFileSync(
+      selections,
+      JSON.stringify({
+        version: 1,
+        project: "wordpress-site",
+        layout: "nested",
+        packages: [plugin, theme, loader],
+        overrides: { [theme]: { languages: ["javascript"], standards: { javascript: "community" } } },
+      }),
+    );
+
+    const document = await configra(root, "init", "--config", selections, "--install");
+
+    expect(document.exitCode, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(
+      document.phases?.map((phase) => `${phase.cwd ?? "."}: ${phase.manager ?? phase.phase} ${phase.status}`),
+    ).toEqual([
+      ".: apply done",
+      ".: npm done",
+      ".: composer done",
+      `${plugin}: npm done`,
+      `${plugin}: composer done`,
+      `${theme}: npm done`,
+    ]);
+
+    // The root runs its own checks and each package's. The plugin's PHPStan resolves the sibling
+    // plugin's function, and the theme's files pass the community rules its overrides select.
+    for (const script of ["lint", "format:check"]) {
+      const result = exec(root, "npm", "run", script);
+
+      expect(result.status, `${script}: ${result.output}`).toBe(0);
+    }
+
+    for (const directory of [plugin, theme]) {
+      for (const script of ["lint", "format:check"]) {
+        const result = exec(join(root, directory), "npm", "run", script);
+
+        expect(result.status, `${directory} ${script}: ${result.output}`).toBe(0);
+      }
+    }
+
+    // A problem in a package fails the package's script and the root's aggregate, but not the root's own checks.
+    write(root, `${plugin}/assets/unused.js`, "const unused = 1;\n");
+    expect(exec(join(root, plugin), "npm", "run", "lint:js").status).not.toBe(0);
+    expect(exec(root, "npm", "run", "lint").status).not.toBe(0);
+    expect(exec(root, "npm", "run", "lint:local").status).toBe(0);
+    rmSync(join(root, `${plugin}/assets/unused.js`));
+
+    const failures: Array<[string, string, string, string]> = [
+      [plugin, "lint:php-syntax", "syntax.php", "<?php function broken( {\n"],
+      [plugin, "lint:phpcs", "style.php", '<?php\nfunction no_prefix() { echo $_GET["x"]; }\n'],
+      [
+        plugin,
+        "lint:phpstan",
+        "undefined.php",
+        "<?php\n/**\n * Calls a missing function.\n *\n * @package Shop\n */\n\nshop_missing();\n",
+      ],
+
+      // Single quotes pass the site's WordPress formatting and fail the theme's community formatting.
+      [theme, "format:check", "quotes.js", "const greeting = 'Hello';\n\nexport default greeting;\n"],
+    ];
+
+    for (const [directory, script, name, content] of failures) {
+      write(root, `${directory}/${name}`, content);
+      expect(exec(join(root, directory), "npm", "run", script).status, `${directory} ${script}`).not.toBe(0);
+      rmSync(join(root, directory, name));
+    }
+
+    // The committed files hold everything a package needs: a fresh clone plans no drift, and the plugin
+    // passes its checks after installing in its own directory alone.
+    const checkout = join(tempProject(), "checkout");
+
+    for (const args of [
+      ["init", "-q"],
+      ["add", "-A"],
+      ["-c", "user.name=T", "-c", "user.email=t@e.com", "commit", "-qm", "Set up"],
+    ]) {
+      expect(git(root, ...args).status).toBe(0);
+    }
+
+    expect(git(root, "clone", "-q", ".", checkout).status).toBe(0);
+    expect(existsSync(join(checkout, plugin, "node_modules"))).toBe(false);
+    expect(existsSync(join(checkout, plugin, "vendor"))).toBe(false);
+    expect((await configra(checkout, "update", "--dry-run", "--exit-code")).exitCode).toBe(0);
+
+    for (const [command, ...args] of [
+      ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+      ["composer", "install", "--no-scripts", "--no-interaction"],
+      ["npm", "run", "lint"],
+      ["npm", "run", "format:check"],
+    ] as Array<[string, ...string[]]>) {
+      const result = exec(join(checkout, plugin), command, ...args);
+
+      expect(result.status, `${[command, ...args].join(" ")}: ${result.output}`).toBe(0);
+    }
+
+    // The root's hooks route each staged file to the package that holds it, so each one is checked with
+    // its package's tools and settings.
+    expect(exec(root, "npx", "--no", "--", "lefthook", "install").status).toBe(0);
+
+    const commit = () =>
+      spawnSync("git", ["-c", "user.name=T", "-c", "user.email=t@e.com", "commit", "-qm", "Add"], {
+        cwd: root,
+        encoding: "utf8",
+      });
+
+    const rejected: Array<[string, string, string]> = [
+      [`${plugin}/assets/unused.js`, "const unused = 1;\n", "unused"],
+      [`${plugin}/broken.php`, "<?php function broken( {\n", "Errors parsing"],
+      [`${theme}/quotes.js`, "const greeting = 'Hello';\n\nexport default greeting;\n", "quotes.js"],
+    ];
+
+    for (const [path, content, problem] of rejected) {
+      write(root, path, content);
+      expect(git(root, "add", "--", path).status).toBe(0);
+
+      const result = commit();
+      const output = `${result.stdout}${result.stderr}`;
+
+      expect(result.status, `${path}: ${output}`).not.toBe(0);
+      expect(output, path).toContain(problem);
+      expect(git(root, "rm", "-q", "--cached", "--", path).status).toBe(0);
+      rmSync(join(root, path));
+    }
+
+    // Double quotes pass in the theme, where the root's WordPress formatting would reject them.
+    write(root, `${theme}/accepted.js`, 'const accepted = "Hello";\n\nexport default accepted;\n');
+    write(root, `${plugin}/assets/accepted.js`, "const accepted = 'Hello';\n\nexport default accepted;\n");
+    expect(git(root, "add", "--", `${theme}/accepted.js`, `${plugin}/assets/accepted.js`).status).toBe(0);
+
+    const accepted = commit();
+
+    expect(accepted.status, `${accepted.stdout}${accepted.stderr}`).toBe(0);
+
+    // The single layout moves the checks to the root's tooling, which checks both directories with the
+    // site's settings once the entry files the packages leave behind are deleted.
+    const single = await configra(root, "update", "--layout", "single", "--install");
+
+    expect(single.exitCode, JSON.stringify(single.diagnostics)).toBe(0);
+    expect(
+      single.diagnostics.filter((item) => item.code === "PLAN_PACKAGE_TOOLING_REMOVED").map((item) => item.path),
+    ).toEqual([plugin, theme]);
+
+    for (const orphan of single.diagnostics.filter((item) => item.code === "ENTRY_ORPHANED")) {
+      rmSync(join(root, orphan.path as string));
+    }
+
+    for (const script of ["lint:php-syntax", "lint:phpcs", "lint:phpstan"]) {
+      const result = exec(root, "npm", "run", script);
+
+      expect(result.status, `${script}: ${result.output}`).toBe(0);
+    }
+
+    const formatting = exec(root, "npm", "run", "format:check");
+
+    expect(formatting.status, formatting.output).not.toBe(0);
+    expect(formatting.output).toContain("main.js");
+  }, 1_800_000);
 });
 
 /** A plugin and a theme in their own repositories, each named after the directory that holds it. */

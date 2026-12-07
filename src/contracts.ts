@@ -3,7 +3,7 @@
  */
 
 import type { Diagnostic, DiagnosticCode, Severity } from "./diagnostics.js";
-import type { CommitMessageMode, LanguageId, PresetId, StandardId, ToolId, UiId } from "./ids.js";
+import type { CommitMessageMode, LanguageId, LayoutId, PresetId, StandardId, ToolId, UiId } from "./ids.js";
 import type {
   ChangeDetail,
   Conflict,
@@ -23,6 +23,7 @@ export type {
   DiagnosticCode,
   DiscoveryReport,
   LanguageId,
+  LayoutId,
   PlannedChange,
   PlannedCommand,
   Prerequisite,
@@ -64,12 +65,33 @@ export interface WordPressPackageSettings {
 }
 
 /**
+ * The settings one package of a nested layout sets for itself. Everything it leaves out comes from the
+ * nearest selected package that contains it, or from the project.
+ */
+export interface PackageOverrides {
+  project?: PresetId;
+  languages?: LanguageId[];
+  ui?: UiId[];
+  standards?: Partial<Record<LanguageId, StandardId>>;
+  tools?: ToolId[];
+  formatting?: Partial<FormatSettings>;
+  php?: { targetVersion?: string; phpstanLevel?: number };
+  wordpress?: { minimumVersion?: string };
+}
+
+/**
  * The fully normalized selections that drive a plan. Saved configs, flags, and preset defaults all
  * resolve to this shape.
  */
 export interface Selections {
   project: PresetId;
+
+  /** Whether the root's tooling checks the selected packages, or each one gets tooling of its own. */
+  layout: LayoutId;
   packages: string[];
+
+  /** Each package's own settings in the nested layout, by its entry in `packages`. */
+  overrides: Record<string, PackageOverrides>;
   languages: LanguageId[];
   ui: UiId[];
   standards: Partial<Record<LanguageId, StandardId>>;
@@ -239,6 +261,9 @@ export interface ResolvedSettings {
   /** Selected single files, such as a must-use plugin, that checks cover directly. */
   scopeFiles: string[];
 
+  /** The directories of the nested packages directly inside this one, which have tooling of their own. */
+  children: string[];
+
   /** The selected plugin and theme paths PHP tools check, or the whole project outside WordPress. */
   phpPaths: string[];
 
@@ -250,6 +275,12 @@ export interface ResolvedSettings {
    * `wp-content/plugins`, so the committed config is the same on every checkout.
    */
   scanParents: string[];
+
+  /**
+   * Whether the scan parents hold the checked package itself, as they do for a nested plugin or theme of a
+   * site, so PHPStan scans each of their other entries instead of the whole directories.
+   */
+  scanSiblings: boolean;
 
   /** Directories PHPStan neither analyses nor scans, from `php.scanDirectories.remove`. */
   scanExcluded: string[];

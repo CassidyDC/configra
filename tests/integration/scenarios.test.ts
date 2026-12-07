@@ -230,6 +230,13 @@ const scenarios: Scenario[] = [
     run: { argv: ["init"], config: devellaSelections() },
   },
   {
+    name: "devella-site-nested",
+    description:
+      "The site Devella creates with child-local tooling: the nested layout, where the plugin and the theme each carry their own setup.",
+    files: devellaSite(),
+    run: { argv: ["init"], config: devellaSelections(true, "nested") },
+  },
+  {
     name: "devella-site-no-packages",
     description:
       "The site Devella creates before it has packages of its own. The PHP tools stay saved but aren't set up.",

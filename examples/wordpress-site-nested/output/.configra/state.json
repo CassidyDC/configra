@@ -1,0 +1,363 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/eslint.mjs": {
+      "hash": "955bed8fb0ba3e47236e08728c3766cf99f58e0fad60d99b2133c34ec4b76ed3",
+      "kind": "file"
+    },
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "e0bfc37d3a98cb1d502e661207685a47a567f73e321fd8a6505a57b4b6063312",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "ccb506ca8c51633f8943471b9712ee63312a15fc604b1b76c11ed80932f17a5c",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/stylelint.mjs": {
+      "hash": "bf57262a5af08d00f5ddf839375e3c4c93a1f0c56135311bc1604bfed5ea0be8",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "7a8b8c34834af78d8490bbbed11c86adc70c0384893abd47d04401bd6b7c1807",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "lefthook-local.yml"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "/wp-content/plugins/example/",
+        "/wp-content/themes/example/",
+        "package-lock.json",
+        "composer.lock",
+        "lefthook.yml"
+      ]
+    },
+    "eslint.config.js": {
+      "kind": "entry"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "055fd3185425f2cc4fe77b4a137b9cbe94c1743cb4068937377f9e842877987f",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/@wordpress~1eslint-plugin": "^28.2.0",
+        "/devDependencies/@wordpress~1prettier-config": "^5.2.0",
+        "/devDependencies/@wordpress~1stylelint-config": "^27.2.0",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/devDependencies/stylelint": "^17.16.0",
+        "/devDependencies/stylelint-scss": "^7.5.0",
+        "/scripts/format": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" && npm --prefix wp-content/plugins/example run format && npm --prefix wp-content/themes/example run format",
+        "/scripts/format:check": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" && npm --prefix wp-content/plugins/example run format:check && npm --prefix wp-content/themes/example run format:check",
+        "/scripts/lint": "npm run lint:local && npm --prefix wp-content/plugins/example run lint && npm --prefix wp-content/themes/example run lint",
+        "/scripts/lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"*.css\"",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"*.css\" && npm --prefix wp-content/plugins/example run lint:fix && npm --prefix wp-content/themes/example run lint:fix",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"*.{js,mjs,cjs}\"",
+        "/scripts/lint:local": "npm run lint:md && npm run lint:js && npm run lint:css",
+        "/scripts/lint:md": "markdownlint-cli2 \"*.md\""
+      },
+      "kind": "fields"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    },
+    "stylelint.config.js": {
+      "kind": "entry"
+    },
+    "wp-content/plugins/example/.configra/eslint.mjs": {
+      "hash": "3e6349c07ef5de97db9cacf1f6d6613d2be9da276f7c152ccf7b6515df8a4770",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.configra/phpcs.xml": {
+      "hash": "d9954d00bbda2bf762b8ac98582e9c590df82ee4f2e342e258f42f5d0a118dd1",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.configra/phpstan-scan.php": {
+      "hash": "0b7055c05b246fc1b833f2e15802e376d90ec80eb2f9622ac8f8cc1fe74cd53e",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.configra/phpstan.neon": {
+      "hash": "3a63527b9e1c8f7314778cc6e5934a05fff4fbdd1945ef398f4ae6376b4d0998",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.configra/prettier.mjs": {
+      "hash": "f8330f2daaec15f527522aeca5d6299c43c3c5daa445f28a0293e297b05266d6",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.configra/scripts/php-lint.mjs": {
+      "hash": "a362dfa375683afd83140a68679a2f3a51b1d3caf6976eb0233bb2e626a944bf",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.configra/scripts/php-tool.mjs": {
+      "hash": "9bc39ddebaab97f7228fa38af4f6f8a3308d4975ffd56717e36d2c2f629cb3c5",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.configra/stylelint.mjs": {
+      "hash": "f86ddee890834169f3103cf29405061cd90951543c15db3d2a54af602d721e27",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.editorconfig": {
+      "hash": "578cb336e2c1b68fd6a279b9a63a65efa5c55898a7d8b3ecd7c56e05bc5c32e2",
+      "kind": "file"
+    },
+    "wp-content/plugins/example/.gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "/vendor/",
+        "/phpcs.xml",
+        "/phpstan.neon"
+      ]
+    },
+    "wp-content/plugins/example/.markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    "wp-content/plugins/example/.prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "composer.lock"
+      ]
+    },
+    "wp-content/plugins/example/composer.json": {
+      "fields": {
+        "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer": true,
+        "/require-dev/dealerdirect~1phpcodesniffer-composer-installer": "^1.2.1",
+        "/require-dev/phpstan~1phpstan": "^2.3.7",
+        "/require-dev/squizlabs~1php_codesniffer": "^3.13.5",
+        "/require-dev/szepeviktor~1phpstan-wordpress": "^2.0.4",
+        "/require-dev/wp-coding-standards~1wpcs": "^3.4.1"
+      },
+      "kind": "fields"
+    },
+    "wp-content/plugins/example/eslint.config.js": {
+      "kind": "entry"
+    },
+    "wp-content/plugins/example/package.json": {
+      "fields": {
+        "/devDependencies/@eslint~1js": "^10.0.1",
+        "/devDependencies/@wordpress~1stylelint-config": "^27.2.0",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/globals": "^17.14.0",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/devDependencies/stylelint": "^17.16.0",
+        "/devDependencies/stylelint-scss": "^7.5.0",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+        "/scripts/lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\"",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",
+        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.mjs phpcs",
+        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+      },
+      "kind": "fields"
+    },
+    "wp-content/plugins/example/phpcs.xml.dist": {
+      "kind": "entry"
+    },
+    "wp-content/plugins/example/phpstan.neon.dist": {
+      "kind": "entry"
+    },
+    "wp-content/plugins/example/prettier.config.js": {
+      "kind": "entry"
+    },
+    "wp-content/plugins/example/stylelint.config.js": {
+      "kind": "entry"
+    },
+    "wp-content/themes/example/.configra/eslint.mjs": {
+      "hash": "2aff8d17b336977bd8f2a85bf87a02eb4d1ea68cdaee590498165ecf9e74a9a5",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.configra/phpcs.xml": {
+      "hash": "a7eca49070c50efc876d7e949846ea49897136e606a73c12d625cb3ecfff7db5",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.configra/phpstan-scan.php": {
+      "hash": "337feee1450de2d76d2187c3a2318ca1e5370f1c282c81daabae9dd134433809",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.configra/phpstan.neon": {
+      "hash": "41c71512ec03233424254d3e368442fd45c86f60d54d5c659e6998bde610b5f0",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.configra/prettier.mjs": {
+      "hash": "ccb506ca8c51633f8943471b9712ee63312a15fc604b1b76c11ed80932f17a5c",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.configra/scripts/php-lint.mjs": {
+      "hash": "a362dfa375683afd83140a68679a2f3a51b1d3caf6976eb0233bb2e626a944bf",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.configra/scripts/php-tool.mjs": {
+      "hash": "9bc39ddebaab97f7228fa38af4f6f8a3308d4975ffd56717e36d2c2f629cb3c5",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.configra/stylelint.mjs": {
+      "hash": "f0bdf2e4bf0db0db02496a9cac595e10ef9b3bd8269a8a96ff25763cc5cb24bf",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.editorconfig": {
+      "hash": "7a8b8c34834af78d8490bbbed11c86adc70c0384893abd47d04401bd6b7c1807",
+      "kind": "file"
+    },
+    "wp-content/themes/example/.gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "/vendor/",
+        "/phpcs.xml",
+        "/phpstan.neon"
+      ]
+    },
+    "wp-content/themes/example/.markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    "wp-content/themes/example/.prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "composer.lock"
+      ]
+    },
+    "wp-content/themes/example/composer.json": {
+      "fields": {
+        "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer": true,
+        "/require-dev/dealerdirect~1phpcodesniffer-composer-installer": "^1.2.1",
+        "/require-dev/phpstan~1phpstan": "^2.3.7",
+        "/require-dev/squizlabs~1php_codesniffer": "^3.13.5",
+        "/require-dev/szepeviktor~1phpstan-wordpress": "^2.0.4",
+        "/require-dev/wp-coding-standards~1wpcs": "^3.4.1"
+      },
+      "kind": "fields"
+    },
+    "wp-content/themes/example/eslint.config.js": {
+      "kind": "entry"
+    },
+    "wp-content/themes/example/package.json": {
+      "fields": {
+        "/devDependencies/@wordpress~1eslint-plugin": "^28.2.0",
+        "/devDependencies/@wordpress~1prettier-config": "^5.2.0",
+        "/devDependencies/@wordpress~1stylelint-config": "^27.2.0",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/devDependencies/stylelint": "^17.16.0",
+        "/devDependencies/stylelint-scss": "^7.5.0",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+        "/scripts/lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\"",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",
+        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.mjs phpcs",
+        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+      },
+      "kind": "fields"
+    },
+    "wp-content/themes/example/phpcs.xml.dist": {
+      "kind": "entry"
+    },
+    "wp-content/themes/example/phpstan.neon.dist": {
+      "kind": "entry"
+    },
+    "wp-content/themes/example/prettier.config.js": {
+      "kind": "entry"
+    },
+    "wp-content/themes/example/stylelint.config.js": {
+      "kind": "entry"
+    }
+  },
+  "packages": {
+    "wp-content/plugins/example": {
+      "pendingComposer": [
+        "dealerdirect/phpcodesniffer-composer-installer",
+        "phpstan/phpstan",
+        "squizlabs/php_codesniffer",
+        "szepeviktor/phpstan-wordpress",
+        "wp-coding-standards/wpcs"
+      ]
+    },
+    "wp-content/themes/example": {
+      "pendingComposer": [
+        "dealerdirect/phpcodesniffer-composer-installer",
+        "phpstan/phpstan",
+        "squizlabs/php_codesniffer",
+        "szepeviktor/phpstan-wordpress",
+        "wp-coding-standards/wpcs"
+      ]
+    }
+  },
+  "version": 1
+}

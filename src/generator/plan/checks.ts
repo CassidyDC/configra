@@ -19,8 +19,10 @@ export function planChecks(input: PlanInput): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const stateVersion = input.state?.configraVersion;
 
-  // A newer release may have written state or files this one can't read correctly, so it stops.
+  // A newer release may have written state or files this one can't read correctly, so it stops. The
+  // project's plan reports it once for every nested package.
   if (
+    !input.nested &&
     stateVersion !== undefined &&
     semver.valid(stateVersion) !== null &&
     semver.valid(input.configraVersion) !== null &&
