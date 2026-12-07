@@ -131,6 +131,15 @@ function decide(context: Context, id: string): ConflictAction | undefined {
 }
 
 /**
+ * Returns whether the saved selections retain a conflict. A missing target with a saved retain is a deletion
+ * the user chose to keep, so every later run raises the same conflict, already decided, instead of
+ * recreating the target.
+ */
+function savedRetain(context: Context, id: string): boolean {
+  return context.selections.decisions[id] === "retain";
+}
+
+/**
  * Returns whether an interrupted run listed the path in its pending-run marker.
  */
 function isPending(context: Context, path: string): boolean {
@@ -286,7 +295,7 @@ function planFile(context: Context, file: FileContribution, adoptedEntries: Set<
   };
 
   if (current === undefined) {
-    if (ownedHash !== undefined) {
+    if (ownedHash !== undefined || savedRetain(context, file.path)) {
       const decision = addConflict(context, {
         id: file.path,
         path: file.path,
@@ -419,7 +428,7 @@ function planLines(context: Context, path: string, desired: string[], reason: st
       continue;
     }
 
-    if (owned.includes(line)) {
+    if (owned.includes(line) || savedRetain(context, `${path}#${line}`)) {
       const decision = addConflict(context, {
         id: `${path}#${line}`,
         path,
@@ -622,7 +631,7 @@ function planManifest(context: Context, manifestPath: string, fields: ManifestFi
     }
 
     if (current === undefined) {
-      if (isOwned) {
+      if (isOwned || savedRetain(context, `${manifestPath}#${pointer}`)) {
         const decision = addConflict(context, {
           id: `${manifestPath}#${pointer}`,
           path: manifestPath,

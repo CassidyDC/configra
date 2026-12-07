@@ -53,9 +53,6 @@ interface Scenario {
 
   /** The diagnostic code a scenario that ends in an error reports. */
   error?: string;
-
-  /** A defect that keeps the second run from being clean until it's fixed. */
-  defect?: number;
 }
 
 /**
@@ -94,7 +91,6 @@ const conflicts: Array<{
   edit?: (root: string) => void;
   command: "init" | "update";
   retainError?: string;
-  retainDefect?: number;
 }> = [
   {
     kind: "unowned-file",
@@ -131,7 +127,6 @@ const conflicts: Array<{
     setup: [nodeInit],
     edit: (root) => rmSync(join(root, ".editorconfig")),
     command: "update",
-    retainDefect: 1,
   },
   {
     kind: "deleted-owned-line",
@@ -139,7 +134,6 @@ const conflicts: Array<{
     setup: [nodeInit],
     edit: (root) => write(root, ".gitignore", read(root, ".gitignore").replace(".cache/\n", "")),
     command: "update",
-    retainDefect: 1,
   },
   {
     kind: "deleted-owned-field",
@@ -150,7 +144,6 @@ const conflicts: Array<{
         delete (manifest.scripts as Record<string, string>).lint;
       }),
     command: "update",
-    retainDefect: 1,
   },
   {
     kind: "competing-config",
@@ -204,7 +197,6 @@ const scenarios: Scenario[] = [
         ],
       },
       ...(decision === "retain" && conflict.retainError ? { error: conflict.retainError } : {}),
-      ...(decision === "retain" && conflict.retainDefect ? { defect: conflict.retainDefect } : {}),
     })),
   ),
   {
@@ -357,33 +349,29 @@ describe("existing-project scenarios", () => {
     }
   });
 
-  const successful = scenarios.filter((scenario) => !scenario.error);
-  const clean = successful.filter((scenario) => scenario.defect === undefined);
-  const knownFailures = successful.filter((scenario) => scenario.defect !== undefined);
-
-  it.each(clean)("$name plans no changes on a second run after apply", async (scenario) => {
-    const { caller } = await prepare(scenario);
-    const applied = await cli(caller, scenario.run);
-
-    expect(applied.code, JSON.stringify(applied.document.diagnostics)).toBe(0);
-
-    const second = await cli(caller, { argv: ["update"] }, ["--dry-run"]);
-
-    expect(second.document.changes).toEqual([]);
-    expect(second.document.conflicts.filter((conflict) => !conflict.decision)).toEqual([]);
-  });
-
-  // Expected to fail until the defect each name gives is fixed.
-  it.fails.each(knownFailures)(
-    "$name plans no changes on a second run after apply (defect $defect)",
+  it.each(scenarios.filter((scenario) => !scenario.error))(
+    "$name plans no changes on a second run after apply",
     async (scenario) => {
       const { caller } = await prepare(scenario);
+      const applied = await cli(caller, scenario.run);
 
-      await cli(caller, scenario.run);
+      expect(applied.code, JSON.stringify(applied.document.diagnostics)).toBe(0);
 
-      const second = await cli(caller, { argv: ["update"] }, ["--dry-run"]);
+      // A settled conflict stays visible with its decision but isn't drift.
+      for (const run of [1, 2]) {
+        const again = await cli(caller, { argv: ["update"] }, ["--dry-run", "--exit-code"]);
 
-      expect(second.document.changes).toEqual([]);
+        expect(again.document.changes, `run ${run}`).toEqual([]);
+        expect(again.document.conflicts.filter((conflict) => !conflict.decision)).toEqual([]);
+        expect(again.document.conflicts.map((conflict) => [conflict.id, conflict.decision])).toEqual(
+          applied.document.conflicts
+            .filter((conflict) => conflict.decision === "retain")
+            .map((conflict) => [conflict.id, conflict.decision]),
+        );
+        expect(again.code, `run ${run}`).toBe(0);
+
+        await cli(caller, { argv: ["update"] });
+      }
     },
   );
 
