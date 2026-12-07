@@ -25,7 +25,7 @@ import { normalizeProjectPath, type Snapshot } from "../platform/filesystem.js";
 import { findGitRoot } from "../platform/git.js";
 import type { ProcessRunner } from "../platform/process.js";
 import { configPath, configraDirectory, runDirectory, statePath } from "../constants.js";
-import type { FileWrite } from "./plan.js";
+import type { FileWrite } from "./plan/index.js";
 
 /**
  * Where the lock and the pending-run marker live for one project.

@@ -6,8 +6,6 @@
 import semver from "semver";
 import type {
   ChangeDetail,
-  Conflict,
-  ConflictAction,
   Contribution,
   Diagnostic,
   FileContribution,
@@ -19,13 +17,13 @@ import type {
   ResolvedCheck,
   ResolvedSettings,
   Selections,
-} from "../contracts.js";
-import { tools } from "../components/registry.js";
-import { projectFile as lefthookProjectFile } from "../components/tools/lefthook.js";
-import { phpstanMinimumVersion, phpstanTargetVersion } from "../components/tools/php.js";
-import { renderCommand } from "../components/tools/shared.js";
-import { textHash, type Snapshot } from "../platform/filesystem.js";
-import { composerDirectories } from "../platform/package-managers/composer.js";
+} from "../../contracts.js";
+import { tools } from "../../components/registry.js";
+import { projectFile as lefthookProjectFile } from "../../components/tools/lefthook.js";
+import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php.js";
+import { renderCommand } from "../../components/tools/shared.js";
+import { textHash, type Snapshot } from "../../platform/filesystem.js";
+import { composerDirectories } from "../../platform/package-managers/composer.js";
 import {
   deleteAt,
   editLines,
@@ -36,173 +34,28 @@ import {
   setAt,
   splitLines,
   toPointer,
-} from "./edits.js";
-import { toSavedConfig } from "./normalize.js";
-import { serializeConfig, serializeState } from "./serialize.js";
-import type { SavedConfig } from "../schemas/config.js";
-import type { DependencyChanges, ScriptSummary } from "../schemas/output.js";
-import type { OwnershipState, StateEntry } from "../schemas/state.js";
-import { configPath, minimums, nodeEngineRange, packageName, statePath } from "../constants.js";
+} from "../edits.js";
+import { toSavedConfig } from "../normalize.js";
+import { serializeConfig, serializeState } from "../serialize.js";
+import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
+import type { OwnershipState } from "../../schemas/state.js";
+import { configPath, minimums, nodeEngineRange, packageName, statePath } from "../../constants.js";
 
+import {
+  addConflict,
+  isPending,
+  matchLineEndings,
+  parseManifest,
+  savedRetain,
+  unwritable,
+  type Context,
+  type FileWrite,
+  type Plan,
+  type PlanInput,
+} from "./context.js";
+
+export type { FileWrite, Plan, PlanInput };
 export type { DependencyChanges, ScriptSummary };
-
-/**
- * A file write the apply phase performs. Null content deletes the file.
- */
-export interface FileWrite {
-  path: string;
-  content: string | null;
-  mode?: number;
-}
-
-export interface PlanInput {
-  snapshot: Snapshot;
-  settings: ResolvedSettings;
-  state: OwnershipState | undefined;
-  configraVersion: string;
-  schemaUrl: string;
-
-  /** Applies to every conflict without its own decision. */
-  onConflict?: ConflictAction;
-
-  /** Decisions made for individual conflicts, such as from the wizard. */
-  decisions?: Record<string, ConflictAction>;
-
-  /**
-   * Paths listed in a leftover pending-run marker. Content at these paths that matches the plan is taken
-   * into ownership, because the interrupted run wrote it.
-   */
-  pending?: ReadonlySet<string>;
-}
-
-export interface Plan {
-  selections: Selections;
-  config: SavedConfig;
-  changes: PlannedChange[];
-  conflicts: Conflict[];
-  diagnostics: Diagnostic[];
-  checks: ResolvedCheck[];
-  scripts: ScriptSummary[];
-  dependencies: DependencyChanges;
-
-  /** Every dependency the selected tools declare, per package manager, including reused declarations. */
-  managedPackages: { npm: string[]; composer: string[] };
-  writes: FileWrite[];
-  state: OwnershipState;
-}
-
-/**
- * Mutable planning context shared by the per-kind planners.
- */
-interface Context {
-  input: PlanInput;
-  selections: Selections;
-  changes: PlannedChange[];
-  conflicts: Conflict[];
-  diagnostics: Diagnostic[];
-  writes: FileWrite[];
-  files: Record<string, StateEntry>;
-  previous: Record<string, StateEntry>;
-}
-
-/**
- * Returns the decision for a conflict: a per-conflict decision, then --on-conflict, then a saved retain.
- */
-function decide(context: Context, id: string): ConflictAction | undefined {
-  return (
-    context.input.decisions?.[id] ??
-    context.input.onConflict ??
-    (context.selections.decisions[id] ? "retain" : undefined)
-  );
-}
-
-/**
- * Returns whether the saved selections retain a conflict. A missing target with a saved retain is a deletion
- * the user chose to keep, so every later run raises the same conflict, already decided, instead of
- * recreating the target.
- */
-function savedRetain(context: Context, id: string): boolean {
-  return context.selections.decisions[id] === "retain";
-}
-
-/**
- * Returns whether an interrupted run listed the path in its pending-run marker.
- */
-function isPending(context: Context, path: string): boolean {
-  return context.input.pending?.has(path) ?? false;
-}
-
-/**
- * Records a conflict with its decision and keeps the saved retain decisions in sync.
- */
-function addConflict(context: Context, conflict: Omit<Conflict, "options" | "decision">): ConflictAction | undefined {
-  const decision = decide(context, conflict.id);
-
-  context.conflicts.push({ ...conflict, options: ["retain", "replace"], ...(decision ? { decision } : {}) });
-
-  if (decision === "retain") {
-    context.selections.decisions[conflict.id] = "retain";
-  } else {
-    delete context.selections.decisions[conflict.id];
-  }
-
-  return decision;
-}
-
-/**
- * Matches the line endings of existing content so CRLF checkouts stay CRLF.
- */
-function matchLineEndings(content: string, existing: string | undefined): string {
-  return existing?.includes("\r\n") ? content.replaceAll(/\r?\n/g, "\r\n") : content;
-}
-
-/**
- * Parses a manifest, returning undefined unless it's a JSON object. Every manifest read goes through it.
- */
-function parseManifest(text: string): JsonObject | undefined {
-  try {
-    const parsed = JSON.parse(text) as JsonValue;
-
-    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Reports a target that Configra can't write as a regular file: a directory or symbolic link at the path,
- * or a parent that isn't a real directory. Apply refuses these paths too, so the preview reports them first.
- */
-function unwritable(context: Context, path: string): boolean {
-  const { snapshot } = context.input;
-  const parts = path.split("/");
-
-  for (let index = 1; index <= parts.length; index++) {
-    const current = parts.slice(0, index).join("/");
-    const kind = snapshot.entry(current).kind;
-    const last = index === parts.length;
-
-    // An unreadable file stops the run with its own diagnostic.
-    if (kind === "missing" || (last && kind === "unreadable")) {
-      return false;
-    }
-
-    if ((last && kind !== "file") || (!last && kind !== "directory")) {
-      context.diagnostics.push({
-        code: "PLAN_PATH_NOT_A_FILE",
-        severity: "error",
-        path,
-        message: last
-          ? `${path} is a ${kind}, so Configra can't write it.`
-          : `${current} is a ${kind}, so Configra can't write ${path} inside it.`,
-      });
-
-      return true;
-    }
-  }
-
-  return false;
-}
 
 /**
  * Plans one Configra-owned or entry file.

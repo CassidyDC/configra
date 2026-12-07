@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
 import { planWorkflow } from "../../src/generator/workflow.js";
 import { readVersion } from "../../src/cli/version.js";
-import type { Plan } from "../../src/generator/plan.js";
+import type { Plan } from "../../src/generator/plan/index.js";
 import { outputSchema } from "../../src/schemas/output.js";
 import { fakeRunner, runCli, runJson, tempProject } from "../helpers.js";
 
