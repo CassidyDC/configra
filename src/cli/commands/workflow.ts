@@ -48,6 +48,7 @@ import {
   realSpelling,
   Snapshot,
   toProjectPath,
+  unreadablePaths,
   unsupportedPathCharacter,
 } from "../../platform/filesystem.js";
 import { isGitBoundary } from "../../platform/git.js";
@@ -441,6 +442,16 @@ export function planWorkflow(
     ...(environment.decisions ? { decisions: environment.decisions } : {}),
     ...(pendingPaths ? { pending: pendingPaths } : {}),
   });
+
+  // A file Configra couldn't read could be planned as missing, so the run stops before trusting the plan.
+  for (const { path, error } of unreadablePaths(snapshot)) {
+    plan.diagnostics.push({
+      code: "PLAN_PATH_UNREADABLE",
+      severity: "error",
+      path,
+      message: `Configra can't read ${path} (${error}). Fix its permissions, then run Configra again.`,
+    });
+  }
 
   const { $schema: _schema, ...savedSelections } = plan.config;
 

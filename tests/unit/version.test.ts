@@ -12,10 +12,10 @@ describe("configra --version", () => {
     expect(output).toBe(`${manifest.version}\n`);
   });
 
-  // Expected to fail until defect 4: the document doesn't match the published output schema.
-  it.fails("prints a JSON document that matches the published schema", async () => {
+  it("prints a JSON document that matches the published version schema", async () => {
     const result = await runCli(["--version", "--json"], process.cwd());
 
     expect(result.code).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ version: 1, configra: manifest.version });
   });
 });

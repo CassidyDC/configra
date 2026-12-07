@@ -173,6 +173,19 @@ function matchLineEndings(content: string, existing: string | undefined): string
 }
 
 /**
+ * Parses a manifest, returning undefined unless it's a JSON object. Every manifest read goes through it.
+ */
+function parseManifest(text: string): JsonObject | undefined {
+  try {
+    const parsed = JSON.parse(text) as JsonValue;
+
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Reports a target that Configra can't write as a regular file: a directory or symbolic link at the path,
  * or a parent that isn't a real directory. Apply refuses these paths too, so the preview reports them first.
  */
@@ -185,7 +198,8 @@ function unwritable(context: Context, path: string): boolean {
     const kind = snapshot.entry(current).kind;
     const last = index === parts.length;
 
-    if (kind === "missing") {
+    // An unreadable file stops the run with its own diagnostic.
+    if (kind === "missing" || (last && kind === "unreadable")) {
       return false;
     }
 
@@ -534,15 +548,11 @@ function planManifest(context: Context, manifestPath: string, fields: ManifestFi
   let manifest: JsonObject = {};
 
   if (text !== undefined) {
-    try {
-      const parsed = JSON.parse(text) as JsonValue;
+    const parsed = parseManifest(text);
 
-      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("not an object");
-      }
-
+    if (parsed !== undefined) {
       manifest = parsed;
-    } catch {
+    } else {
       context.diagnostics.push({
         code: "PLAN_MANIFEST_INVALID",
         severity: "error",
@@ -875,11 +885,10 @@ function settingFields(context: Context, settings: ResolvedSettings): ManifestFi
     ];
   }
 
-  let manifest: JsonObject;
+  // planManifest reports a manifest that isn't a JSON object.
+  const manifest = parseManifest(manifestText);
 
-  try {
-    manifest = JSON.parse(manifestText) as JsonObject;
-  } catch {
+  if (manifest === undefined) {
     return [];
   }
 

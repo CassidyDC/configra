@@ -130,6 +130,7 @@ describe("packed CLI", () => {
         ...assets,
         "dist/schemas/config.v1.json",
         "dist/schemas/output.v1.json",
+        "dist/schemas/version.v1.json",
         "CHANGELOG.md",
         "LICENSE",
         "README.md",
