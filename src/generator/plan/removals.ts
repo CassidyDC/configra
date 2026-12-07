@@ -1,0 +1,83 @@
+/**
+ * Plans the removal of what Configra owned that the selections no longer need.
+ */
+
+import { projectFile as lefthookProjectFile } from "../../components/tools/lefthook.js";
+import { configPath, statePath } from "../../constants.js";
+import { textHash } from "../../platform/filesystem.js";
+import { absorb, addConflict, resultOf, startPlanning, type PlanContext } from "./context.js";
+import { emptyDependencies, mergeDependencies } from "./dependencies.js";
+import { planLines } from "./lines.js";
+import { planManifest, type ManifestPlan } from "./manifest.js";
+
+/**
+ * Plans removal of the files, lines, and fields Configra owned that the selections no longer need, with
+ * the dependency declarations removed with them.
+ */
+export function planRemovals(base: PlanContext, desiredPaths: ReadonlySet<string>): ManifestPlan {
+  const context = startPlanning(base);
+  const dependencies = emptyDependencies();
+
+  for (const [path, entry] of Object.entries(context.previous)) {
+    if (desiredPaths.has(path) || path === configPath || path === statePath) {
+      continue;
+    }
+
+    if (entry.kind === "entry") {
+      context.diagnostics.push({
+        code: "ENTRY_ORPHANED",
+        severity: "warning",
+        path,
+        message:
+          path === lefthookProjectFile
+            ? `${path} belongs to the project, so Configra leaves it. lefthook.yml, which extends it, is being removed, so its hook settings no longer apply. Delete it if you don't need it.`
+            : `${path} belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import.`,
+      });
+
+      continue;
+    }
+
+    if (entry.kind === "file") {
+      const current = context.input.snapshot.read(path);
+
+      if (current === undefined) {
+        continue;
+      }
+
+      if (textHash(current) !== entry.hash) {
+        const decision = addConflict(context, {
+          id: path,
+          path,
+          kind: "edited-owned",
+          message: `${path} is no longer needed but has been edited since Configra wrote it.`,
+        });
+
+        if (decision !== "replace") {
+          continue;
+        }
+      }
+
+      context.changes.push({
+        path,
+        action: "delete",
+        ownership: "file",
+        reason: "No longer needed by the selected tools",
+        details: [],
+      });
+      context.writes.push({ path, content: null });
+    }
+
+    if (entry.kind === "lines") {
+      absorb(context, planLines(context, path, [], ""));
+    }
+
+    if (entry.kind === "fields") {
+      const manifest = planManifest(context, path, []);
+
+      absorb(context, manifest);
+      mergeDependencies(dependencies, manifest.dependencies);
+    }
+  }
+
+  return { ...resultOf(context), dependencies };
+}
