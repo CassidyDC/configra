@@ -64,6 +64,14 @@ function scriptExtensions(settings: ResolvedSettings): string[] {
 }
 
 /**
+ * Why a TypeScript newer than the shipped range breaks the ESLint setup. Both standards read TypeScript
+ * through typescript-eslint. With the community standard, npm refuses its peer range. The WordPress plugin
+ * bundles it, so npm installs it with a warning, and ESLint stops when it loads.
+ */
+const newerTypeScript =
+  "ESLint reads TypeScript through typescript-eslint, which supports TypeScript only up to the tested range. With a newer TypeScript, the npm install fails, or ESLint stops with an error.";
+
+/**
  * Renders the community configuration from `@eslint/js`, `typescript-eslint`, and the React plugins.
  */
 function renderCommunity(settings: ResolvedSettings, entryFile: string): string {
@@ -296,7 +304,10 @@ export const eslintTool: ToolDefinition = {
           ];
 
     contribution.fields.push(
-      ...dependencies.map((name) => npmDependency("eslint", name, settings.npmRange(name, standard))),
+      ...dependencies.map((name) => ({
+        ...npmDependency("eslint", name, settings.npmRange(name, standard)),
+        ...(name === "typescript" ? { newerNote: newerTypeScript } : {}),
+      })),
     );
 
     contribution.competing.push(

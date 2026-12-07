@@ -16,7 +16,7 @@ import {
   type PlanContext,
   type PlanResult,
 } from "./context.js";
-import { compatibleRange, dependencyName, emptyDependencies, managerOf, record } from "./dependencies.js";
+import { compatibleRange, dependencyName, emptyDependencies, managerOf, newerRange, record } from "./dependencies.js";
 
 /**
  * One manifest's plan and the dependency declarations it adds, changes, or removes.
@@ -190,7 +190,10 @@ export function planManifest(
       kind: isOwned ? "edited-owned" : "unowned-content",
       message: isOwned
         ? `${field.path.join(".")} in ${manifestPath} has been edited since Configra set it to ${JSON.stringify(ownedFields[pointer])}.`
-        : `${field.path.join(".")} in ${manifestPath} is already ${JSON.stringify(current)}; Configra would set ${JSON.stringify(field.value)}.`,
+        : [
+            `${field.path.join(".")} in ${manifestPath} is already ${JSON.stringify(current)}; Configra would set ${JSON.stringify(field.value)}.`,
+            ...(field.newerNote && newerRange(current, field.value as string) ? [field.newerNote] : []),
+          ].join(" "),
     });
 
     if (decision === "replace") {

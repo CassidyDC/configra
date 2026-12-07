@@ -63,6 +63,19 @@ describe("planning a manifest", () => {
     ]);
   });
 
+  it("says why a TypeScript newer than the tested range breaks the ESLint setup", () => {
+    const typescript = selectionsFor({ languages: ["typescript"] });
+    const conflictFor = (range: string) =>
+      createPlan(
+        inputFor({ ...files, "package.json": manifest({ devDependencies: { typescript: range } }) }, typescript),
+      ).conflicts.find((conflict) => conflict.id === "package.json#/devDependencies/typescript")?.message;
+
+    expect(conflictFor("^7.0.2")).toMatch(
+      /^devDependencies\.typescript in package\.json is already "\^7\.0\.2"; Configra would set "~\d+\.\d+\.\d+"\. ESLint reads TypeScript through typescript-eslint, which supports TypeScript only up to the tested range\. With a newer TypeScript, the npm install fails, or ESLint stops with an error\.$/,
+    );
+    expect(conflictFor("^5.0.0")).not.toContain("typescript-eslint");
+  });
+
   it("checks a production dependency's range instead of adding a development one", () => {
     const plan = createPlan(inputFor({ ...files, "package.json": manifest({ dependencies: { prettier: "^1.0.0" } }) }));
     const replaced = createPlan(
