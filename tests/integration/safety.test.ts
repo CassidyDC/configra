@@ -4,7 +4,7 @@
  * directory links use junctions.
  */
 
-import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
@@ -143,6 +143,27 @@ describe("unwritable targets", () => {
       expect(update.code, path).toBe(1);
       expect(update.document.diagnostics).toContainEqual(expect.objectContaining({ code: "STATE_INVALID" }));
       expect(snapshotTree(root)).toEqual(before);
+    }
+  });
+});
+
+describe("package paths", () => {
+  it("saves each segment the way the filesystem spells it", async () => {
+    const root = tempProject({ "wp-config.php": "<?php\n", "wp-content/plugins/Shop/shop.php": "<?php\n" });
+    const typed = "WP-Content/Plugins/shop";
+    const probe = existsSync(join(root, typed));
+    const preview = await runJson(
+      ["init", "--dry-run", "--project", "wordpress-site", "--package", typed, "--languages", "css"],
+      root,
+    );
+
+    if (probe) {
+      // A case-insensitive filesystem finds the directory, so the real spelling is saved.
+      expect(preview.document.selections?.packages).toEqual(["wp-content/plugins/Shop"]);
+    } else {
+      expect(preview.document.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+        "SELECTION_PACKAGE_NOT_FOUND",
+      );
     }
   });
 });

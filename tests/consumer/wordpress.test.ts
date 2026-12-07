@@ -17,7 +17,8 @@ const isWindows = process.platform === "win32";
 const hasPhp = spawnSync("php", ["--version"], { shell: isWindows }).status === 0;
 const hasComposer = spawnSync("composer", ["--version"], { shell: isWindows }).status === 0;
 
-const plugin = "wp-content/plugins/shop";
+// The space checks that every generated check handles a package path with one.
+const plugin = "wp-content/plugins/my shop";
 const theme = "wp-content/themes/brand";
 
 const site = {
@@ -39,7 +40,7 @@ const site = {
     " *",
     " * @return string",
     " */",
-    "function shop_greeting() {",
+    "function my_shop_greeting() {",
     "\treturn __( 'Hello', 'shop' );",
     "}",
     "",

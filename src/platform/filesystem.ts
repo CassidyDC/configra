@@ -30,6 +30,45 @@ export function normalizeProjectPath(input: string): string | undefined {
 }
 
 /**
+ * Describes why a project path can't go into the generated globs and scripts, or returns undefined. Each
+ * segment may hold only letters, digits, spaces, `.`, `_`, and `-`, because the path is written into
+ * globs and package scripts as it is, and it can't start with `-`, which a tool would read as an option.
+ */
+export function unsupportedPathCharacter(path: string): string | undefined {
+  if (path.startsWith("-")) {
+    return 'starts with "-", which tools read as an option';
+  }
+
+  for (const character of path) {
+    if (character !== "/" && !/^[\p{L}\p{N} ._-]$/u.test(character)) {
+      return `contains ${JSON.stringify(character)}`;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Returns a project-relative path spelled the way the filesystem spells each segment, so a path typed in
+ * the wrong case on a case-insensitive filesystem is saved as it exists. Segments that don't exist keep
+ * the typed spelling.
+ */
+export function realSpelling(root: string, path: string): string {
+  const segments: string[] = [];
+
+  for (const segment of path.split("/")) {
+    const names = listDirectory(join(root, ...segments)).map((entry) => entry.name);
+    const match = names.includes(segment)
+      ? segment
+      : names.filter((name) => name.toLowerCase() === segment.toLowerCase());
+
+    segments.push(typeof match === "string" ? match : match.length === 1 ? (match[0] as string) : segment);
+  }
+
+  return segments.join("/");
+}
+
+/**
  * Converts an absolute path inside the root to a POSIX project-relative path.
  */
 export function toProjectPath(root: string, absolute: string): string {

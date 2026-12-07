@@ -68,6 +68,46 @@ describe("normalizeSelections", () => {
     expect(diagnostics.map((diagnostic) => diagnostic.code)).toContain("SELECTION_UI_NEEDS_LANGUAGE");
   });
 
+  it.each([
+    ["wp-content/plugins/my[plugin]", "["],
+    ["wp-content/plugins/a{b}", "{"],
+    ["wp-content/plugins/c$(id)d", "$"],
+    ["wp-content/plugins/star*", "*"],
+    ["wp-content/plugins/what?", "?"],
+    ['wp-content/plugins/quote"d', '"'],
+    ["wp-content/plugins/new\nline", "\n"],
+  ])("rejects the package path %s and names the character", (path, character) => {
+    const { diagnostics, selections } = normalizeSelections(
+      { project: "wordpress-site", packages: [path] },
+      undefined,
+      "wordpress-site",
+    );
+
+    expect(selections).toBeUndefined();
+    expect(diagnostics).toContainEqual(expect.objectContaining({ code: "SELECTION_INVALID_PACKAGE", path }));
+    expect(diagnostics.find((diagnostic) => diagnostic.path === path)?.message).toContain(JSON.stringify(character));
+  });
+
+  it("rejects a package path that starts with a hyphen, which reads as an option", () => {
+    const { diagnostics } = normalizeSelections(
+      { project: "wordpress-site", packages: ["-x/plugin"] },
+      undefined,
+      "wordpress-site",
+    );
+
+    expect(diagnostics.map((diagnostic) => diagnostic.code)).toContain("SELECTION_INVALID_PACKAGE");
+  });
+
+  it("accepts letters, digits, spaces, dots, underscores, and hyphens in package paths", () => {
+    const { selections } = normalizeSelections(
+      { project: "wordpress-site", packages: ["wp-content/plugins/My Shop_2.0-beta", "wp-content/themes/thème"] },
+      undefined,
+      "wordpress-site",
+    );
+
+    expect(selections?.packages).toEqual(["wp-content/plugins/My Shop_2.0-beta", "wp-content/themes/thème"]);
+  });
+
   it("rejects selected packages outside the WordPress preset and paths outside the project", () => {
     const node = normalizeSelections({ packages: ["plugins/a"] }, undefined, "node");
     const escaping = normalizeSelections({ packages: ["../elsewhere"] }, undefined, "node");
