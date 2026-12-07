@@ -122,10 +122,6 @@
         },
         {
           "kind": "add-line",
-          "target": "vendor/"
-        },
-        {
-          "kind": "add-line",
           "target": "lefthook-local.yml"
         },
         {

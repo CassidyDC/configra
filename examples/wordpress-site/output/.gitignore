@@ -1,7 +1,7 @@
 node_modules/
 .configra/tmp/
 .cache/
-vendor/
+/vendor/
 lefthook-local.yml
 /phpcs.xml
 /phpstan.neon
