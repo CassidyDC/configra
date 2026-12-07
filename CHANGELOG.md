@@ -69,4 +69,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Say in a competing-configuration conflict and its prompt that replacing deletes the file or removes the field without keeping a copy, and give a `package.json` Configra creates the reason "Add" instead of "Update".
 - Report a symlinked plugin or theme with `SELECTION_PACKAGE_SYMLINK`, which says to run Configra in the linked repository, and list the links discovery skipped under `discovery.wordpress.links`.
 - Apply negated workspace patterns, such as `!packages/legacy`, so a project they exclude installs in its own directory instead of stopping `--install` with `INSTALL_OUTSIDE_SCOPE`.
+- Report a bare `configra --json` as `ARG_MISSING_COMMAND` in a JSON document instead of printing the help text, and say in the help that `--help` always prints text.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.
