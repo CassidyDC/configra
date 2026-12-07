@@ -11,6 +11,7 @@ import {
   type ApplyOptions,
   type PlannedWorkflow,
   type WorkflowEnvironment,
+  unresolvedConflictsDiagnostic,
 } from "./commands/workflow.js";
 import { commandHelp, overviewHelp } from "./help.js";
 import { createStyle, emptyDocument, renderOutcome, renderText, type OutputDocument, type Style } from "./output.js";
@@ -170,20 +171,10 @@ export async function run(argv: readonly string[], io: CliIo = defaultIo): Promi
     return approvedRun(session, result);
   }
 
-  if (result.plan.conflicts.some((conflict) => !conflict.decision)) {
-    return blocked(document, unresolvedDiagnostic, 2, args.json, io, result.target);
-  }
-
   applyWorkflow(args, result, environment.runner, applyOptions(io));
 
   return emit(document, args.json, io, result.target);
 }
-
-const unresolvedDiagnostic: Diagnostic = {
-  code: "APPLY_CONFLICTS_UNRESOLVED",
-  severity: "error",
-  message: "Configra wrote nothing because conflicts need decisions. Pass --on-conflict retain or replace.",
-};
 
 /**
  * A workflow run in a terminal, where Configra can prompt.
@@ -293,7 +284,7 @@ async function approvedRun(session: TerminalSession, result: PlannedWorkflow): P
     }
 
     if (unresolvedConflicts(planned).length > 0) {
-      return blocked(planned.document, unresolvedDiagnostic, 2, false, io, target);
+      return blocked(planned.document, unresolvedConflictsDiagnostic, 2, false, io, target);
     }
 
     io.stdout(renderText(planned.document, style, target, "prompts"));
