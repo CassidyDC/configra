@@ -288,6 +288,7 @@ Repeat these checks on the given schedule and record each result here until the 
   - 2026-11-23: 27.2.0 requires `stylelint ^17.14.1`, and PR #87149 is a draft. npm `overrides` installed it cleanly on Stylelint 18 with identical default-config results, but the `scss`, `stylistic`, and `scss-stylistic` configs failed to load.
 - [ ] **Monthly: TypeScript 7 in the shipped ranges.** Milestone J runs the first check, and the next one is due a month later. Both dependency sets ship `typescript` `~6.0.3`, and 7.0.2 is the latest release. Check whether `typescript-eslint` supports 7, and what Configra reports in a project that already declares 7. When the tools support it, move the shipped range, regenerate the ranges and the examples, update the README, and close this item.
   - 2026-11-29: `npm outdated` reports 7.0.2 as the latest release. Not tested yet.
+  - 2026-12-07: `typescript-eslint` 8.74.0 declares `typescript` `>=4.8.4 <6.1.0`, so neither standard supports 7 yet. In a project that declares `^7.0.2`, Configra raised a conflict for `devDependencies.typescript`. Retaining it, the community setup's `npm install` failed with `ERESOLVE`, and the WordPress setup installed with peer warnings, but ESLint stopped with "typescript-eslint does not support TS 7.0". The conflict message now says so when the project's range is newer than the shipped one. Next check on 2027-01-07.
 
 ## Non-goals
 

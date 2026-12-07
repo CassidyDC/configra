@@ -135,6 +135,9 @@ export interface ManifestFieldContribution {
    * allowlist entry, is owned like a dependency but never overrides an existing denial.
    */
   kind: "dependency" | "script" | "setting" | "permission";
+
+  /** Why a project range newer than `value` breaks the setup, added to the conflict it raises. */
+  newerNote?: string;
 }
 
 /**

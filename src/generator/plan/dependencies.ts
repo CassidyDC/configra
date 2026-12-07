@@ -88,6 +88,17 @@ export function managedNames(
 }
 
 /**
+ * Returns whether every version an existing range allows is newer than the desired range, such as `^7.0.2`
+ * against `~6.0.3`.
+ */
+export function newerRange(existing: JsonValue | undefined, desired: string): boolean {
+  const minimum =
+    typeof existing === "string" && semver.validRange(existing) !== null ? semver.minVersion(existing) : null;
+
+  return minimum !== null && semver.gtr(minimum, desired);
+}
+
+/**
  * Returns whether an existing dependency range is a verified subset of the shipped range.
  */
 export function compatibleRange(existing: JsonValue | undefined, desired: string): boolean {
