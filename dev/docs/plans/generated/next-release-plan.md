@@ -1,6 +1,6 @@
 # Configra next-release plan
 
-This plan covers the presets, layouts, and integrations deferred from the first release in [refactor-plan.md](../archive/refactor-plan.md), and the work that [rebuild-plan.md](rebuild-plan.md) defers. Start it after [rebuild-plan.md](rebuild-plan.md) publishes `0.1.0`.
+This plan covers the presets, layouts, and integrations deferred from the first release in [refactor-plan.md](../archive/refactor-plan.md), and the work that the archived [rebuild-plan.md](../archive/rebuild-plan.md) defers. Start it after [release-plan.md](release-plan.md) publishes `0.1.0`.
 
 ## How to work through the steps
 
