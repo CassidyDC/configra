@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFil
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
+import { siteWith } from "../fixtures/wordpress.js";
 import { fakeRunner, parseDocument, runJson, tempProject } from "../helpers.js";
 
 const isWindows = process.platform === "win32";
@@ -61,7 +62,7 @@ describe("unwritable targets", () => {
 
   it.skipIf(isWindows)("reports a symlinked composer.json in a WordPress site", async () => {
     const parent = tempProject({ "composer.json": "{}\n" }, "outside");
-    const root = tempProject({ "wp-config.php": "<?php\n", "wp-content/plugins/shop/shop.php": "<?php\n" });
+    const root = tempProject(siteWith({ "wp-content/plugins/shop/shop.php": "<?php\n" }));
 
     symlinkSync(join(parent, "composer.json"), join(root, "composer.json"));
 
@@ -149,7 +150,7 @@ describe("unwritable targets", () => {
 
 describe("package paths", () => {
   it("saves each segment the way the filesystem spells it", async () => {
-    const root = tempProject({ "wp-config.php": "<?php\n", "wp-content/plugins/Shop/shop.php": "<?php\n" });
+    const root = tempProject(siteWith({ "wp-content/plugins/Shop/shop.php": "<?php\n" }));
     const typed = "WP-Content/Plugins/shop";
     const probe = existsSync(join(root, typed));
     const preview = await runJson(

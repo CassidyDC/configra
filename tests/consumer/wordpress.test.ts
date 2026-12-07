@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output/document.js";
 import { systemRunner } from "../../src/platform/process.js";
+import { siteWith } from "../fixtures/wordpress.js";
 import { tempProject } from "../helpers.js";
 
 const isWindows = process.platform === "win32";
@@ -21,8 +22,7 @@ const hasComposer = spawnSync("composer", ["--version"], { shell: isWindows }).s
 const plugin = "wp-content/plugins/my shop";
 const theme = "wp-content/themes/brand";
 
-const site = {
-  "wp-config.php": "<?php\n",
+const site: Record<string, string> = siteWith({
   "wp-includes/js/core.js": "var   x=1;;\n",
   "readme.html": "<p>core\n",
   [`${plugin}/shop.php`]: [
@@ -49,7 +49,7 @@ const site = {
   [`${theme}/main.js`]: "const greeting = 'Hello';\n\nexport default greeting;\n",
   "wp-content/plugins/other/broken.php": "<?php function (\n",
   "wp-content/mu-plugins/loader.php": "<?php\n",
-};
+});
 
 /**
  * Runs a command in the project and returns its status and output.
@@ -238,12 +238,13 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
         "}",
         "",
       ].join("\n");
-      const root = tempProject({
-        "wp-config.php": "<?php\n",
-        ...(standard === "wordpress"
-          ? { [`${plugin}/shop.php`]: site[`${plugin}/shop.php`] as string }
-          : { [`${plugin}/src/Greeter.php`]: greeter }),
-      });
+      const root = tempProject(
+        siteWith(
+          standard === "wordpress"
+            ? { [`${plugin}/shop.php`]: site[`${plugin}/shop.php`] as string }
+            : { [`${plugin}/src/Greeter.php`]: greeter },
+        ),
+      );
       const selections = join(root, "..", "selections.json");
 
       writeFileSync(
@@ -290,24 +291,25 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
   );
 
   it("installs the community CSS and PHP standards", async () => {
-    const root = tempProject({
-      "wp-config.php": "<?php\n",
-      [`${plugin}/src/Greeter.php`]: [
-        "<?php",
-        "",
-        "namespace Shop;",
-        "",
-        "class Greeter",
-        "{",
-        "    public function greet(): string",
-        "    {",
-        "        return 'Hello';",
-        "    }",
-        "}",
-        "",
-      ].join("\n"),
-      [`${plugin}/style.css`]: "a {\n\tcolor: #000;\n}\n",
-    });
+    const root = tempProject(
+      siteWith({
+        [`${plugin}/src/Greeter.php`]: [
+          "<?php",
+          "",
+          "namespace Shop;",
+          "",
+          "class Greeter",
+          "{",
+          "    public function greet(): string",
+          "    {",
+          "        return 'Hello';",
+          "    }",
+          "}",
+          "",
+        ].join("\n"),
+        [`${plugin}/style.css`]: "a {\n\tcolor: #000;\n}\n",
+      }),
+    );
 
     const document = await configra(
       root,

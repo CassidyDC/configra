@@ -10,7 +10,8 @@ import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import spawn from "cross-spawn";
 import { afterAll, describe, expect, it } from "vitest";
-import { devellaPackages, devellaSelections, devellaSite, runJson, writeFiles } from "../helpers.js";
+import { devellaPackages, devellaSelections, devellaSite } from "../fixtures/wordpress.js";
+import { runJson, writeFiles } from "../helpers.js";
 
 const cacheRoot = fileURLToPath(new URL("../../.cache/generated-checks/", import.meta.url));
 const binDirectory = fileURLToPath(new URL("../../node_modules/.bin/", import.meta.url));

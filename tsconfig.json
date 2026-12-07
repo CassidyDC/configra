@@ -33,8 +33,5 @@
     "tests",
     "dev/scripts",
     "vitest.config.ts"
-  ],
-  "exclude": [
-    "tests/fixtures"
   ]
 }

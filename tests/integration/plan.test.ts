@@ -7,6 +7,7 @@ import { planWorkflow } from "../../src/generator/workflow.js";
 import { readVersion } from "../../src/cli/version.js";
 import type { Plan } from "../../src/generator/plan/index.js";
 import { outputSchema } from "../../src/schemas/output.js";
+import { siteWith } from "../fixtures/wordpress.js";
 import { fakeRunner, runCli, runJson, tempProject } from "../helpers.js";
 
 /**
@@ -224,7 +225,7 @@ describe("dry-run planning", () => {
   });
 
   it("suggests the WordPress preset when it detects a site", async () => {
-    const { document } = await runJson(["init", "--dry-run"], tempProject({ "wp-config.php": "<?php\n" }));
+    const { document } = await runJson(["init", "--dry-run"], tempProject(siteWith()));
 
     expect(document.diagnostics[0]?.code).toBe("INIT_WORDPRESS_DETECTED");
   });

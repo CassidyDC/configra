@@ -2,32 +2,8 @@ import { spawnSync } from "node:child_process";
 import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { contentProject, fullSite, pluginFile, siteWith } from "../fixtures/wordpress.js";
 import { accept, recordingRunner, runJson, runTerminal, tempProject, writeFiles } from "../helpers.js";
-
-const plugin = (name: string, headers = "") => `<?php\n/**\n * Plugin Name: ${name}\n${headers} */\n`;
-
-/** A full site checkout with core, two plugins, a single-file must-use plugin, and a theme. */
-const fullSite = {
-  "wp-config.php": "<?php\n",
-  "wp-includes/version.php": "<?php\n",
-  "wp-includes/js/core.js": "var x = 1\n",
-  "readme.html": "<html></html>\n",
-  "wp-content/plugins/shop/shop.php": plugin(
-    "Shop",
-    " * Requires PHP: 8.1\n * Requires at least: 6.5\n * Text Domain: shop-text\n",
-  ),
-  "wp-content/plugins/other/other.php": plugin("Other"),
-  "wp-content/mu-plugins/loader.php": plugin("Loader"),
-  "wp-content/themes/brand/style.css": "/*\nTheme Name: Brand\nRequires PHP: 7.4\n*/\n",
-  "wp-content/themes/brand/functions.php": "<?php\n",
-};
-
-/** A wp-content project without core. */
-const contentProject = {
-  "plugins/shop/shop.php": plugin("Shop"),
-  "plugins/other/other.php": plugin("Other"),
-  "themes/brand/style.css": "/*\nTheme Name: Brand\n*/\n",
-};
 
 const site = ["init", "--project", "wordpress-site"];
 
@@ -47,7 +23,7 @@ function codes(document: { diagnostics: Array<{ code: string }> }): string[] {
 
 describe("WordPress site checks", () => {
   it("checks only the selected plugin and theme in a full site", async () => {
-    const root = tempProject(fullSite);
+    const root = tempProject(fullSite());
     const packages = ["--package", "wp-content/plugins/shop", "--package", "wp-content/themes/brand"];
     const { code, document } = await runJson([...site, ...packages], root);
 
@@ -93,7 +69,7 @@ describe("WordPress site checks", () => {
   });
 
   it("finds plugins and themes at the root of a wp-content project", async () => {
-    const root = tempProject(contentProject);
+    const root = tempProject(contentProject());
     const preview = await runJson(["init", "--dry-run"], root);
 
     expect(codes(preview.document)).toContain("INIT_WORDPRESS_DETECTED");
@@ -107,7 +83,7 @@ describe("WordPress site checks", () => {
   });
 
   it("checks a selected single-file must-use plugin directly", async () => {
-    const root = tempProject(fullSite);
+    const root = tempProject(fullSite());
 
     expect((await runJson([...site, "--package", "wp-content/mu-plugins/loader.php"], root)).code).toBe(0);
     expect(read(root, ".configra/phpcs.xml")).toContain("<file>../wp-content/mu-plugins/loader.php</file>");
@@ -115,21 +91,21 @@ describe("WordPress site checks", () => {
   });
 
   it("needs a selected directory for the PHP tools", async () => {
-    const { code, document } = await runJson([...site, "--dry-run"], tempProject(fullSite));
+    const { code, document } = await runJson([...site, "--dry-run"], tempProject(fullSite()));
 
     expect(code).toBe(1);
     expect(codes(document)).toContain("SELECTION_PHP_NEEDS_PACKAGE");
 
     const rootOnly = await runJson(
       [...site, "--dry-run", "--languages", "javascript", "--tools", "prettier"],
-      tempProject(fullSite),
+      tempProject(fullSite()),
     );
 
     expect(rootOnly.code).toBe(0);
   });
 
   it("saves versions, text domains, and prefixes from the headers and keeps them on reruns", async () => {
-    const root = tempProject(fullSite);
+    const root = tempProject(fullSite());
     const packages = ["--package", "wp-content/plugins/shop", "--package", "wp-content/themes/brand"];
     const { document } = await runJson([...site, ...packages], root);
 
@@ -149,7 +125,7 @@ describe("WordPress site checks", () => {
     expect(read(root, ".configra/phpcs.xml")).toContain('<config name="minimum_wp_version" value="6.5"/>');
 
     // A header change doesn't move saved values, so another checkout plans the same files.
-    writeFileSync(join(root, "wp-content/plugins/shop/shop.php"), plugin("Shop", " * Text Domain: renamed\n"));
+    writeFileSync(join(root, "wp-content/plugins/shop/shop.php"), pluginFile("Shop", " * Text Domain: renamed\n"));
 
     const rerun = await runJson(["update", "--dry-run", "--exit-code"], root);
 
@@ -157,7 +133,7 @@ describe("WordPress site checks", () => {
   });
 
   it("drops a deselected directory from every check without touching its files", async () => {
-    const root = tempProject(fullSite);
+    const root = tempProject(fullSite());
     const theme = join(root, "wp-content/themes/brand");
     const before = readdirSync(theme).map((name) => [name, read(theme, name)]);
 
@@ -177,7 +153,7 @@ describe("WordPress site checks", () => {
 
 describe("PHPStan's scanned directories", () => {
   it("plans the same files whichever plugins, themes, and content directories a checkout holds", async () => {
-    const first = tempProject(fullSite);
+    const first = tempProject(fullSite());
     const packages = ["--package", "wp-content/plugins/shop"];
 
     expect((await runJson([...site, ...packages], first)).code).toBe(0);
@@ -187,7 +163,7 @@ describe("PHPStan's scanned directories", () => {
     cpSync(first, second, { recursive: true });
     rmSync(join(second, "wp-content/mu-plugins"), { recursive: true });
     rmSync(join(second, "wp-content/plugins/other"), { recursive: true });
-    writeFiles(first, { "wp-content/plugins/added/added.php": plugin("Added") });
+    writeFiles(first, { "wp-content/plugins/added/added.php": pluginFile("Added") });
 
     for (const root of [first, second]) {
       const check = await runJson(["update", "--dry-run", "--exit-code"], root);
@@ -197,7 +173,7 @@ describe("PHPStan's scanned directories", () => {
   });
 
   it("excludes the directories php.scanDirectories.remove lists from scanning", async () => {
-    const root = tempProject(fullSite);
+    const root = tempProject(fullSite());
 
     await runJson([...site, "--package", "wp-content/plugins/shop"], root);
 
@@ -218,7 +194,7 @@ describe("PHPStan's scanned directories", () => {
 describe(".gitignore in a WordPress site", () => {
   it("ignores only the root vendor directory, where Composer installs", async () => {
     const root = tempProject({
-      ...fullSite,
+      ...fullSite(),
       "wp-content/themes/brand/assets/vendor/slider.js": "export {};\n",
       "wp-content/plugins/shop/vendor/autoload.php": "<?php\n",
     });
@@ -247,7 +223,7 @@ describe("composer.json", () => {
 
   it("reuses a compatible production requirement and asks about an incompatible one", async () => {
     const compatible = tempProject({
-      ...fullSite,
+      ...fullSite(),
       "composer.json": '{\n\t"require": {\n\t\t"phpstan/phpstan": "^2.3.9"\n\t}\n}\n',
     });
 
@@ -259,7 +235,7 @@ describe("composer.json", () => {
     expect(manifest["require-dev"]).not.toHaveProperty("phpstan/phpstan");
 
     const incompatible = tempProject({
-      ...fullSite,
+      ...fullSite(),
       "composer.json": '{\n\t"require": {\n\t\t"phpstan/phpstan": "^1.12"\n\t}\n}\n',
     });
 
@@ -271,7 +247,7 @@ describe("composer.json", () => {
 
   it("keeps a plugin denial and stops an install that would leave the standard unregistered", async () => {
     const denied = {
-      ...fullSite,
+      ...fullSite(),
       "composer.json":
         '{\n\t"config": {\n\t\t"allow-plugins": {\n\t\t\t"dealerdirect/phpcodesniffer-composer-installer": false\n\t\t}\n\t}\n}\n',
     };
@@ -289,7 +265,7 @@ describe("composer.json", () => {
 
     // A blanket allowance already covers the installer, so no entry is added.
     const allowed = tempProject({
-      ...fullSite,
+      ...fullSite(),
       "composer.json": '{\n\t"config": {\n\t\t"allow-plugins": true\n\t}\n}\n',
     });
 
@@ -298,7 +274,7 @@ describe("composer.json", () => {
   });
 
   it("updates only the managed packages when a lockfile exists and installs npm first", async () => {
-    const root = tempProject({ ...fullSite, "composer.lock": "{}\n" });
+    const root = tempProject({ ...fullSite(), "composer.lock": "{}\n" });
     const runner = recordingRunner();
     const { code, document } = await runJson([...site, ...packages, "--install"], root, runner);
 
@@ -315,7 +291,7 @@ describe("composer.json", () => {
   });
 
   it("removes the last managed requirement and reconciles it on a later install", async () => {
-    const root = tempProject({ ...fullSite, "composer.lock": "{}\n" });
+    const root = tempProject({ ...fullSite(), "composer.lock": "{}\n" });
 
     await runJson([...site, ...packages], root);
 
@@ -334,8 +310,8 @@ describe("composer.json", () => {
 describe("PHPStan's PHP version", () => {
   it("raises a target below PHPStan's lowest version and warns with the declared one", async () => {
     const root = tempProject({
-      ...fullSite,
-      "wp-content/plugins/legacy/legacy.php": plugin("Legacy", " * Requires PHP: 5.6\n"),
+      ...fullSite(),
+      "wp-content/plugins/legacy/legacy.php": pluginFile("Legacy", " * Requires PHP: 5.6\n"),
     });
     const { code, document } = await runJson([...site, "--package", "wp-content/plugins/legacy"], root);
     const warning = document.diagnostics.find((diagnostic) => diagnostic.code === "PLAN_PHPSTAN_VERSION_RAISED");
@@ -366,7 +342,7 @@ describe("custom Composer directories", () => {
    * Returns a site whose composer.json sets Composer's directories.
    */
   function siteWith(config: Record<string, string>): Record<string, string> {
-    return { ...fullSite, "composer.json": `${JSON.stringify({ config }, null, "\t")}\n` };
+    return { ...fullSite(), "composer.json": `${JSON.stringify({ config }, null, "\t")}\n` };
   }
 
   it("uses the vendor and bin directories composer.json sets", async () => {
@@ -412,7 +388,7 @@ describe("pending Composer installs", () => {
 
   /** A site whose composer.json already requires an unrelated, locked package. */
   const lockedSite = {
-    ...fullSite,
+    ...fullSite(),
     "composer.json": '{\n\t"require": {\n\t\t"psr/log": "^1.1"\n\t}\n}\n',
     "composer.lock": "{}\n",
   };
@@ -510,7 +486,7 @@ describe("pending Composer installs", () => {
 
 describe("WordPress setup wizard", () => {
   it("suggests the site's directories and asks to confirm text domains and prefixes", async () => {
-    const root = tempProject(fullSite);
+    const root = tempProject(fullSite());
 
     const run = await runTerminal(["init"], root, [
       accept,
@@ -538,7 +514,7 @@ describe("WordPress setup wizard", () => {
   });
 
   it("says why it can't continue when the PHP checks have no directory to cover", async () => {
-    const root = tempProject(fullSite);
+    const root = tempProject(fullSite());
     const run = await runTerminal(["init"], root, [
       accept,
       [],
@@ -561,7 +537,7 @@ describe("WordPress setup wizard", () => {
   });
 
   it("exits to let the user fix the problem and run Configra again", async () => {
-    const root = tempProject(fullSite);
+    const root = tempProject(fullSite());
     const run = await runTerminal(["init"], root, [accept, [], accept, "exit"]);
 
     expect(run.code).toBe(1);
@@ -570,7 +546,7 @@ describe("WordPress setup wizard", () => {
   });
 
   it("asks where the plugins and themes are when the layout is ambiguous", async () => {
-    const root = tempProject({ "wp-config.php": "<?php\n", ...contentProject });
+    const root = tempProject(siteWith(contentProject()));
     const run = await runTerminal(["init"], root, [accept, "root", ["plugins/shop"], accept, accept, "save"]);
 
     expect(run.code, run.stdout + run.stderr).toBe(0);
