@@ -34,7 +34,7 @@ import {
 } from "./install.js";
 import { normalizeSelections } from "./normalize.js";
 import { composerInstallerPlugin, configPath, schemaUrlFor, statePath } from "../constants.js";
-import { createPlan, type Plan } from "./plan.js";
+import { createPlan, type Plan } from "./plan/index.js";
 import { serializeState } from "./serialize.js";
 import { resolveSettings } from "./resolve.js";
 import { withWordPressDefaults } from "./wordpress.js";

@@ -11,7 +11,7 @@ import { projectComposerDirectories } from "../platform/package-managers/compose
 import { enclosingWorkspaceRoot, installedBinary } from "../platform/package-managers/npm.js";
 import type { ProcessRunner, StreamTarget } from "../platform/process.js";
 import { diskReader } from "../platform/project.js";
-import type { Plan } from "./plan.js";
+import type { Plan } from "./plan/index.js";
 
 /**
  * The later phases a run asks for.
