@@ -24,6 +24,7 @@ npm run test:smoke    # Build, pack, install into a clean consumer, and run the 
 npm run test:consumer # Install generated setups with npm and Composer and run their checks
 npm run test:vm       # Run test:smoke and test:consumer in fresh macOS and Ubuntu Tart VMs
 npm run test:vm -- ubuntu-minimum  # Run them on Ubuntu with PHP 7.4 and Composer 2.7.0
+npm run test:vm -- macos-quickstart  # Run the README quickstart from the tarball in a macOS VM terminal
 npm run build         # Compile src/ to dist/ and copy runtime assets
 ```
 

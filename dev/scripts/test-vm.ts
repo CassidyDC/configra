@@ -10,7 +10,9 @@
  *
  * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one. `-- ubuntu-minimum`
  * runs Ubuntu with the lowest supported PHP and Composer, 7.4 and 2.7.0, as the consumer workflow's minimum
- * cell does. Node.js is always the lowest supported release.
+ * cell does. `-- macos-quickstart` runs `dev/scripts/quickstart.sh` on macOS instead of the tests: the
+ * README's quickstart from the packed tarball in a terminal, with real commits through the generated hooks.
+ * Node.js is always the lowest supported release.
  * Each VM's output is also written to `.cache/test-vm/<os>.log`.
  */
 
@@ -26,7 +28,7 @@ const nodeVersion = "24.15.0";
 const shareName = "configra";
 
 interface Target {
-  os: "macos" | "ubuntu" | "ubuntu-minimum";
+  os: "macos" | "macos-quickstart" | "ubuntu" | "ubuntu-minimum";
 
   /** Runs only when named, not in the default run. */
   optional?: boolean;
@@ -37,19 +39,31 @@ interface Target {
   /** Where the read-only share appears in the guest after `mount` runs. */
   share: string;
   provision: string;
+
+  /** What the guest runs after unpacking the tree and installing its dependencies. */
+  commands: string[];
 }
 
 /** The commands every guest runs once Node.js, PHP, Composer, and Git are installed. */
-const runTests = [
+const prepare = [
   'rm -rf "$HOME/configra" && mkdir -p "$HOME/configra"',
   'tar -xzf "$SHARE/tree.tgz" -C "$HOME/configra"',
   'cd "$HOME/configra"',
   "node --version && npm --version && php --version | head -1 && composer --version && git --version",
   "npm ci --no-audit --no-fund",
-  "export CONFIGRA_EXPECT_PHP=1",
-  "npm run test:smoke",
-  "npm run test:consumer",
 ];
+
+/** The install tests, which fail instead of skipping when PHP or Composer is missing. */
+const runTests = ["export CONFIGRA_EXPECT_PHP=1", "npm run test:smoke", "npm run test:consumer"];
+
+/** Provisions macOS with Node.js, PHP, Composer, and Git. */
+const macosProvision = [
+  'eval "$(/opt/homebrew/bin/brew shellenv)"',
+  "export NONINTERACTIVE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1",
+  "brew install php composer git",
+  `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-darwin-arm64.tar.gz | tar -xz -C "$HOME"`,
+  `export PATH="$HOME/node-v${nodeVersion}-darwin-arm64/bin:$PATH"`,
+].join("\n");
 
 /**
  * Provisions Ubuntu with Node.js, Git, and the given PHP and Composer. Ubuntu's own packages stop at an
@@ -82,13 +96,18 @@ const targets: Target[] = [
     memory: 6144,
     cpu: 4,
     share: `/Volumes/My Shared Files/${shareName}`,
-    provision: [
-      'eval "$(/opt/homebrew/bin/brew shellenv)"',
-      "export NONINTERACTIVE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1",
-      "brew install php composer git",
-      `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-darwin-arm64.tar.gz | tar -xz -C "$HOME"`,
-      `export PATH="$HOME/node-v${nodeVersion}-darwin-arm64/bin:$PATH"`,
-    ].join("\n"),
+    provision: macosProvision,
+    commands: runTests,
+  },
+  {
+    os: "macos-quickstart",
+    optional: true,
+    image: "ghcr.io/cirruslabs/macos-tahoe-base:latest",
+    memory: 6144,
+    cpu: 4,
+    share: `/Volumes/My Shared Files/${shareName}`,
+    provision: `${macosProvision}\ncommand -v expect >/dev/null || brew install expect`,
+    commands: ["bash dev/scripts/quickstart.sh"],
   },
   {
     os: "ubuntu",
@@ -97,6 +116,7 @@ const targets: Target[] = [
     cpu: 4,
     share: `/mnt/shared/${shareName}`,
     provision: ubuntuProvision(),
+    commands: runTests,
   },
   {
     os: "ubuntu-minimum",
@@ -106,6 +126,7 @@ const targets: Target[] = [
     cpu: 4,
     share: `/mnt/shared/${shareName}`,
     provision: ubuntuProvision("7.4", "2.7.0"),
+    commands: runTests,
   },
 ];
 
@@ -268,7 +289,8 @@ async function runTarget(target: Target, share: string, logDirectory: string): P
       "set -euo pipefail",
       `export SHARE=${JSON.stringify(target.share)}`,
       target.provision,
-      ...runTests,
+      ...prepare,
+      ...target.commands,
     ].join("\n");
 
     const code = await execScript(name, target.os, script, log);
@@ -308,7 +330,7 @@ const selected = targets.filter((target) =>
 
 if (selected.length === 0) {
   console.error(
-    `Unknown target ${requested.join(", ")}. Use macos, ubuntu, ubuntu-minimum, or none for macos and ubuntu.`,
+    `Unknown target ${requested.join(", ")}. Use macos, macos-quickstart, ubuntu, ubuntu-minimum, or none for macos and ubuntu.`,
   );
   process.exit(1);
 }
@@ -319,8 +341,10 @@ if (spawnSync("tart", ["--version"]).status !== 0) {
 }
 
 // Apple's virtualization framework runs at most two macOS guests at once.
-if (selected.some((target) => target.os === "macos") && runningMacGuests() >= 2) {
-  console.error("Two macOS VMs are already running, which is the most macOS allows. Stop one and try again.");
+const macGuests = selected.filter((target) => target.os.startsWith("macos")).length;
+
+if (macGuests > 0 && runningMacGuests() + macGuests > 2) {
+  console.error("macOS runs at most two macOS VMs at once, and this run would start more. Stop one and try again.");
   process.exit(1);
 }
 
