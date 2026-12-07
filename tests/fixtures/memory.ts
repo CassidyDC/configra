@@ -3,13 +3,13 @@
  */
 
 import { resolve } from "node:path";
-import type { Selections } from "../../../src/contracts.js";
-import { normalizeSelections, type SelectionInput } from "../../../src/generator/normalize.js";
-import { createPlan, type Plan, type PlanInput } from "../../../src/generator/plan/index.js";
-import { resolveSettings } from "../../../src/generator/resolve.js";
-import { Snapshot } from "../../../src/platform/filesystem.js";
-import { memoryReader } from "../../../src/platform/project.js";
-import type { OwnershipState } from "../../../src/schemas/state.js";
+import type { Selections } from "../../src/contracts.js";
+import { normalizeSelections, type SelectionInput } from "../../src/generator/normalize.js";
+import { createPlan, type Plan, type PlanInput } from "../../src/generator/plan/index.js";
+import { resolveSettings } from "../../src/generator/resolve.js";
+import { Snapshot } from "../../src/platform/filesystem.js";
+import { memoryReader } from "../../src/platform/project.js";
+import type { OwnershipState } from "../../src/schemas/state.js";
 
 export const root = resolve("/memory/project");
 
@@ -32,6 +32,14 @@ export function selectionsFor(input: SelectionInput = {}): Selections {
 }
 
 /**
+ * Returns a snapshot of a project held in memory. Keys ending in `/` are empty directories, and keys may be
+ * absolute, such as a `package.json` above the project.
+ */
+export function memorySnapshot(files: Record<string, string>): Snapshot {
+  return new Snapshot(root, memoryReader(files, root));
+}
+
+/**
  * Returns a plan input for a project held in memory.
  */
 export function inputFor(
@@ -39,7 +47,7 @@ export function inputFor(
   selections: Selections = selectionsFor(),
   extra: Partial<Omit<PlanInput, "snapshot" | "settings">> = {},
 ): PlanInput {
-  const snapshot = new Snapshot(root, memoryReader(files, root));
+  const snapshot = memorySnapshot(files);
 
   return {
     snapshot,

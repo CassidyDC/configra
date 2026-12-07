@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nodeEngineRange } from "../../../src/constants.js";
 import { createPlan, type Plan } from "../../../src/generator/plan/index.js";
-import { inputFor } from "./memory.js";
+import { inputFor } from "../../fixtures/memory.js";
 
 const files = { "src/index.js": "export {};\n" };
 
