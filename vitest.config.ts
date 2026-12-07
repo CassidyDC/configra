@@ -9,6 +9,13 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    // `npm run test:coverage` reports which source branches the offline tests reach. There's no threshold.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,mjs}"],
+      reporter: ["text-summary", "html"],
+      reportsDirectory: "coverage",
+    },
     projects: [
       {
         test: {
