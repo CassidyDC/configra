@@ -27,8 +27,11 @@ import { declaredVersions, isPackageFile, withWordPressDefaults } from "./wordpr
  * One selected directory of a nested layout.
  */
 export interface PackageNode {
-  /** The package's entry in `packages`. */
+  /** The package's entry in the saved `packages`: its path, or its registered name for an npm workspace. */
   id: string;
+
+  /** Whether it's an npm workspace of the project, so the project's npm install covers its packages. */
+  workspace: boolean;
 
   /** Its directory, relative to the project root. */
   path: string;
@@ -116,7 +119,7 @@ function inheritedTools(parent: Selections, languages: readonly LanguageId[]): T
 function packageConfig(
   root: Selections,
   parent: Selections,
-  id: string,
+  path: string,
   relative: string,
   project: PresetId,
   overrides: PackageOverrides,
@@ -158,7 +161,7 @@ function packageConfig(
 
   // A package inside a plugin or theme is part of it, so it keeps that plugin's or theme's names.
   const inherited = inherits ? parent.wordpress.packages["."] : undefined;
-  const names = root.wordpress.packages[id] ?? inherited;
+  const names = root.wordpress.packages[path] ?? inherited;
   const scanRemoved = parent.php.scanDirectories.remove.map((entry) => posix.relative(relative, entry));
 
   const config: SavedConfig = {
@@ -186,7 +189,7 @@ function packageConfig(
   return {
     config,
     rootOnly,
-    ownNames: preset.rootPackage !== undefined && (root.wordpress.packages[id] !== undefined || !inherited),
+    ownNames: preset.rootPackage !== undefined && (root.wordpress.packages[path] !== undefined || !inherited),
   };
 }
 
@@ -281,7 +284,8 @@ export function buildGraph(root: Selections, snapshot: Snapshot, repositories: r
 
     diagnostics.push(...detected.diagnostics.map((diagnostic) => ({ ...diagnostic, path })));
     packages.push({
-      id: path,
+      id: root.workspaces[path] ?? path,
+      workspace: root.workspaces[path] !== undefined,
       path,
       parent: parentPath,
       children: [],

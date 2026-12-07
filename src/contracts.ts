@@ -90,8 +90,14 @@ export interface Selections {
   layout: LayoutId;
   packages: string[];
 
-  /** Each package's own settings in the nested layout, by its entry in `packages`. */
+  /** Each package's own settings in the nested layout, by its path. */
   overrides: Record<string, PackageOverrides>;
+
+  /**
+   * The selected packages that are npm workspaces of the project, by path, with the registered name each
+   * one is saved under. Everywhere else a package goes by its path.
+   */
+  workspaces: Record<string, string>;
   languages: LanguageId[];
   ui: UiId[];
   standards: Partial<Record<LanguageId, StandardId>>;

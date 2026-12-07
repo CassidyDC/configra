@@ -111,6 +111,10 @@ const discoverySchema = Type.Object(
       description:
         "Directories below the root that hold a package.json or composer.json of their own, which the nested layout can set up as packages.",
     }),
+    workspaces: Type.Array(Type.Object({ name: Type.String(), path: Type.String() }, { additionalProperties: false }), {
+      description:
+        "The npm workspaces the root package.json registers, each with the name that selects it and its directory.",
+    }),
     repositories: Type.Array(Type.String()),
     languages: Type.Array(literals(languageIds)),
     ui: Type.Array(literals(uiIds)),

@@ -255,12 +255,20 @@ export const steps: Record<StepId, Step> = {
   nested: {
     label: "Directories with their own setup",
     async ask(answers, discovery, prompter) {
-      const candidates = [...new Set([...discovery.packages, ...answers.packages])].sort();
+      // An npm workspace is selected by the name the project registers it under.
+      const names = new Map(discovery.workspaces.map((workspace) => [workspace.path, workspace.name]));
+      const directories = new Map(discovery.workspaces.map((workspace) => [workspace.name, workspace.path]));
+      const found = discovery.packages.map((path) => names.get(path) ?? path);
+      const candidates = [...new Set([...found, ...answers.packages])].sort();
 
       const packages = await prompter.multiselect<string>({
         message:
           "Which directories should get their own config files, scripts, and installed tools? The root checks the rest, and everything when none is selected.",
-        choices: candidates.map((path) => ({ value: path, label: path })),
+        choices: candidates.map((entry) => ({
+          value: entry,
+          label: entry,
+          ...(directories.has(entry) ? { hint: `npm workspace in ${directories.get(entry)}` } : {}),
+        })),
         initial: answers.packages,
       });
 

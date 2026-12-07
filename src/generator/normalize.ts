@@ -27,6 +27,7 @@ import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, too
 import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
 import type { SavedConfig } from "../schemas/config.js";
+import { scopedName } from "./workspaces.js";
 
 /**
  * Selection values supplied on the command line or by the wizard, before validation.
@@ -251,8 +252,16 @@ export function normalizeSelections(
   const packages: string[] = [];
 
   for (const value of packageValues) {
-    const normalized = normalizeProjectPath(value);
+    // A scoped name selects an npm workspace, which the workflow resolves to its directory.
+    if (scopedName.test(value)) {
+      if (!packages.includes(value)) {
+        packages.push(value);
+      }
 
+      continue;
+    }
+
+    const normalized = normalizeProjectPath(value);
     const problem = normalized === undefined ? undefined : unsupportedPathCharacter(normalized);
 
     if (normalized === undefined || normalized === ".") {
@@ -371,6 +380,7 @@ export function normalizeSelections(
       layout,
       packages: packages.sort(),
       overrides,
+      workspaces: {},
       languages,
       ui,
       standards,
@@ -397,17 +407,24 @@ export function normalizeSelections(
  * Converts normalized selections to the saved config shape, keeping only settings that carry information.
  */
 export function toSavedConfig(selections: Selections, schemaUrl: string): SavedConfig {
+  // An npm workspace is saved under its registered name, and every other package under its path.
+  const saved = (path: string) => selections.workspaces[path] ?? path;
+  const renamed = <T>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).map(([path, value]) => [saved(path), value]));
+
   const config: SavedConfig = {
     $schema: schemaUrl,
     version: 1,
     project: selections.project,
     ...(selections.layout === "nested" ? { layout: selections.layout } : {}),
     ...(selections.packages.length > 0 || projects[selections.project].usesPackages
-      ? { packages: selections.packages }
+      ? { packages: selections.packages.map(saved).sort() }
       : {}),
     ...(Object.keys(selections.overrides).length > 0
       ? {
-          overrides: Object.fromEntries(Object.entries(selections.overrides).sort(([a], [b]) => a.localeCompare(b))),
+          overrides: Object.fromEntries(
+            Object.entries(renamed(selections.overrides)).sort(([a], [b]) => a.localeCompare(b)),
+          ),
         }
       : {}),
     languages: selections.languages,
@@ -446,7 +463,9 @@ export function toSavedConfig(selections: Selections, schemaUrl: string): SavedC
 
   const wordpress = {
     ...(selections.wordpress.minimumVersion ? { minimumVersion: selections.wordpress.minimumVersion } : {}),
-    ...(Object.keys(selections.wordpress.packages).length > 0 ? { packages: selections.wordpress.packages } : {}),
+    ...(Object.keys(selections.wordpress.packages).length > 0
+      ? { packages: renamed(selections.wordpress.packages) }
+      : {}),
   };
 
   if (Object.keys(wordpress).length > 0) {

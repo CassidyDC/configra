@@ -1,7 +1,8 @@
 /**
- * Clean consumer installs for a nested project that isn't a WordPress site: a Node.js project whose
- * directories each carry their own tools, one of them inside another. These tests install npm and Composer
- * packages, so they need network access and never run on the development Mac.
+ * Clean consumer installs for nested projects that aren't WordPress sites: a Node.js project whose
+ * directories each carry their own tools, one of them inside another, and an npm workspace root whose
+ * workspaces install from the root. These tests install npm and Composer packages, so they need network
+ * access and never run on the development Mac.
  */
 
 import spawn from "cross-spawn";
@@ -12,7 +13,14 @@ import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output/document.js";
 import { systemRunner } from "../../src/platform/process.js";
-import { mixedPackages, mixedProject, mixedSelections } from "../fixtures/nested.js";
+import {
+  mixedPackages,
+  mixedProject,
+  mixedSelections,
+  workspacePackages,
+  workspaceProject,
+  workspaceSelections,
+} from "../fixtures/nested.js";
 import { tempProject } from "../helpers.js";
 
 const hasPhp = spawn.sync("php", ["--version"]).status === 0;
@@ -199,5 +207,121 @@ describe.skipIf(skip)("nested project consumer installs", () => {
 
     write(`${gen}/unused.js`, "const unused = 1;\n");
     expect(exec(join(root, api), "npm", "run", "lint:js").status).not.toBe(0);
+  }, 1_800_000);
+});
+
+describe.skipIf(skip)("npm workspace consumer installs", () => {
+  it("installs every workspace from the root and runs its checks from the root and the workspace", async () => {
+    const { api, web, billing: service } = workspacePackages;
+    const root = tempProject(workspaceProject());
+    const selections = join(root, "..", "selections.json");
+    const write = (path: string, content: string) => writeFileSync(join(root, path), content);
+
+    writeFileSync(selections, JSON.stringify(workspaceSelections()));
+    expect(git(root, "init", "-q").status).toBe(0);
+
+    const document = await configra(root, "init", "--config", selections, "--install", "--install-hooks");
+
+    expect(document.exitCode, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(
+      document.phases?.map((phase) => `${phase.cwd ?? "."}: ${phase.manager ?? phase.phase} ${phase.status}`),
+    ).toEqual([
+      ".: apply done",
+      ".: npm done",
+      `${service}: npm done`,
+      `${service}: composer done`,
+      ".: activate-hooks done",
+    ]);
+
+    // The root holds the one lockfile for every workspace, and the directory outside the workspace has its own.
+    expect(existsSync(join(root, "package-lock.json"))).toBe(true);
+    expect(existsSync(join(root, service, "package-lock.json"))).toBe(true);
+
+    for (const workspace of [api.path, web.path, "packages/shared"]) {
+      expect(existsSync(join(root, workspace, "package-lock.json")), workspace).toBe(false);
+    }
+
+    for (const directory of [".", api.path, web.path, service]) {
+      for (const script of ["lint", "format:check"]) {
+        const result = exec(join(root, directory), "npm", "run", script);
+
+        expect(result.status, `${directory} ${script}: ${result.output}`).toBe(0);
+      }
+    }
+
+    // A problem in a selected workspace fails its script and the root's aggregate, and a problem in the
+    // workspace that isn't selected fails the root's own checks.
+    write(`${api.path}/src/unused.js`, "const unused = 1;\n");
+    expect(exec(join(root, api.path), "npm", "run", "lint:js").status).not.toBe(0);
+    expect(exec(root, "npm", "run", "lint").status).not.toBe(0);
+    expect(exec(root, "npm", "run", "lint:local").status).toBe(0);
+    rmSync(join(root, api.path, "src/unused.js"));
+    write("packages/shared/unused.js", "const unused = 1;\n");
+    expect(exec(root, "npm", "run", "lint:local").status).not.toBe(0);
+    rmSync(join(root, "packages/shared/unused.js"));
+    write(`${web.path}/src/any.ts`, "export const value: any = 1;\n");
+    expect(exec(join(root, web.path), "npm", "run", "lint:js").status).not.toBe(0);
+    rmSync(join(root, web.path, "src/any.ts"));
+
+    // A fresh clone needs one npm install at the root for every workspace's checks.
+    const commit = (message: string) =>
+      git(root, "-c", "user.name=T", "-c", "user.email=t@e.com", "commit", "-qm", message);
+
+    expect(git(root, "add", "-A").status).toBe(0);
+
+    const first = commit("Set up");
+
+    expect(first.status, `${first.stdout}${first.stderr}`).toBe(0);
+
+    const checkout = join(tempProject(), "checkout");
+
+    expect(git(root, "clone", "-q", ".", checkout).status).toBe(0);
+    expect((await configra(checkout, "update", "--dry-run", "--exit-code")).exitCode).toBe(0);
+
+    const installed = exec(checkout, "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund");
+
+    expect(installed.status, installed.output).toBe(0);
+
+    for (const directory of [api.path, web.path]) {
+      for (const script of ["lint", "format:check"]) {
+        const result = exec(join(checkout, directory), "npm", "run", script);
+
+        expect(result.status, `${directory} ${script}: ${result.output}`).toBe(0);
+      }
+    }
+
+    // The root's hooks run each workspace's tools in its directory on the staged files inside it.
+    const rejected: Array<[string, string, string]> = [
+      [`${api.path}/src/unused.js`, "const unused = 1;\n", "unused"],
+      [`${web.path}/src/any.ts`, "export const value: any = 1;\n", "no-explicit-any"],
+      ["packages/shared/unused.js", "const unused = 1;\n", "unused"],
+    ];
+
+    for (const [path, content, problem] of rejected) {
+      write(path, content);
+      expect(git(root, "add", "--", path).status).toBe(0);
+
+      const result = commit("Add");
+      const output = `${result.stdout}${result.stderr}`;
+
+      expect(result.status, `${path}: ${output}`).not.toBe(0);
+      expect(output, path).toContain(problem);
+      expect(git(root, "rm", "-q", "--cached", "--", path).status).toBe(0);
+      rmSync(join(root, path));
+    }
+
+    write(`${api.path}/src/extra.js`, "export const extra = 1;\n");
+    write(`${web.path}/src/extra.ts`, "export const extra: number = 1;\n");
+    expect(git(root, "add", "--", `${api.path}/src/extra.js`, `${web.path}/src/extra.ts`).status).toBe(0);
+
+    const accepted = commit("Add");
+
+    expect(accepted.status, `${accepted.stdout}${accepted.stderr}`).toBe(0);
+
+    // Repeating the install changes nothing.
+    const repeated = await configra(root, "update", "--install");
+
+    expect(repeated.exitCode, JSON.stringify(repeated.diagnostics)).toBe(0);
+    expect(git(root, "status", "--porcelain").stdout).toBe("");
   }, 1_800_000);
 });

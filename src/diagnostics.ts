@@ -43,8 +43,11 @@ export const diagnosticCatalog = {
   SELECTION_PACKAGES_UNSUPPORTED: "Packages were selected for a preset that doesn't use them.",
   SELECTION_INVALID_PACKAGE: "A package path has a character the generated globs and scripts can't hold.",
   SELECTION_PACKAGE_OUTSIDE_PROJECT: "A package path leaves the project.",
-  SELECTION_PACKAGE_NOT_FOUND: "A package path isn't an existing directory or must-use plugin file.",
+  SELECTION_PACKAGE_NOT_FOUND:
+    "A package isn't an existing directory, must-use plugin file, or registered npm workspace.",
   SELECTION_PACKAGE_SYMLINK: "A package path is a symbolic link, which Configra doesn't follow.",
+  SELECTION_WORKSPACE_BY_PATH: "An npm workspace was selected by its path instead of its registered name.",
+  SELECTION_WORKSPACE_DUPLICATE: "Two npm workspaces of the project register the same name.",
   SELECTION_PACKAGE_PRESET_UNSUPPORTED: "A nested package has a preset that can't be nested.",
   SELECTION_PACKAGE_TOOL_ROOT_ONLY: "A nested package lists a tool that only the project root sets up.",
   SELECTION_OVERRIDE_UNUSED: "The overrides name a package that isn't selected.",
