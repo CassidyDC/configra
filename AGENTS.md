@@ -20,10 +20,11 @@ npm run typecheck     # Type-check source, tests, and scripts with tsc
 npm test              # Run the offline unit and integration tests with Vitest
 npm run test:smoke    # Build, pack, install into a clean consumer, and run the installed CLI
 npm run test:consumer # Install generated setups with npm and Composer and run their checks
+npm run test:vm       # Run test:smoke and test:consumer in fresh macOS and Ubuntu Tart VMs
 npm run build         # Compile src/ to dist/ and copy runtime assets
 ```
 
-Run `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test` before committing. Run `npm run test:smoke` when a change affects the build, the packed files, or the CLI entry point. Run `npm run test:consumer` when a preset, tool renderer, or dependency set changes.
+Run `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test` before committing. Run `npm run test:smoke` when a change affects the build, the packed files, or the CLI entry point. Run `npm run test:consumer` when a preset, tool renderer, or dependency set changes. Both install npm and Composer packages and run their code, so never run them on the development Mac: run them through `npm run test:vm`, which runs them in fresh macOS and Ubuntu Tart VMs and deletes the VMs afterwards. The script creates only VMs named `configra-test-*` and never starts, changes, or deletes any other VM.
 
 ## Code conventions
 
