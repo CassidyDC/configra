@@ -35,6 +35,12 @@
   "bin": {
     "configra": "./dist/cli/index.js"
   },
+  "exports": {
+    "./package.json": "./package.json",
+    "./schemas/config.v1.json": "./dist/schemas/config.v1.json",
+    "./schemas/output.v1.json": "./dist/schemas/output.v1.json",
+    "./schemas/version.v1.json": "./dist/schemas/version.v1.json"
+  },
   "files": [
     "dist",
     "CHANGELOG.md"
