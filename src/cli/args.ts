@@ -154,14 +154,7 @@ export function parseCliArgs(argv: readonly string[]): ParseResult {
       }
     }
 
-    if (
-      option.values &&
-      option.type === "string" &&
-      !option.multiple &&
-      option.name !== "languages" &&
-      option.name !== "ui" &&
-      option.name !== "tools"
-    ) {
+    if (option.values && option.type === "string" && !option.multiple && !option.list) {
       const value = values[option.name] as string;
 
       if (!option.values.includes(value)) {
