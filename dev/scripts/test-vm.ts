@@ -1,0 +1,314 @@
+/**
+ * VM Test Runner
+ * @file Runs the smoke and consumer tests in fresh macOS and Ubuntu Tart VMs, then deletes the VMs.
+ *
+ * These tests install npm and Composer packages and run their code, so they never run on the development
+ * Mac itself. The script clones each base image under a name that starts with `configra-test-`, copies
+ * the working tree into the clone through a read-only share, installs Node.js, PHP, Composer, and Git,
+ * runs `npm run test:smoke` and `npm run test:consumer`, and deletes the clone by its exact name. It never
+ * starts, changes, or deletes a VM it didn't create.
+ *
+ * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one.
+ * Each VM's output is also written to `.cache/test-vm/<os>.log`.
+ */
+
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const nodeVersion = "24.15.0";
+const shareName = "configra";
+
+interface Target {
+  os: "macos" | "ubuntu";
+  image: string;
+  memory: number;
+  cpu: number;
+
+  /** Where the read-only share appears in the guest after `mount` runs. */
+  share: string;
+  provision: string;
+}
+
+/** The commands every guest runs once Node.js, PHP, Composer, and Git are installed. */
+const runTests = [
+  'rm -rf "$HOME/configra" && mkdir -p "$HOME/configra"',
+  'tar -xzf "$SHARE/tree.tgz" -C "$HOME/configra"',
+  'cd "$HOME/configra"',
+  "node --version && npm --version && php --version | head -1 && composer --version && git --version",
+  "npm ci --no-audit --no-fund",
+  "export CONFIGRA_EXPECT_PHP=1",
+  "npm run test:smoke",
+  "npm run test:consumer",
+];
+
+const targets: Target[] = [
+  {
+    os: "macos",
+    image: "ghcr.io/cirruslabs/macos-tahoe-base:latest",
+    memory: 6144,
+    cpu: 4,
+    share: `/Volumes/My Shared Files/${shareName}`,
+    provision: [
+      'eval "$(/opt/homebrew/bin/brew shellenv)"',
+      "export NONINTERACTIVE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1",
+      "brew install php composer git",
+      `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-darwin-arm64.tar.gz | tar -xz -C "$HOME"`,
+      `export PATH="$HOME/node-v${nodeVersion}-darwin-arm64/bin:$PATH"`,
+    ].join("\n"),
+  },
+  {
+    os: "ubuntu",
+    image: "ghcr.io/cirruslabs/ubuntu:24.04",
+    memory: 4096,
+    cpu: 4,
+    share: `/mnt/shared/${shareName}`,
+    provision: [
+      "export DEBIAN_FRONTEND=noninteractive",
+      "sudo mkdir -p /mnt/shared",
+      "mountpoint -q /mnt/shared || sudo mount -t virtiofs com.apple.virtio-fs.automount /mnt/shared",
+      "sudo -E apt-get update -qq",
+      "sudo -E apt-get install -y -qq software-properties-common curl ca-certificates git unzip xz-utils",
+      // Ubuntu's own packages stop at an older PHP, so install the latest release from the ondrej/php source.
+      "sudo -E add-apt-repository -y ppa:ondrej/php",
+      "sudo -E apt-get update -qq",
+      "PHP=$(apt-cache search --names-only '^php[0-9]+\\.[0-9]+-cli$' | cut -d' ' -f1 | sed 's/-cli$//' | sort -V | tail -1)",
+      'sudo -E apt-get install -y -qq "$PHP-cli" "$PHP-mbstring" "$PHP-xml" "$PHP-zip" "$PHP-curl"',
+      "curl -fsSL https://getcomposer.org/installer -o /tmp/composer-setup.php",
+      "sudo php /tmp/composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer",
+      `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-linux-arm64.tar.xz | tar -xJ -C "$HOME"`,
+      `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:$PATH"`,
+    ].join("\n"),
+  },
+];
+
+/**
+ * Runs Tart and returns its result without throwing.
+ */
+function tart(...args: string[]): { status: number | null; stdout: string; stderr: string } {
+  const result = spawnSync("tart", args, { encoding: "utf8" });
+
+  return { status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+}
+
+/**
+ * Counts the macOS VMs running now, whoever created them.
+ */
+function runningMacGuests(): number {
+  const listing = JSON.parse(tart("list", "--format", "json").stdout || "[]") as Array<{
+    Name: string;
+    Running?: boolean;
+    State?: string;
+  }>;
+
+  return listing
+    .filter((vm) => vm.Running === true || vm.State === "running")
+    .filter((vm) => {
+      const details = JSON.parse(tart("get", vm.Name, "--format", "json").stdout || "{}") as { OS?: string };
+
+      return details.OS === "darwin";
+    }).length;
+}
+
+/**
+ * Packs the working tree, tracked files and untracked files Git doesn't ignore, into a tarball.
+ */
+function packWorkingTree(directory: string): void {
+  const listed = spawnSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+
+  if (listed.status !== 0) {
+    throw new Error(`git ls-files failed: ${listed.stderr}`);
+  }
+
+  // Tracked files deleted in the working tree are left out, as they would be from a commit.
+  const files = listed.stdout.split("\0").filter((path) => path !== "" && existsSync(join(root, path)));
+  const list = join(directory, "files.txt");
+
+  writeFileSync(list, `${files.join("\0")}\0`);
+
+  const packed = spawnSync("tar", ["-czf", join(directory, "tree.tgz"), "--null", "-T", list], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, COPYFILE_DISABLE: "1" },
+  });
+
+  if (packed.status !== 0) {
+    throw new Error(`tar failed: ${packed.stderr}`);
+  }
+}
+
+/** Clones this run created, which are the only VMs it may stop or delete. */
+const created = new Set<string>();
+
+/** The `tart run` processes this run started, by clone name. */
+const running = new Map<string, ChildProcess>();
+
+/**
+ * Stops and deletes one clone this run created, by its exact name.
+ */
+function removeClone(name: string): void {
+  if (!created.has(name)) {
+    return;
+  }
+
+  tart("stop", name, "--timeout", "30");
+  running.get(name)?.kill();
+  running.delete(name);
+  tart("delete", name);
+  created.delete(name);
+}
+
+/**
+ * Waits until the guest agent answers, so `tart exec` can run commands.
+ */
+async function waitForAgent(name: string): Promise<void> {
+  const deadline = Date.now() + 300_000;
+
+  while (Date.now() < deadline) {
+    if (tart("exec", name, "true").status === 0) {
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+
+  throw new Error(`${name} didn't start its guest agent within 5 minutes.`);
+}
+
+/**
+ * Runs a shell script in the guest, prefixing each output line and copying it to the log.
+ */
+function execScript(name: string, os: string, script: string, log: NodeJS.WritableStream): Promise<number> {
+  return new Promise((resolve) => {
+    const child = spawn("tart", ["exec", name, "bash", "-lc", script], { stdio: ["ignore", "pipe", "pipe"] });
+    let pending = "";
+
+    const forward = (chunk: Buffer) => {
+      log.write(chunk);
+      pending += chunk.toString("utf8");
+
+      const lines = pending.split("\n");
+
+      pending = lines.pop() ?? "";
+
+      for (const line of lines) {
+        process.stdout.write(`[${os}] ${line}\n`);
+      }
+    };
+
+    child.stdout.on("data", forward);
+    child.stderr.on("data", forward);
+    child.on("close", (code) => {
+      if (pending !== "") {
+        process.stdout.write(`[${os}] ${pending}\n`);
+      }
+
+      resolve(code ?? 1);
+    });
+  });
+}
+
+/**
+ * Creates a clone, runs the tests in it, and deletes it. Returns whether the tests passed.
+ */
+async function runTarget(target: Target, share: string, logDirectory: string): Promise<boolean> {
+  const name = `configra-test-${randomBytes(4).toString("hex")}-${target.os}`;
+  const log = createWriteStream(join(logDirectory, `${target.os}.log`));
+
+  try {
+    console.log(`[${target.os}] Cloning ${target.image} as ${name}`);
+
+    const cloned = tart("clone", target.image, name);
+
+    if (cloned.status !== 0) {
+      console.error(`[${target.os}] tart clone failed: ${cloned.stderr}`);
+
+      return false;
+    }
+
+    created.add(name);
+    tart("set", name, "--memory", String(target.memory), "--cpu", String(target.cpu));
+
+    const vm = spawn("tart", ["run", name, "--no-graphics", `--dir=${shareName}:${share}:ro`], { stdio: "ignore" });
+
+    running.set(name, vm);
+    await waitForAgent(name);
+
+    const script = [
+      "set -euo pipefail",
+      `export SHARE=${JSON.stringify(target.share)}`,
+      target.provision,
+      ...runTests,
+    ].join("\n");
+
+    const code = await execScript(name, target.os, script, log);
+
+    console.log(`[${target.os}] ${code === 0 ? "Passed" : `Failed with exit code ${code}`}`);
+
+    return code === 0;
+  } catch (error) {
+    console.error(`[${target.os}] ${(error as Error).message}`);
+
+    return false;
+  } finally {
+    log.end();
+    removeClone(name);
+    console.log(`[${target.os}] Deleted ${name}`);
+  }
+}
+
+/**
+ * Deletes every clone this run created and exits, when the run is interrupted.
+ */
+function interrupt(): void {
+  for (const name of [...created]) {
+    removeClone(name);
+  }
+
+  process.exit(130);
+}
+
+process.on("SIGINT", interrupt);
+process.on("SIGTERM", interrupt);
+
+const requested = process.argv.slice(2);
+const selected = targets.filter((target) => requested.length === 0 || requested.includes(target.os));
+
+if (selected.length === 0) {
+  console.error(`Unknown target ${requested.join(", ")}. Use macos, ubuntu, or neither for both.`);
+  process.exit(1);
+}
+
+if (spawnSync("tart", ["--version"]).status !== 0) {
+  console.error("Tart isn't installed. Install it with `brew install cirruslabs/cli/tart`.");
+  process.exit(1);
+}
+
+// Apple's virtualization framework runs at most two macOS guests at once.
+if (selected.some((target) => target.os === "macos") && runningMacGuests() >= 2) {
+  console.error("Two macOS VMs are already running, which is the most macOS allows. Stop one and try again.");
+  process.exit(1);
+}
+
+const share = mkdtempSync(join(tmpdir(), "configra-vm-"));
+const logDirectory = join(root, ".cache", "test-vm");
+
+mkdirSync(logDirectory, { recursive: true });
+
+try {
+  packWorkingTree(share);
+
+  const results = await Promise.all(selected.map((target) => runTarget(target, share, logDirectory)));
+
+  console.log(selected.map((target, index) => `${target.os}: ${results[index] ? "passed" : "failed"}`).join("\n"));
+  process.exitCode = results.every(Boolean) ? 0 : 1;
+} finally {
+  rmSync(share, { recursive: true, force: true });
+}
