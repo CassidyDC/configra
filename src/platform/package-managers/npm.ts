@@ -29,6 +29,25 @@ function workspacePatterns(manifest: unknown): string[] {
 }
 
 /**
+ * Returns whether a path is a workspace member. As npm does, the patterns apply in order: a match adds
+ * the path, and a match of a pattern that starts with `!` removes it again.
+ */
+function isWorkspaceMember(member: string, patterns: readonly string[]): boolean {
+  let included = false;
+
+  for (const pattern of patterns) {
+    const bangs = /^!*/.exec(pattern)?.[0].length ?? 0;
+    const glob = pattern.slice(bangs).replace(/^\.\//, "").replace(/\/+$/, "");
+
+    if (matchesGlob(member, glob)) {
+      included = bangs % 2 === 0;
+    }
+  }
+
+  return included;
+}
+
+/**
  * Returns the root of an enclosing npm workspace that lists `root` as a member, where `npm install` would
  * run instead, or undefined when npm installs in `root` itself.
  */
@@ -43,7 +62,7 @@ export function enclosingWorkspaceRoot(root: string, reader: ProjectReader = dis
         const member = relative(current, root).split(sep).join("/");
         const patterns = workspacePatterns(parseJson(manifest));
 
-        if (patterns.some((pattern) => matchesGlob(member, pattern.replace(/^\.\//, "").replace(/\/+$/, "")))) {
+        if (isWorkspaceMember(member, patterns)) {
           return current;
         }
       } catch {
