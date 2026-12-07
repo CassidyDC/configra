@@ -53,7 +53,8 @@ export function checkSubject(subject, mode) {
   if (mode === "plain") {
     if (TYPE_PREFIX.test(subject)) {
       problems.push("Write a plain subject without a type prefix such as `feat:`.");
-    } else if (!/^\p{Lu}/u.test(subject)) {
+    } else if (/^\p{Ll}/u.test(subject)) {
+      // Only a lowercase start is wrong, so scripts without letter case, digits, and code spans pass.
       problems.push("Start the subject with a capital letter.");
     }
   }

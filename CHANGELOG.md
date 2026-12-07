@@ -55,4 +55,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Raise PHPStan's `phpVersion` to 7.1, the lowest version it accepts, when the selected code declares an older PHP requirement, and report `PLAN_PHPSTAN_VERSION_RAISED` with the declared version.
 - Scan the plugins and themes through a generated `.configra/phpstan-scan.php` that lists whichever content directories exist when PHPStan runs, so adding or removing a plugin no longer reads as drift and a checkout without `mu-plugins/` still runs PHPStan. `php.scanDirectories.remove` entries become excluded paths.
 - Skip the files the project's `.gitignore` matches in ESLint, through `includeIgnoreFile`, and in Stylelint, as Prettier and markdownlint already do.
+- Reject a plain commit subject only when it starts with a lowercase letter, so subjects in scripts without letter case, or that start with a digit or a code span, pass.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.
