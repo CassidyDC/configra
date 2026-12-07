@@ -48,6 +48,7 @@ const site = {
   [`${theme}/style.css`]: "/*\nTheme Name: Brand\nText Domain: brand\n*/\n\nbody {\n\tcolor: #000;\n}\n",
   [`${theme}/main.js`]: "const greeting = 'Hello';\n\nexport default greeting;\n",
   "wp-content/plugins/other/broken.php": "<?php function (\n",
+  "wp-content/mu-plugins/loader.php": "<?php\n",
 };
 
 /**
@@ -162,6 +163,10 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
     }
 
     expect(git(root, "clone", "-q", "-c", "core.autocrlf=true", ".", checkout).status).toBe(0);
+
+    // A checkout without mu-plugins/ plans no drift, and PHPStan skips the missing directory.
+    rmSync(join(checkout, "wp-content/mu-plugins"), { recursive: true });
+    expect((await configra(checkout, "update", "--dry-run", "--exit-code")).exitCode).toBe(0);
 
     for (const [command, ...args] of [
       ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],

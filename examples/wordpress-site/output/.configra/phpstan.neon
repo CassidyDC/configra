@@ -2,6 +2,7 @@
 
 includes:
 	- ../vendor/szepeviktor/phpstan-wordpress/extension.neon
+	- phpstan-scan.php
 
 parameters:
 	level: 5
@@ -20,5 +21,3 @@ parameters:
 			- '*/.cache/*'
 			- '*/*.min.js'
 			- '*/*.min.css'
-	scanDirectories:
-		- ../wp-content/plugins/unselected

@@ -10,7 +10,7 @@ import { defaultExclusions, repositoryExclusion, userExclusion } from "../compon
 import { languages, projects } from "../components/registry.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
-import { hasTypeDependentScripts, readJson, wordpressCandidates } from "./discover.js";
+import { hasTypeDependentScripts, readJson } from "./discover.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
 
 /** Formatting defaults for each standard. The WordPress values match `@wordpress/prettier-config`. */
@@ -140,7 +140,7 @@ export function resolveSettings(
       ? [""]
       : directories.map((path) => `${path}/**/`);
 
-  // PHPStan scans the unselected siblings of the selected directories, whichever layout the site uses.
+  // PHPStan scans the content directories that hold the selected ones, whichever layout the site uses.
   const contentBases = [
     ...new Set(
       selections.packages
@@ -149,14 +149,8 @@ export function resolveSettings(
     ),
   ];
 
-  const scanDirectories = contentBases
-    .flatMap((base) => wordpressCandidates(snapshot, base))
-    .filter(
-      (path) =>
-        !path.endsWith(".php") &&
-        !selections.packages.includes(path) &&
-        !selections.php.scanDirectories.remove.includes(path),
-    )
+  const scanParents = contentBases
+    .flatMap((base) => ["plugins", "mu-plugins", "themes"].map((directory) => `${base}${directory}`))
     .sort();
 
   return {
@@ -171,7 +165,8 @@ export function resolveSettings(
     scopeFiles,
     phpPaths: project.usesPackages ? selections.packages : ["."],
     phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
-    scanDirectories,
+    scanParents,
+    scanExcluded: [...selections.php.scanDirectories.remove].sort(),
     composerDirectories: { vendor: composer.vendor, bin: composer.bin },
     scopePrefixes,
     npmRange: (name, rangeStandard) => {

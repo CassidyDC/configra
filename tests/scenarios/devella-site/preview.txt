@@ -14,6 +14,7 @@ Changes
   create  .configra/eslint.mjs              ESLint rules for the wordpress standard
   create  .configra/markdownlint-cli2.mjs   markdownlint rules and exclusions
   create  .configra/phpcs.xml               PHP_CodeSniffer rules for the wordpress standard
+  create  .configra/phpstan-scan.php        The content directories PHPStan scans for symbols when they exist
   create  .configra/phpstan.neon            PHPStan level 5 analysis of the selected paths
   create  .configra/prettier.mjs            Prettier options derived from the formatting settings
   create  .configra/scripts/commit-msg.mjs  Commit-message check for conventional subjects
