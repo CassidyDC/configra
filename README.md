@@ -109,6 +109,87 @@ In a Node.js project, Configra adds each nested Git repository it finds, such as
 
 To stop using Configra, delete `.configra/config.json` and `.configra/state.json`. The generated files keep working as ordinary project files. The rest of `.configra/` can stay where it is, or you can rename it along with the import lines in the entry files.
 
+### Diagnostic codes
+
+Every diagnostic in the JSON document has a stable `code`, a `severity` of `error`, `warning`, or `info`, and a `message` written for people, which may change between releases. An error stops the run before it writes anything, except for the write, install, and activation failures that happen while it applies. Match on the code, not the message.
+
+| Code                                      | Reports                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `ARG_CONFLICT`                            | Two options that can't be combined were passed.                                |
+| `ARG_INTERACTIVE_NO_TERMINAL`             | `--interactive` was passed without a terminal to prompt in.                    |
+| `ARG_INVALID`                             | The arguments couldn't be parsed.                                              |
+| `ARG_INVALID_OPTION_VALUE`                | An option that takes no value was given one, or one that needs a value wasn't. |
+| `ARG_INVALID_VALUE`                       | An option's value isn't one it accepts.                                        |
+| `ARG_OPTION_NOT_SUPPORTED`                | The command doesn't accept the option.                                         |
+| `ARG_REQUIRES`                            | An option needs another option that wasn't passed.                             |
+| `ARG_UNEXPECTED_ARGUMENT`                 | A positional argument was passed where none is accepted.                       |
+| `ARG_UNKNOWN_COMMAND`                     | The command name isn't `init` or `update`.                                     |
+| `ARG_UNKNOWN_OPTION`                      | An option isn't one Configra knows.                                            |
+| `TARGET_NOT_FOUND`                        | The `--cwd` target isn't an existing directory.                                |
+| `CONFIG_NOT_FOUND`                        | The config file given with `--config` can't be read.                           |
+| `CONFIG_PARSE_ERROR`                      | The saved config isn't valid JSON.                                             |
+| `CONFIG_UNSUPPORTED_VERSION`              | The saved config has no schema version, or one this release doesn't read.      |
+| `CONFIG_INVALID`                          | The saved config doesn't match the config schema.                              |
+| `STATE_PARSE_ERROR`                       | The ownership state isn't valid JSON.                                          |
+| `STATE_UNSUPPORTED_VERSION`               | The ownership state has no schema version, or one this release doesn't read.   |
+| `STATE_INVALID`                           | The ownership state doesn't match its schema.                                  |
+| `STATE_VERSION_DIFFERS`                   | Another Configra release last wrote the project, and the plan changes it.      |
+| `STATE_VERSION_NEWER`                     | A newer Configra release last wrote the project, so this one stops.            |
+| `INIT_CONFIG_EXISTS`                      | `init` found a saved config. Use `update`.                                     |
+| `INIT_WORDPRESS_DETECTED`                 | `init` without `--project` found a WordPress site.                             |
+| `UPDATE_CONFIG_MISSING`                   | `update` found no saved config. Use `init`.                                    |
+| `SELECTION_UNKNOWN_ID`                    | A preset, language, UI framework, standard, or tool ID isn't supported.        |
+| `SELECTION_INVALID_STANDARD`              | A standard is set for a language that doesn't have it.                         |
+| `SELECTION_UNSUPPORTED_STANDARDS`         | The selected standards can't be combined.                                      |
+| `SELECTION_STANDARD_UNUSED`               | A standard is set for a language that isn't selected.                          |
+| `SELECTION_TOOL_NEEDS_LANGUAGE`           | A selected tool needs a language that isn't selected.                          |
+| `SELECTION_UI_NEEDS_LANGUAGE`             | A UI framework needs JavaScript or TypeScript.                                 |
+| `SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK` | A commit-message mode is set without the lefthook tool.                        |
+| `SELECTION_PACKAGES_UNSUPPORTED`          | Packages were selected for a preset that doesn't use them.                     |
+| `SELECTION_INVALID_PACKAGE`               | A package path has a character the generated globs and scripts can't hold.     |
+| `SELECTION_PACKAGE_OUTSIDE_PROJECT`       | A package path leaves the project.                                             |
+| `SELECTION_PACKAGE_NOT_FOUND`             | A package path isn't an existing directory or must-use plugin file.            |
+| `SELECTION_PHP_NEEDS_PACKAGE`             | A WordPress site selected PHP tools without a package to check.                |
+| `SELECTION_PHP_VERSIONS_DIFFER`           | The selected packages require different PHP versions.                          |
+| `SELECTION_WORDPRESS_VERSIONS_DIFFER`     | The selected packages require different WordPress versions.                    |
+| `SELECTION_INVALID_EXCLUSION`             | An exclusion isn't one of the accepted forms.                                  |
+| `SELECTION_UNKNOWN_EXCLUSION`             | An exclusion to remove isn't a default exclusion.                              |
+| `SELECTION_INVALID_REPOSITORY`            | A saved repository path has a character the generated globs can't hold.        |
+| `DISCOVERY_REPOSITORY_UNSUPPORTED`        | A nested Git repository can't be saved, so the checks don't skip it.           |
+| `PLAN_MANIFEST_INVALID`                   | `package.json` or `composer.json` isn't a JSON object.                         |
+| `PLAN_PATH_NOT_A_FILE`                    | A path Configra writes is a directory or another non-file.                     |
+| `PLAN_PATH_UNREADABLE`                    | A path Configra reads can't be read.                                           |
+| `PLAN_RETAINED_CONFIG_INCOMPATIBLE`       | A retained competing config would replace Configra's.                          |
+| `PLAN_ENGINES_BELOW_MINIMUM`              | `engines.node` allows a Node.js version the generated checks don't support.    |
+| `PLAN_COMPOSER_PLUGIN_DENIED`             | `composer.json` denies the plugin that registers the WordPress standard.       |
+| `PLAN_COMPOSER_DIRECTORY_UNSUPPORTED`     | Composer's vendor or bin directory is outside the project.                     |
+| `PLAN_LINE_ENDINGS_RENORMALIZE`           | The line-ending rule is new, so existing files may need renormalizing.         |
+| `PLAN_PHPSTAN_VERSION_RAISED`             | The PHP target is below the lowest version PHPStan accepts.                    |
+| `ENTRY_MISSING_REFERENCE`                 | A project entry file doesn't load the file Configra manages for it.            |
+| `ENTRY_ORPHANED`                          | A project entry file stays, but the file it extends is being removed.          |
+| `ENTRY_RENAME_SUGGESTED`                  | An entry file's name doesn't match the project's module type.                  |
+| `APPLY_CONFLICTS_UNRESOLVED`              | Undecided conflicts kept the plan from applying.                               |
+| `APPLY_PENDING_RUN`                       | An earlier run stopped before it finished.                                     |
+| `APPLY_LOCKED`                            | Another Configra run holds the project's lock.                                 |
+| `APPLY_PROJECT_CHANGED`                   | The project changed after the plan was made.                                   |
+| `APPLY_UNSAFE_PATH`                       | A write would follow a symbolic link or leave the project.                     |
+| `APPLY_WRITE_FAILED`                      | Writing a file failed.                                                         |
+| `PREREQUISITE_MISSING`                    | A program a requested phase needs isn't installed.                             |
+| `PREREQUISITE_UNSUPPORTED`                | A program a requested phase needs is older than the supported minimum.         |
+| `INSTALL_PACKAGE_MANAGER_UNSUPPORTED`     | The project uses a package manager other than npm.                             |
+| `INSTALL_OUTSIDE_SCOPE`                   | npm would install in an enclosing workspace root.                              |
+| `INSTALL_COMPOSER_PLUGIN_DENIED`          | Composer would refuse the plugin that registers the WordPress standard.        |
+| `INSTALL_FAILED`                          | Installing dependencies failed.                                                |
+| `HOOKS_NOT_SELECTED`                      | `--install-hooks` was passed without the lefthook tool.                        |
+| `HOOKS_NO_REPOSITORY`                     | The project isn't in a Git repository.                                         |
+| `HOOKS_NOT_GIT_ROOT`                      | The project isn't the root of its Git repository.                              |
+| `HOOKS_PATH_CUSTOM`                       | Git's `core.hooksPath` points to another hook manager.                         |
+| `HOOKS_EXISTING`                          | The repository has hooks that Lefthook would replace.                          |
+| `HOOKS_LEFTHOOK_MISSING`                  | The Lefthook binary isn't installed.                                           |
+| `HOOKS_ACTIVATION_FAILED`                 | Activating the Git hooks failed.                                               |
+| `HOOKS_CLEANUP`                           | Lefthook's hooks stay installed after the lefthook tool is removed.            |
+| `INTERNAL_ERROR`                          | An unexpected error stopped the run.                                           |
+
 ## Known issues
 
 ### npm peer warnings with the WordPress ESLint setup

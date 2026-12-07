@@ -37,6 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add a `.gitattributes` line-ending rule to the default tools, so a Windows checkout gets the line endings the generated checks require. An existing rule for every file that sets line endings differently raises a conflict.
 - Keep the generated checks and fix commands out of nested Git repositories in a Node.js project. Configra saves each one it finds in the `repositories` list of `.configra/config.json`, so every checkout generates the same ignore rules whether or not it holds them.
 - Add a release workflow that tests the packed tarball in a clean consumer and publishes that same file with npm trusted publishing and provenance.
+- List every diagnostic code and what it reports in the README.
 
 ### Fixed
 

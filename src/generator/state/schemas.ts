@@ -6,7 +6,7 @@
 import { configPath, statePath } from "../../constants.js";
 import { Type, type Static, type TSchema } from "typebox";
 import { Value } from "typebox/value";
-import type { Diagnostic } from "../../contracts.js";
+import type { Diagnostic, DiagnosticCode } from "../../contracts.js";
 import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../../ids.js";
 
 /**
@@ -185,7 +185,7 @@ export type StateEntry = OwnershipState["files"][string];
 /**
  * Validates parsed JSON against a schema and reports each problem as a diagnostic.
  */
-export function validate(schema: TSchema, value: unknown, path: string, code: string): Diagnostic[] {
+export function validate(schema: TSchema, value: unknown, path: string, code: DiagnosticCode): Diagnostic[] {
   if (Value.Check(schema, value)) {
     return [];
   }

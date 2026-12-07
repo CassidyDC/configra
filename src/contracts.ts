@@ -2,9 +2,10 @@
  * Internal request, tool contribution, and plan types shared across the CLI, generator, and components.
  */
 
+import type { Diagnostic, DiagnosticCode, Severity } from "./diagnostics.js";
 import type { CommitMessageMode, LanguageId, PresetId, StandardId, ToolId, UiId } from "./ids.js";
 
-export type { CommitMessageMode, LanguageId, PresetId, StandardId, ToolId, UiId };
+export type { CommitMessageMode, Diagnostic, DiagnosticCode, LanguageId, PresetId, Severity, StandardId, ToolId, UiId };
 
 export type CommandName = "init" | "update";
 
@@ -15,18 +16,6 @@ export type ModuleType = "module" | "commonjs";
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export type JsonObject = { [key: string]: JsonValue };
-
-export type Severity = "error" | "warning" | "info";
-
-/**
- * A stable, machine-readable message about the request, the project, or the plan.
- */
-export interface Diagnostic {
-  code: string;
-  severity: Severity;
-  message: string;
-  path?: string;
-}
 
 /**
  * Formatting settings shared by EditorConfig and Prettier.

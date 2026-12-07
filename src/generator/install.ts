@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { composerInstallerPlugin } from "../constants.js";
-import type { Diagnostic, PlannedCommand, Prerequisite } from "../contracts.js";
+import type { Diagnostic, DiagnosticCode, PlannedCommand, Prerequisite } from "../contracts.js";
 import { findGitRoot } from "../platform/git.js";
 import { projectComposerDirectories } from "../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, installedBinary } from "../platform/package-managers/npm.js";
@@ -149,7 +149,7 @@ function hookPreflight(
   git: Prerequisite | undefined,
   runner: ProcessRunner,
 ): Diagnostic[] {
-  const error = (code: string, message: string): Diagnostic[] => [{ code, severity: "error", message }];
+  const error = (code: DiagnosticCode, message: string): Diagnostic[] => [{ code, severity: "error", message }];
 
   if (!plan.selections.tools.includes("lefthook")) {
     return error("HOOKS_NOT_SELECTED", "--install-hooks needs the lefthook tool. Add lefthook to --tools.");
