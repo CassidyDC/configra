@@ -135,6 +135,19 @@ function renderPhpcsRuleset(settings: ResolvedSettings): string {
     }
   }
 
+  // Both standards require LF, so a CRLF setting changes the line-ending sniff to match the checkout.
+  // The sniff compares the property with the escaped form, such as `\r\n`.
+  if (settings.formatting.endOfLine === "crlf") {
+    lines.push(
+      "",
+      `${unit}<rule ref="Generic.Files.LineEndings">`,
+      `${unit.repeat(2)}<properties>`,
+      `${unit.repeat(3)}<property name="eolChar" value="\\r\\n"/>`,
+      `${unit.repeat(2)}</properties>`,
+      `${unit}</rule>`,
+    );
+  }
+
   lines.push("</ruleset>", "");
 
   return lines.join("\n");

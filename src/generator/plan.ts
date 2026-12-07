@@ -1193,9 +1193,28 @@ export function createPlan(input: PlanInput): Plan {
       npm: managedNames(contributions, "package.json"),
       composer: managedNames(contributions, "composer.json"),
     },
-    writes: mergeWrites(context.writes),
+    writes: withNewFileLineEndings(mergeWrites(context.writes), snapshot, settings.formatting.endOfLine),
     state,
   };
+}
+
+/**
+ * Writes every new file with the configured line ending. An existing file keeps the line ending it has.
+ */
+function withNewFileLineEndings(
+  writes: FileWrite[],
+  snapshot: Snapshot,
+  endOfLine: ResolvedSettings["formatting"]["endOfLine"],
+): FileWrite[] {
+  if (endOfLine !== "crlf") {
+    return writes;
+  }
+
+  return writes.map((write) =>
+    write.content !== null && snapshot.read(write.path) === undefined
+      ? { ...write, content: write.content.replaceAll(/\r?\n/g, "\r\n") }
+      : write,
+  );
 }
 
 /**
