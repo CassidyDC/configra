@@ -2,13 +2,13 @@
  * Resolves project defaults, language and UI selections, formatting, and file scopes once per plan.
  */
 
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { FormatSettings, LanguageId, ModuleType, ResolvedSettings, Selections, StandardId } from "../contracts.js";
 import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
 import { defaultExclusions, repositoryExclusion, userExclusion } from "../components/exclusions.js";
 import { languages, projects } from "../components/registry.js";
 import type { Snapshot } from "../platform/filesystem.js";
+import type { ProjectReader } from "../platform/project.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
 import { hasTypeDependentScripts, readJson } from "./discover.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
@@ -40,14 +40,18 @@ export const formattingDefaults: Record<StandardId, FormatSettings> = {
 /**
  * Finds the nearest `package.json` above the project and returns its explicit module type.
  */
-function enclosingModuleType(root: string): ModuleType | undefined {
+function enclosingModuleType(root: string, reader: ProjectReader): ModuleType | undefined {
   let current = dirname(root);
 
   for (;;) {
     try {
-      const manifest = JSON.parse(readFileSync(join(current, "package.json"), "utf8")) as { type?: unknown };
+      const text = reader.readFile(join(current, "package.json"));
 
-      return manifest.type === "module" || manifest.type === "commonjs" ? manifest.type : undefined;
+      if (text !== undefined) {
+        const manifest = JSON.parse(text) as { type?: unknown };
+
+        return manifest.type === "module" || manifest.type === "commonjs" ? manifest.type : undefined;
+      }
     } catch {
       // No readable manifest here; keep looking upward.
     }
@@ -74,7 +78,7 @@ export function planModuleType(snapshot: Snapshot, pending?: ReadonlySet<string>
     return manifest.type === "module" || manifest.type === "commonjs" ? manifest.type : undefined;
   }
 
-  const enclosing = enclosingModuleType(snapshot.root);
+  const enclosing = enclosingModuleType(snapshot.root, snapshot.reader);
 
   if (enclosing) {
     return enclosing;

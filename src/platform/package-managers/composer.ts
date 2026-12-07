@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CommandSpec } from "../../contracts.js";
 import { normalizeProjectPath } from "../filesystem.js";
+import { diskReader, type ProjectReader } from "../project.js";
 
 /**
  * Composer's vendor and bin directories, as project-relative POSIX paths.
@@ -53,9 +53,9 @@ export function composerDirectories(manifest: unknown): ComposerDirectories {
 /**
  * Reads Composer's directories from the project's composer.json on disk.
  */
-export function projectComposerDirectories(root: string): ComposerDirectories {
+export function projectComposerDirectories(root: string, reader: ProjectReader = diskReader): ComposerDirectories {
   try {
-    return composerDirectories(JSON.parse(readFileSync(join(root, "composer.json"), "utf8")));
+    return composerDirectories(JSON.parse(reader.readFile(join(root, "composer.json")) ?? "null"));
   } catch {
     return composerDirectories(undefined);
   }
@@ -70,11 +70,21 @@ export const composerInstallFromLock: CommandSpec = { executable: "composer", ar
 /**
  * Returns whether Composer records every named package as installed in the project's vendor directory.
  */
-export function composerPackagesInstalled(root: string, names: readonly string[]): boolean {
-  const { vendor } = projectComposerDirectories(root);
+export function composerPackagesInstalled(
+  root: string,
+  names: readonly string[],
+  reader: ProjectReader = diskReader,
+): boolean {
+  const { vendor } = projectComposerDirectories(root, reader);
+
+  const text = reader.readFile(join(root, vendor, "composer", "installed.json"));
+
+  if (text === undefined) {
+    return false;
+  }
 
   try {
-    const installed = JSON.parse(readFileSync(join(root, vendor, "composer", "installed.json"), "utf8")) as {
+    const installed = JSON.parse(text) as {
       packages?: Array<{ name?: unknown }>;
     };
     const found = new Set((installed.packages ?? []).map((entry) => entry.name));
