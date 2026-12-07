@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "configra": "0.1.0",
+  "command": "init",
+  "status": "error",
+  "exitCode": 1,
+  "dryRun": true,
+  "changes": [],
+  "conflicts": [],
+  "dependencies": {
+    "npm": {
+      "add": {},
+      "remove": []
+    },
+    "composer": {
+      "add": {},
+      "remove": []
+    }
+  },
+  "scripts": [],
+  "hooks": [],
+  "commands": [],
+  "diagnostics": [
+    {
+      "code": "SELECTION_PHP_NEEDS_PACKAGE",
+      "severity": "error",
+      "message": "php -l, PHP_CodeSniffer, PHPStan check only selected plugin and theme directories. Select one with --package, or remove the PHP tools from --tools."
+    }
+  ]
+}
