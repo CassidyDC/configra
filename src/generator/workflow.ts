@@ -27,7 +27,7 @@ import {
   type ApplyHooks,
   type RunFiles,
 } from "./apply.js";
-import { checkPrerequisites, discover } from "./discover.js";
+import { checkPrerequisites, discover, registeredWorkspaces } from "./discover.js";
 import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
 import { installWith } from "./install.js";
 import { plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
@@ -40,6 +40,7 @@ import { aggregateScripts } from "./plan/scripts.js";
 import { serializeState } from "./serialize.js";
 import { resolveSettings } from "./resolve.js";
 import { isPackageFile, withWordPressDefaults } from "./wordpress.js";
+import { duplicateWorkspaces, scopedName } from "./workspaces.js";
 import { configSchema, type SavedConfig } from "../schemas/config.js";
 import { stateSchema, type OwnershipState } from "../schemas/state.js";
 import { parseVersioned } from "../schemas/validate.js";
@@ -209,6 +210,68 @@ function idleDiagnostics(
 }
 
 /**
+ * Resolves each selected npm workspace from the name the project registers it under to its directory, so
+ * everything after this goes by paths, and records the name each one is saved under. In the nested layout
+ * a workspace must be selected by that name, and the registered names must be unique.
+ */
+function resolveWorkspaces(
+  snapshot: Snapshot,
+  selections: Selections,
+): { selections: Selections; diagnostics: Diagnostic[] } {
+  const registered = registeredWorkspaces(snapshot);
+  const nested = selections.layout === "nested";
+  const diagnostics: Diagnostic[] = nested ? duplicateWorkspaces(registered) : [];
+  const paths = new Map(registered.map((workspace) => [workspace.name, workspace.path]));
+  const names = new Map(registered.map((workspace) => [workspace.path, workspace.name]));
+  const workspaces: Record<string, string> = {};
+
+  for (const entry of selections.packages) {
+    const path = paths.get(entry);
+    const problem = path === undefined ? undefined : unsupportedPathCharacter(path);
+    const name = names.get(realSpelling(snapshot.root, entry, snapshot.reader));
+
+    if (path !== undefined && problem === undefined) {
+      workspaces[path] = entry;
+    } else if (path !== undefined) {
+      diagnostics.push({
+        code: "SELECTION_INVALID_PACKAGE",
+        severity: "error",
+        path: entry,
+        message: `The npm workspace ${entry} is in ${JSON.stringify(path)}, and that path ${problem}. The generated globs and scripts use package paths as written, so they may hold only letters, digits, spaces, ".", "_", and "-". Rename the directory to select it.`,
+      });
+    } else if (scopedName.test(entry)) {
+      diagnostics.push({
+        code: "SELECTION_PACKAGE_NOT_FOUND",
+        severity: "error",
+        path: entry,
+        message: `${entry} isn't an npm workspace that this project's package.json registers.`,
+      });
+    } else if (nested && name !== undefined) {
+      diagnostics.push({
+        code: "SELECTION_WORKSPACE_BY_PATH",
+        severity: "error",
+        path: entry,
+        message: `${entry} is the npm workspace ${name}, and a workspace is selected by its name. Pass --package ${name}, or list ${JSON.stringify(name)} under packages.`,
+      });
+    }
+  }
+
+  const resolved = <T>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).map(([entry, value]) => [paths.get(entry) ?? entry, value]));
+
+  return {
+    diagnostics,
+    selections: {
+      ...selections,
+      packages: [...new Set(selections.packages.map((entry) => paths.get(entry) ?? entry))].sort(),
+      overrides: resolved(selections.overrides),
+      wordpress: { ...selections.wordpress, packages: resolved(selections.wordpress.packages) },
+      workspaces,
+    },
+  };
+}
+
+/**
  * Validates selected plugin and theme paths against the project before resolving settings, and returns
  * them spelled the way the filesystem spells them.
  */
@@ -370,7 +433,7 @@ function planPackages(
       children: childScripts(node.children, node.path, plans),
     });
 
-    plans.push({ path: node.path, plan, settings });
+    plans.push({ path: node.path, plan, settings, ...(node.workspace ? { workspace: true } : {}) });
   }
 
   return plans.sort((a, b) => a.path.localeCompare(b.path));
@@ -428,8 +491,12 @@ function plannedCommands(plan: Plan, args: WorkflowRequest, snapshot: Snapshot):
   const root = snapshot.root;
   const commands: PlannedCommand[] = [];
   const changed = (path: string) => plan.changes.some((change) => change.path === path);
+  const manifestChanged = (nested: Plan) => nested.changes.some((change) => change.path === "package.json");
 
-  if (changed("package.json") || args.install) {
+  // npm installs a workspace's packages from the project root, which holds the lockfile.
+  const workspaceChanged = plan.packages.some((item) => item.workspace === true && manifestChanged(item.plan));
+
+  if (changed("package.json") || workspaceChanged || args.install) {
     const workspaceRoot = enclosingWorkspaceRoot(root, snapshot.reader);
 
     commands.push({
@@ -448,11 +515,11 @@ function plannedCommands(plan: Plan, args: WorkflowRequest, snapshot: Snapshot):
     commands.push({ phase: "install", manager: "composer", ...composer, cwd: ".", approved: args.install });
   }
 
-  // Each nested package installs its own tools in its own directory.
-  for (const { path, plan: nested } of plan.packages) {
-    const manifestChanged = nested.changes.some((change) => change.path === "package.json");
+  // Each nested package installs its own tools in its own directory, except a workspace's npm packages.
+  for (const { path, plan: nested, workspace } of plan.packages) {
+    const independent = workspace !== true && nested.managedPackages.npm.length > 0;
 
-    if (nested.managedPackages.npm.length > 0 && (manifestChanged || args.install)) {
+    if (independent && (manifestChanged(nested) || args.install)) {
       commands.push({
         phase: "install",
         manager: "npm",
@@ -689,26 +756,32 @@ export function planWorkflow(
     return { ...result, report: fail(report, []) };
   }
 
-  const validated = validatePackages(snapshot, normalized.selections);
+  const resolved = resolveWorkspaces(snapshot, normalized.selections);
+
+  if (resolved.diagnostics.length > 0) {
+    return { ...result, report: fail(report, resolved.diagnostics) };
+  }
+
+  const validated = validatePackages(snapshot, resolved.selections);
 
   if (validated.diagnostics.length > 0) {
     return { ...result, report: fail(report, validated.diagnostics) };
   }
 
-  const repositories = savedRepositories(normalized.selections, discovery.repositories);
+  const repositories = savedRepositories(resolved.selections, discovery.repositories);
 
   report.diagnostics.push(...repositories.diagnostics);
 
   // A path typed in another case is saved the way the filesystem spells it, with its overrides.
   const respelled = new Map(
-    normalized.selections.packages.map((path) => [path, realSpelling(snapshot.root, path, snapshot.reader)]),
+    resolved.selections.packages.map((path) => [path, realSpelling(snapshot.root, path, snapshot.reader)]),
   );
 
   const spelled = {
-    ...normalized.selections,
+    ...resolved.selections,
     packages: validated.packages,
     overrides: Object.fromEntries(
-      Object.entries(normalized.selections.overrides).map(([path, value]) => [respelled.get(path) ?? path, value]),
+      Object.entries(resolved.selections.overrides).map(([path, value]) => [respelled.get(path) ?? path, value]),
     ),
     repositories: repositories.paths,
   };
@@ -747,8 +820,8 @@ export function planWorkflow(
       ...detected.selections.overrides,
       ...Object.fromEntries(
         graph.packages.map((node) => [
-          node.id,
-          { ...detected.selections.overrides[node.id], project: node.selections.project },
+          node.path,
+          { ...detected.selections.overrides[node.path], project: node.selections.project },
         ]),
       ),
     },
@@ -756,7 +829,7 @@ export function planWorkflow(
       ...detected.selections.wordpress,
       packages: {
         ...detected.selections.wordpress.packages,
-        ...Object.fromEntries(graph.packages.flatMap((node) => (node.names ? [[node.id, node.names]] : []))),
+        ...Object.fromEntries(graph.packages.flatMap((node) => (node.names ? [[node.path, node.names]] : []))),
       },
     },
   };

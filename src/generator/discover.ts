@@ -8,6 +8,7 @@ import { probeVersion, type ProcessRunner } from "../platform/process.js";
 import { detectRootPackage } from "./headers.js";
 import type { ProjectReader } from "../platform/project.js";
 import { parseJson } from "../platform/json.js";
+import { matchWorkspaces, type Workspace } from "./workspaces.js";
 
 /** Directories the scanner never enters. Recursive checks treat them as out of scope too. */
 export const skippedDirectories = new Set([
@@ -60,6 +61,9 @@ interface Scan {
 
   /** Project-relative paths of the directories below the root that hold a manifest of their own. */
   manifests: string[];
+
+  /** The ones among them that hold a `package.json`. */
+  npmManifests: string[];
 }
 
 /**
@@ -70,6 +74,7 @@ function scanProject(root: string, reader: ProjectReader): Scan {
   const typeDependent: string[] = [];
   const repositories: string[] = [];
   const manifests = new Set<string>();
+  const npmManifests = new Set<string>();
   const queue: Array<{ path: string; depth: number }> = [{ path: root, depth: 0 }];
   let seen = 0;
 
@@ -101,6 +106,10 @@ function scanProject(root: string, reader: ProjectReader): Scan {
 
       if (manifestNames.has(entry.name) && current.depth > 0) {
         manifests.add(toProjectPath(root, current.path));
+
+        if (entry.name === "package.json") {
+          npmManifests.add(toProjectPath(root, current.path));
+        }
       }
 
       if (entry.name.endsWith(".d.ts") || /\.min\.(js|css)$/.test(entry.name)) {
@@ -122,6 +131,7 @@ function scanProject(root: string, reader: ProjectReader): Scan {
     typeDependent,
     repositories: repositories.sort(),
     manifests: [...manifests].filter((path) => unsupportedPathCharacter(path) === undefined).sort(),
+    npmManifests: [...npmManifests].sort(),
   };
 }
 
@@ -255,6 +265,16 @@ function projectScan(snapshot: Snapshot): Scan {
 }
 
 /**
+ * Lists the npm workspaces the project's root `package.json` registers. Patterns with wildcards find the
+ * directories the bounded project scan reaches.
+ */
+export function registeredWorkspaces(snapshot: Snapshot): Workspace[] {
+  return matchWorkspaces(readJson(snapshot, "package.json"), projectScan(snapshot).npmManifests, (path) =>
+    snapshot.exists(`${path}/package.json`) ? (readJson(snapshot, `${path}/package.json`) ?? {}) : undefined,
+  );
+}
+
+/**
  * Returns whether the project has script files whose module system follows `package.json#type`. Files
  * such as `.mjs` and `.cjs` declare their own module system, so a new manifest can't change how they run.
  * Paths an interrupted Configra run wrote are ignored, so a retry plans the same module type.
@@ -285,6 +305,7 @@ export function discover(snapshot: Snapshot): Omit<DiscoveryReport, "prerequisit
   return {
     wordpress: detectWordPress(snapshot),
     packages: projectScan(snapshot).manifests,
+    workspaces: registeredWorkspaces(snapshot),
     repositories: projectScan(snapshot).repositories,
     languages: order.filter((language) => languages.includes(language)),
     ui,

@@ -151,7 +151,7 @@ export const options: OptionSpec[] = [
     placeholder: "<path>",
     commands: workflow,
     description:
-      "Select a plugin or theme directory, relative to the target, or with --layout nested any project directory. Repeat for more. Pass --package= to clear the list.",
+      "Select a plugin or theme directory, relative to the target, or with --layout nested any project directory, or an npm workspace by its name. Repeat for more. Pass --package= to clear the list.",
   },
   {
     name: "layout",

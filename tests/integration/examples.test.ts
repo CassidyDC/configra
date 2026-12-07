@@ -64,6 +64,27 @@ const examples: Array<{
     },
   },
   {
+    name: "node-workspaces",
+    description:
+      "An npm workspace root in the nested layout: two workspaces selected by their registered names, which npm installs from the root, beside one the root checks.",
+    selections: {
+      version: 1,
+      project: "node",
+      layout: "nested",
+      packages: ["@example/api", "@example/web"],
+      overrides: { "@example/web": { languages: ["typescript"], ui: ["react"] } },
+    },
+    files: {
+      "package.json":
+        '{\n  "name": "example",\n  "private": true,\n  "type": "module",\n  "workspaces": [\n    "packages/*"\n  ]\n}\n',
+      "packages/api/package.json": '{\n  "name": "@example/api",\n  "type": "module"\n}\n',
+      "packages/api/index.js": "export const api = 1;\n",
+      "packages/web/package.json": '{\n  "name": "@example/web",\n  "type": "module"\n}\n',
+      "packages/web/title.tsx": "export function Title() {\n  return <h1>Hello</h1>;\n}\n",
+      "packages/shared/package.json": '{\n  "name": "@example/shared",\n  "type": "module"\n}\n',
+    },
+  },
+  {
     name: "wordpress-site",
     description: "A full WordPress site that checks one plugin and one theme beside an unselected plugin.",
     selections: {

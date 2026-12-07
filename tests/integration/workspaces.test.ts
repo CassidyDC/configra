@@ -1,0 +1,268 @@
+/**
+ * npm workspaces in the nested layout: each workspace selected by the name the project registers it under,
+ * checked in its own directory, and installed from the project root, which holds the lockfile.
+ */
+
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { workspacePackages, workspaceProject, workspaceSelections } from "../fixtures/nested.js";
+import { pluginFile, siteWith } from "../fixtures/wordpress.js";
+import { accept, directoryRunner, runJson, runTerminal, tempProject } from "../helpers.js";
+import { recordStagedRun } from "../hooks.js";
+
+const { api, web, billing } = workspacePackages;
+const nested = ["init", "--project", "node", "--layout", "nested"];
+const npm = "npm install --ignore-scripts --no-audit --no-fund";
+
+/**
+ * Reads a project file.
+ */
+function read(root: string, path: string): string {
+  return readFileSync(join(root, path), "utf8");
+}
+
+/**
+ * Reads a project JSON file.
+ */
+function readJson<T = Record<string, unknown>>(root: string, path: string): T {
+  return JSON.parse(read(root, path)) as T;
+}
+
+/**
+ * Returns a diagnostic code list.
+ */
+function codes(document: { diagnostics: Array<{ code: string }> }): string[] {
+  return document.diagnostics.map((diagnostic) => diagnostic.code);
+}
+
+/**
+ * Creates the workspace project and returns its root and the selections file a caller passes with `--config`.
+ */
+function workspace(extra: Record<string, string> = {}): { root: string; config: string } {
+  const root = tempProject({ ...workspaceProject(), ...extra });
+  const config = join(root, "..", "selections.json");
+
+  writeFileSync(config, JSON.stringify(workspaceSelections()));
+
+  return { root, config };
+}
+
+describe("npm workspaces in the nested layout", () => {
+  it("selects each workspace by its registered name and saves it under that name", async () => {
+    const { root, config } = workspace();
+    const { code, document } = await runJson(["init", "--config", config], root);
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+
+    const saved = readJson<{ packages: string[]; overrides: Record<string, unknown> }>(root, ".configra/config.json");
+
+    expect(saved.packages).toEqual([api.name, web.name, billing]);
+    expect(saved.overrides).toEqual({
+      [api.name]: { project: "node" },
+      [web.name]: { languages: ["typescript"], ui: ["react"], project: "node" },
+      [billing]: { languages: ["php"], project: "node" },
+    });
+    expect(document.selections?.packages).toEqual(saved.packages);
+
+    // Each workspace's tooling sits in its directory, and everything else goes by that path.
+    expect(read(root, `${api.path}/.configra/eslint.mjs`)).toContain("configra/javascript");
+    expect(read(root, `${web.path}/.configra/eslint.mjs`)).toContain("typescript-eslint");
+    expect(read(root, ".prettierignore")).toContain(`/${api.path}/\n`);
+    expect(read(root, ".prettierignore")).not.toContain("shared");
+    expect(document.scripts.filter((script) => script.package === api.path).map((script) => script.name)).toContain(
+      "lint",
+    );
+
+    const state = readJson<{ packages: Record<string, unknown> }>(root, ".configra/state.json");
+
+    expect(Object.keys(state.packages)).toEqual([api.path, web.path, billing]);
+
+    // The root's manifest keeps its workspaces, and each workspace's keeps its name.
+    expect(readJson<{ workspaces: string[] }>(root, "package.json").workspaces).toEqual(["packages/*"]);
+    expect(readJson<{ name: string }>(root, `${api.path}/package.json`).name).toBe(api.name);
+  });
+
+  it("replays the saved names on another checkout without drift", async () => {
+    const { root, config } = workspace();
+
+    expect((await runJson(["init", "--config", config], root)).code).toBe(0);
+
+    const checkout = join(tempProject(), "checkout");
+
+    cpSync(root, checkout, { recursive: true });
+
+    for (const directory of [root, checkout]) {
+      const check = await runJson(["update", "--dry-run", "--exit-code"], directory);
+
+      expect(check.code, JSON.stringify(check.document.changes)).toBe(0);
+      expect(check.document.changes).toEqual([]);
+    }
+  });
+
+  it("installs every workspace's npm packages once, from the root that holds the lockfile", async () => {
+    const { root, config } = workspace();
+    const runner = directoryRunner(root);
+    const { code, document } = await runJson(["init", "--config", config, "--install"], root, runner);
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(runner.calls).toEqual([
+      `.: ${npm}`,
+      `${billing}: ${npm}`,
+      `${billing}: composer update --no-scripts --no-interaction --no-progress`,
+    ]);
+    expect(
+      document.phases?.map((phase) => `${phase.cwd ?? "."}: ${phase.manager ?? phase.phase} ${phase.status}`),
+    ).toEqual([".: apply done", ".: npm done", `${billing}: npm done`, `${billing}: composer done`]);
+
+    // A change to one workspace's manifest alone still plans the root's install.
+    const changed = join(root, "..", "changed.json");
+    const selections = workspaceSelections() as { overrides: Record<string, unknown> };
+
+    writeFileSync(
+      changed,
+      JSON.stringify({
+        ...selections,
+        overrides: { ...selections.overrides, [api.name]: { languages: ["javascript", "css"] } },
+      }),
+    );
+
+    const update = await runJson(["update", "--config", changed, "--dry-run"], root);
+
+    expect(update.document.changes.map((change) => change.path)).toContain(`${api.path}/package.json`);
+    expect(update.document.changes.map((change) => change.path)).not.toContain("package.json");
+    expect(update.document.commands.map((command) => `${command.cwd}: ${command.manager}`)).toEqual([".: npm"]);
+  });
+
+  it("visits each selected workspace once from the root and leaves the others to the root's checks", async () => {
+    const { root, config } = workspace();
+
+    expect((await runJson(["init", "--config", config], root)).code).toBe(0);
+
+    const scripts = readJson<{ scripts: Record<string, string> }>(root, "package.json").scripts;
+
+    expect(scripts.lint).toBe(
+      `npm run lint:local && npm --prefix ${api.path} run lint && npm --prefix ${web.path} run lint && npm --prefix ${billing} run lint`,
+    );
+
+    const seen = recordStagedRun(root, [
+      "index.js",
+      `${api.path}/src/index.js`,
+      `${web.path}/src/title.tsx`,
+      "packages/shared/index.js",
+      `${billing}/src/Invoice.php`,
+    ]);
+
+    expect(seen.get(".: eslint")).toEqual(["index.js", "packages/shared/index.js"]);
+    expect(seen.get(`${api.path}: eslint`)).toEqual(["src/index.js"]);
+    expect(seen.get(`${web.path}: eslint`)).toEqual(["src/title.tsx"]);
+    expect(seen.get(`${billing}: phpcs`)).toEqual(["src/Invoice.php"]);
+  });
+
+  it("stops when two registered workspaces share a name, even when neither is selected", async () => {
+    const { root } = workspace({
+      "package.json": `${JSON.stringify({ name: "acme", private: true, workspaces: ["packages/*", "libs/*"] })}\n`,
+      "libs/shared/package.json": `${JSON.stringify({ name: "@acme/shared" })}\n`,
+    });
+
+    const { code, document } = await runJson([...nested, "--package", billing], root);
+
+    expect(code).toBe(1);
+    expect(codes(document)).toEqual(["SELECTION_WORKSPACE_DUPLICATE"]);
+    expect(document.diagnostics[0]?.message).toContain("libs/shared and packages/shared");
+    expect(existsSync(join(root, ".configra"))).toBe(false);
+
+    // The single layout checks everything from the root, so the names don't matter to it.
+    expect((await runJson(["init", "--project", "node"], root)).code).toBe(0);
+  });
+
+  it("stops when a workspace is selected by its path or a name isn't registered", async () => {
+    const { root } = workspace();
+    const path = await runJson([...nested, "--package", api.path], root);
+
+    expect(path.code).toBe(1);
+    expect(codes(path.document)).toEqual(["SELECTION_WORKSPACE_BY_PATH"]);
+    expect(path.document.diagnostics[0]?.message).toContain(`--package ${api.name}`);
+
+    const unknown = await runJson([...nested, "--package", "@acme/missing"], root);
+
+    expect(unknown.code).toBe(1);
+    expect(codes(unknown.document)).toEqual(["SELECTION_PACKAGE_NOT_FOUND"]);
+  });
+
+  it("names a workspace without a manifest name after its folder, as npm does", async () => {
+    const { root } = workspace({ "packages/tools/package.json": "{}\n", "packages/tools/index.js": "export {};\n" });
+    const { code, document } = await runJson([...nested, "--package", "tools"], root);
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual(["tools"]);
+    expect(existsSync(join(root, "packages/tools/.configra/eslint.mjs"))).toBe(true);
+    expect(document.commands.map((command) => `${command.cwd}: ${command.manager ?? command.phase}`)).toEqual([
+      ".: npm",
+      ".: activate-hooks",
+    ]);
+  });
+
+  it("reports the registered workspaces in a dry run", async () => {
+    const { root } = workspace();
+    const { document } = await runJson(["init", "--project", "node", "--dry-run"], root);
+
+    expect(document.discovery?.workspaces).toEqual([
+      { name: api.name, path: api.path },
+      { name: "@acme/shared", path: "packages/shared" },
+      { name: web.name, path: web.path },
+    ]);
+    expect(document.discovery?.packages).toEqual([api.path, "packages/shared", web.path]);
+  });
+
+  it("offers each workspace by its name in the wizard", async () => {
+    const { root } = workspace();
+    const run = await runTerminal(["init"], root, [accept, [api.name], accept, "save"]);
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+
+    const saved = readJson<{ layout: string; packages: string[] }>(root, ".configra/config.json");
+
+    expect(saved.layout).toBe("nested");
+    expect(saved.packages).toEqual([api.name]);
+  });
+});
+
+describe("npm workspaces in the single layout", () => {
+  it("lets a site select a workspace by its name or its path", async () => {
+    const shop = "wp-content/plugins/shop";
+    const other = "wp-content/plugins/other";
+    const root = tempProject(
+      siteWith({
+        "package.json": `${JSON.stringify({ private: true, workspaces: ["wp-content/plugins/*"] })}\n`,
+        [`${shop}/shop.php`]: pluginFile("Shop"),
+        [`${shop}/package.json`]: `${JSON.stringify({ name: "@acme/shop" })}\n`,
+        [`${other}/other.php`]: pluginFile("Other"),
+        [`${other}/package.json`]: `${JSON.stringify({ name: "@acme/other" })}\n`,
+      }),
+    );
+
+    const { code, document } = await runJson(
+      ["init", "--project", "wordpress-site", "--package", "@acme/shop", "--package", other],
+      root,
+    );
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+
+    const saved = readJson<{ packages: string[]; wordpress: { packages: Record<string, unknown> } }>(
+      root,
+      ".configra/config.json",
+    );
+
+    expect(saved.packages).toEqual(["@acme/shop", other]);
+    expect(Object.keys(saved.wordpress.packages).sort()).toEqual(["@acme/shop", other]);
+    expect(read(root, ".configra/phpcs.xml")).toContain(`<file>../${shop}</file>`);
+    expect(read(root, ".configra/phpcs.xml")).toContain(`<file>../${other}</file>`);
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+
+    // The nested layout needs the name for every workspace.
+    expect(codes((await runJson(["update", "--layout", "nested", "--dry-run"], root)).document)).toEqual([
+      "SELECTION_WORKSPACE_BY_PATH",
+    ]);
+  });
+});

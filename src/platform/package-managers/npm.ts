@@ -15,7 +15,7 @@ export const npmInstall: CommandSpec = {
 /**
  * Returns the workspace patterns a manifest declares, in either the array or the object form.
  */
-function workspacePatterns(manifest: unknown): string[] {
+export function workspacePatterns(manifest: unknown): string[] {
   if (!manifest || typeof manifest !== "object") {
     return [];
   }
@@ -32,7 +32,7 @@ function workspacePatterns(manifest: unknown): string[] {
  * Returns whether a path is a workspace member. As npm does, the patterns apply in order: a match adds
  * the path, and a match of a pattern that starts with `!` removes it again.
  */
-function isWorkspaceMember(member: string, patterns: readonly string[]): boolean {
+export function isWorkspaceMember(member: string, patterns: readonly string[]): boolean {
   let included = false;
 
   for (const pattern of patterns) {
@@ -45,6 +45,24 @@ function isWorkspaceMember(member: string, patterns: readonly string[]): boolean
   }
 
   return included;
+}
+
+/**
+ * Returns the name npm registers a workspace under: the name in its manifest, or one made from its folder
+ * and a parent folder that starts with `@`, as npm does for a manifest without a name.
+ */
+export function workspaceName(manifest: unknown, path: string): string {
+  const name = (manifest as { name?: unknown } | undefined)?.name;
+
+  if (typeof name === "string" && name !== "") {
+    return name;
+  }
+
+  const segments = path.split("/");
+  const folder = segments.at(-1) ?? path;
+  const scope = segments.at(-2);
+
+  return scope?.startsWith("@") ? `${scope}/${folder}` : folder;
 }
 
 /**

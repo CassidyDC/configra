@@ -199,6 +199,12 @@ export function renderText(document: OutputDocument, style: Style, target: strin
       lines.push(`  nested candidates   ${discovery.packages.join(", ")}`);
     }
 
+    if (discovery.workspaces.length > 0) {
+      const workspaces = discovery.workspaces.map((workspace) => `${workspace.name} (${workspace.path})`);
+
+      lines.push(`  npm workspaces      ${workspaces.join(", ")}`);
+    }
+
     if (discovery.packageManagers.length > 0) {
       lines.push(`  package managers    ${discovery.packageManagers.join(", ")}`);
     }

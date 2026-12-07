@@ -81,6 +81,9 @@ export interface PackagePlan {
   /** Its plan, with paths relative to the package. */
   plan: Plan;
   settings: ResolvedSettings;
+
+  /** Set for an npm workspace of the project, whose npm packages the project's install covers. */
+  workspace?: boolean;
 }
 
 export interface Plan {

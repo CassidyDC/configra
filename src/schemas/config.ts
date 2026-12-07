@@ -85,7 +85,7 @@ export const configSchema = Type.Object(
     packages: Type.Optional(
       Type.Array(Type.String(), {
         description:
-          "The selected packages, relative to the project root: a WordPress site's plugin and theme directories or single-file must-use plugins, and in the nested layout the directories that get tooling of their own.",
+          "The selected packages, relative to the project root: a WordPress site's plugin and theme directories or single-file must-use plugins, and in the nested layout the directories that get tooling of their own. An npm workspace that the root package.json registers is listed by its registered name instead of its path.",
       }),
     ),
     overrides: Type.Optional(
@@ -178,7 +178,7 @@ export const configSchema = Type.Object(
               ),
               {
                 description:
-                  "The text domain and prefix of each selected plugin or theme, keyed by its path. The plugin or theme at the project root has the key `.`.",
+                  "The text domain and prefix of each selected plugin or theme, keyed by its entry in `packages`. The plugin or theme at the project root has the key `.`.",
               },
             ),
           ),
