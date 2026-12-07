@@ -22,6 +22,7 @@ import type {
 } from "../contracts.js";
 import { tools } from "../components/registry.js";
 import { projectFile as lefthookProjectFile } from "../components/tools/lefthook.js";
+import { phpstanMinimumVersion, phpstanTargetVersion } from "../components/tools/php.js";
 import { renderCommand } from "../components/tools/shared.js";
 import { textHash, type Snapshot } from "../platform/filesystem.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
@@ -938,6 +939,18 @@ export function createPlan(input: PlanInput): Plan {
   const { fields: scripts, summary } = scriptFields(checks);
 
   context.diagnostics.push(...contributions.flatMap((contribution) => contribution.diagnostics));
+
+  if (
+    selections.tools.includes("phpstan") &&
+    phpstanTargetVersion(settings.phpTargetVersion) !== settings.phpTargetVersion
+  ) {
+    context.diagnostics.push({
+      code: "PLAN_PHPSTAN_VERSION_RAISED",
+      severity: "warning",
+      path: ".configra/phpstan.neon",
+      message: `The checked code targets PHP ${settings.phpTargetVersion}, but PHPStan analyses for PHP ${phpstanMinimumVersion} and later, so PHPStan targets ${phpstanMinimumVersion}. Code that only older PHP versions accept may not be reported.`,
+    });
+  }
 
   const composerTools = selections.tools.filter((id) => id === "phpcs" || id === "phpstan");
   const composerManifest = snapshot.read("composer.json");

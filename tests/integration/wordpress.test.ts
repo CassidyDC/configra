@@ -287,6 +287,34 @@ describe("composer.json", () => {
   });
 });
 
+describe("PHPStan's PHP version", () => {
+  it("raises a target below PHPStan's lowest version and warns with the declared one", async () => {
+    const root = tempProject({
+      ...fullSite,
+      "wp-content/plugins/legacy/legacy.php": plugin("Legacy", " * Requires PHP: 5.6\n"),
+    });
+    const { code, document } = await runJson([...site, "--package", "wp-content/plugins/legacy"], root);
+    const warning = document.diagnostics.find((diagnostic) => diagnostic.code === "PLAN_PHPSTAN_VERSION_RAISED");
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(read(root, ".configra/phpstan.neon")).toContain("phpVersion: 70100");
+    expect(warning?.message).toContain("5.6");
+
+    // A saved target is treated the same way.
+    const config = JSON.parse(read(root, ".configra/config.json")) as Record<string, Record<string, unknown>>;
+
+    writeFileSync(
+      join(root, ".configra/config.json"),
+      JSON.stringify({ ...config, php: { ...config.php, targetVersion: "5.4" } }),
+    );
+
+    const saved = await runJson(["update", "--dry-run"], root);
+
+    expect(codes(saved.document)).toContain("PLAN_PHPSTAN_VERSION_RAISED");
+    expect(saved.document.changes.map((change) => change.path)).not.toContain(".configra/phpstan.neon");
+  });
+});
+
 describe("custom Composer directories", () => {
   const packages = ["--package", "wp-content/plugins/shop"];
 
