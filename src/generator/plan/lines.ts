@@ -2,7 +2,7 @@
  * Plans the lines Configra owns in a shared file, such as `.gitignore`, next to the project's own lines.
  */
 
-import type { ChangeDetail, Diagnostic, LinesContribution } from "../../contracts.js";
+import type { ChangeDetail, Contribution, Diagnostic, LinesContribution } from "../../contracts.js";
 import { editLines, splitLines } from "../edits.js";
 import {
   addConflict,
@@ -24,6 +24,44 @@ export interface LineRules {
 
   /** Notes reported when the plan adds lines. */
   notices?: Diagnostic[];
+}
+
+/**
+ * The lines every selected tool needs in one line-based file.
+ */
+export interface LineFile {
+  path: string;
+  lines: string[];
+  reason: string;
+  rules: LineRules;
+}
+
+/**
+ * Combines the tools' lines by file, in path order, keeping each line once in the order tools add it.
+ */
+export function lineFiles(contributions: readonly Contribution[]): LineFile[] {
+  const byPath = new Map<string, { lines: string[]; reasons: string[]; rules: LineRules }>();
+
+  for (const contribution of contributions.flatMap((item) => item.lines)) {
+    const existing = byPath.get(contribution.path) ?? { lines: [], reasons: [], rules: { notices: [] } };
+
+    existing.lines.push(...contribution.lines.filter((line) => !existing.lines.includes(line)));
+    existing.reasons.push(contribution.reason);
+
+    if (contribution.contradicts) {
+      existing.rules.contradicts = contribution.contradicts;
+    }
+
+    if (contribution.notice) {
+      existing.rules.notices?.push(contribution.notice);
+    }
+
+    byPath.set(contribution.path, existing);
+  }
+
+  return [...byPath]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([path, { lines, reasons, rules }]) => ({ path, lines, reason: reasons.join("; "), rules }));
 }
 
 /**
