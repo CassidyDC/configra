@@ -33,7 +33,7 @@ import {
   unsupportedPackageManagers,
 } from "../../generator/install.js";
 import { normalizeSelections } from "../../generator/normalize.js";
-import { configPath, schemaUrlFor, statePath } from "../../constants.js";
+import { composerInstallerPlugin, configPath, schemaUrlFor, statePath } from "../../constants.js";
 import { createPlan, type Plan } from "../../generator/plan.js";
 import { serializeState } from "../../generator/serialize.js";
 import { resolveSettings } from "../../generator/resolve.js";
@@ -209,7 +209,11 @@ function composerCommand(plan: Plan, args: ParsedArgs, snapshot: Snapshot): Comm
   const pending = plan.state.pendingComposer ?? [];
 
   if (plan.changes.some((change) => change.path === "composer.json") || pending.length > 0) {
-    return composerInstall(snapshot.exists("composer.lock"), [...new Set([...managed, ...pending])]);
+    // Composer 2.7 refuses to run while a locked plugin isn't allowed, which is the case for the installer
+    // plugin from the run that removed it until this update drops it, so plugins stay off for that update.
+    const plugins = !pending.includes(composerInstallerPlugin) || managed.includes(composerInstallerPlugin);
+
+    return composerInstall(snapshot.exists("composer.lock"), [...new Set([...managed, ...pending])], { plugins });
   }
 
   if (args.install && managed.length > 0 && !composerPackagesInstalled(snapshot.root, managed, snapshot.reader)) {
