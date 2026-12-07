@@ -2,8 +2,9 @@
  * Renders the published JSON Schemas from the runtime schemas Configra validates against.
  */
 
-import { schemaUrlFor } from "../../constants.js";
-import { configSchema, outputSchema, versionSchema } from "./schemas.js";
+import { schemaUrlFor } from "../constants.js";
+import { configSchema } from "./config.js";
+import { outputSchema, versionSchema } from "./output.js";
 
 /**
  * Returns each published schema file name and its JSON text.

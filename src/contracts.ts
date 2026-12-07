@@ -4,12 +4,36 @@
 
 import type { Diagnostic, DiagnosticCode, Severity } from "./diagnostics.js";
 import type { CommitMessageMode, LanguageId, PresetId, StandardId, ToolId, UiId } from "./ids.js";
+import type {
+  ChangeDetail,
+  Conflict,
+  ConflictAction,
+  DiscoveryReport,
+  PlannedChange,
+  PlannedCommand,
+  Prerequisite,
+} from "./schemas/output.js";
 
-export type { CommitMessageMode, Diagnostic, DiagnosticCode, LanguageId, PresetId, Severity, StandardId, ToolId, UiId };
+export type {
+  ChangeDetail,
+  CommitMessageMode,
+  Conflict,
+  ConflictAction,
+  Diagnostic,
+  DiagnosticCode,
+  DiscoveryReport,
+  LanguageId,
+  PlannedChange,
+  PlannedCommand,
+  Prerequisite,
+  PresetId,
+  Severity,
+  StandardId,
+  ToolId,
+  UiId,
+};
 
 export type CommandName = "init" | "update";
-
-export type ConflictAction = "retain" | "replace";
 
 export type ModuleType = "module" | "commonjs";
 
@@ -173,78 +197,6 @@ export interface Contribution {
   fields: ManifestFieldContribution[];
   competing: CompetingConfig[];
   diagnostics: Diagnostic[];
-}
-
-/**
- * One planned change to a file, as shown in previews and the JSON plan.
- */
-export interface PlannedChange {
-  path: string;
-  action: "create" | "update" | "delete";
-  ownership: "file" | "entry" | "lines" | "fields" | "selections" | "state";
-  reason: string;
-  details: ChangeDetail[];
-}
-
-/**
- * A line or field change inside a shared file.
- */
-export interface ChangeDetail {
-  kind: "add-line" | "remove-line" | "set-field" | "remove-field";
-  target: string;
-  value?: JsonValue;
-  previous?: JsonValue;
-}
-
-/**
- * Existing content that Configra cannot change without a decision.
- */
-export interface Conflict {
-  id: string;
-  path: string;
-  kind: "unowned-content" | "edited-owned" | "deleted-owned" | "competing-config";
-  message: string;
-  options: ConflictAction[];
-  decision?: ConflictAction;
-}
-
-/**
- * A command Configra runs in a later phase, with its working directory relative to the project root.
- */
-export interface PlannedCommand {
-  phase: "install" | "activate-hooks";
-
-  /** The package manager an install command runs. */
-  manager?: "npm" | "composer";
-  executable: string;
-  args: string[];
-  cwd: string;
-  approved: boolean;
-}
-
-/**
- * A tool or runtime the generated checks or requested phases need.
- */
-export interface Prerequisite {
-  name: "node" | "npm" | "git" | "php" | "composer" | "lefthook";
-  required: string;
-  found: string | null;
-  status: "ok" | "missing" | "unsupported";
-  neededFor: string[];
-}
-
-/**
- * Advisory findings about the project that help choose selections.
- */
-export interface DiscoveryReport {
-  wordpress: { kind: "site" | "wp-content" | "ambiguous" | "none"; candidates: string[] };
-
-  /** Nested Git repositories the bounded scan found, relative to the project root. */
-  repositories: string[];
-  languages: LanguageId[];
-  ui: UiId[];
-  packageManagers: string[];
-  prerequisites: Prerequisite[];
 }
 
 /**

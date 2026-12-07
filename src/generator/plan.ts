@@ -39,8 +39,12 @@ import {
   toPointer,
 } from "./edits.js";
 import { toSavedConfig } from "./normalize.js";
-import type { OwnershipState, SavedConfig, StateEntry } from "./state/schemas.js";
+import type { SavedConfig } from "../schemas/config.js";
+import type { DependencyChanges, ScriptSummary } from "../schemas/output.js";
+import type { OwnershipState, StateEntry } from "../schemas/state.js";
 import { configPath, minimums, nodeEngineRange, packageName, statePath } from "../constants.js";
+
+export type { DependencyChanges, ScriptSummary };
 
 /**
  * A file write the apply phase performs. Null content deletes the file.
@@ -71,12 +75,6 @@ export interface PlanInput {
   pending?: ReadonlySet<string>;
 }
 
-export interface ScriptSummary {
-  name: string;
-  command: string;
-  writes: boolean;
-}
-
 export interface Plan {
   selections: Selections;
   config: SavedConfig;
@@ -91,14 +89,6 @@ export interface Plan {
   managedPackages: { npm: string[]; composer: string[] };
   writes: FileWrite[];
   state: OwnershipState;
-}
-
-/**
- * Dependency declarations a plan adds or removes, per package manager.
- */
-export interface DependencyChanges {
-  npm: { add: Record<string, string>; remove: string[] };
-  composer: { add: Record<string, string>; remove: string[] };
 }
 
 /**

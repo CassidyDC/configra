@@ -1,0 +1,194 @@
+/**
+ * The schemas of the JSON documents Configra prints: the run document, published as `output.v1.json`, and
+ * the version document, published as `version.v1.json`. The contract types derive from them.
+ */
+
+import { Type, type Static } from "typebox";
+import type { Diagnostic } from "../diagnostics.js";
+import { languageIds, uiIds } from "../ids.js";
+import { configSchema } from "./config.js";
+import { jsonValue, literals } from "./shared.js";
+
+// The published `code` stays a plain string, so a new code isn't a schema change. Configra's own type
+// narrows it to the catalog.
+const diagnosticSchema = Type.Unsafe<Diagnostic>(
+  Type.Object(
+    {
+      code: Type.String({ description: "A stable diagnostic code, such as SELECTION_UNKNOWN_ID." }),
+      severity: literals(["error", "warning", "info"]),
+      message: Type.String(),
+      path: Type.Optional(Type.String({ description: "A project-relative path, when the diagnostic concerns one." })),
+    },
+    { additionalProperties: false },
+  ),
+);
+
+const changeDetailSchema = Type.Object(
+  {
+    kind: literals(["add-line", "remove-line", "set-field", "remove-field"]),
+    target: Type.String({ description: "The line, or a JSON Pointer to the field." }),
+    value: Type.Optional(jsonValue()),
+    previous: Type.Optional(jsonValue()),
+  },
+  { additionalProperties: false },
+);
+
+/** A line or field change inside a shared file. */
+export type ChangeDetail = Static<typeof changeDetailSchema>;
+
+const changeSchema = Type.Object(
+  {
+    path: Type.String(),
+    action: literals(["create", "update", "delete"]),
+    ownership: literals(["file", "entry", "lines", "fields", "selections", "state"]),
+    reason: Type.String(),
+    details: Type.Array(changeDetailSchema),
+  },
+  { additionalProperties: false },
+);
+
+/** One planned change to a file, as shown in previews and the JSON plan. */
+export type PlannedChange = Static<typeof changeSchema>;
+
+const conflictActionSchema = literals(["retain", "replace"]);
+
+export type ConflictAction = Static<typeof conflictActionSchema>;
+
+const conflictSchema = Type.Object(
+  {
+    id: Type.String({ description: "A stable conflict ID: a path, or a path and JSON Pointer or line after #." }),
+    path: Type.String(),
+    kind: literals(["unowned-content", "edited-owned", "deleted-owned", "competing-config"]),
+    message: Type.String(),
+    options: Type.Array(conflictActionSchema),
+    decision: Type.Optional(conflictActionSchema),
+  },
+  { additionalProperties: false },
+);
+
+/** Existing content that Configra can't change without a decision. */
+export type Conflict = Static<typeof conflictSchema>;
+
+const commandSchema = Type.Object(
+  {
+    phase: literals(["install", "activate-hooks"]),
+    manager: Type.Optional(literals(["npm", "composer"])),
+    executable: Type.String(),
+    args: Type.Array(Type.String()),
+    cwd: Type.String({ description: "The working directory, relative to the project root." }),
+    approved: Type.Boolean(),
+  },
+  { additionalProperties: false },
+);
+
+/** A command Configra runs in a later phase, with its working directory relative to the project root. */
+export type PlannedCommand = Static<typeof commandSchema>;
+
+const prerequisiteSchema = Type.Object(
+  {
+    name: literals(["node", "npm", "git", "php", "composer", "lefthook"]),
+    required: Type.String(),
+    found: Type.Union([Type.String(), Type.Null()]),
+    status: literals(["ok", "missing", "unsupported"]),
+    neededFor: Type.Array(Type.String()),
+  },
+  { additionalProperties: false },
+);
+
+/** A tool or runtime the generated checks or requested phases need. */
+export type Prerequisite = Static<typeof prerequisiteSchema>;
+
+const discoverySchema = Type.Object(
+  {
+    wordpress: Type.Object({
+      kind: literals(["site", "wp-content", "ambiguous", "none"]),
+      candidates: Type.Array(Type.String()),
+    }),
+    repositories: Type.Array(Type.String()),
+    languages: Type.Array(literals(languageIds)),
+    ui: Type.Array(literals(uiIds)),
+    packageManagers: Type.Array(Type.String()),
+    prerequisites: Type.Array(prerequisiteSchema),
+  },
+  { additionalProperties: false },
+);
+
+/** Advisory findings about the project that help choose selections. */
+export type DiscoveryReport = Static<typeof discoverySchema>;
+
+const dependencyChangesSchema = Type.Object({
+  npm: Type.Object({ add: Type.Record(Type.String(), Type.String()), remove: Type.Array(Type.String()) }),
+  composer: Type.Object({ add: Type.Record(Type.String(), Type.String()), remove: Type.Array(Type.String()) }),
+});
+
+/** Dependencies a plan adds or removes, by package manager. */
+export type DependencyChanges = Static<typeof dependencyChangesSchema>;
+
+const scriptSchema = Type.Object(
+  { name: Type.String(), command: Type.String(), writes: Type.Boolean() },
+  { additionalProperties: false },
+);
+
+/** A package script the plan adds. */
+export type ScriptSummary = Static<typeof scriptSchema>;
+
+const phaseSchema = Type.Object(
+  {
+    phase: literals(["apply", "install", "activate-hooks"]),
+    manager: Type.Optional(literals(["npm", "composer"])),
+    status: literals(["done", "skipped", "failed"]),
+    message: Type.Optional(Type.String()),
+  },
+  { additionalProperties: false },
+);
+
+/** The outcome of one phase of an applied run. */
+export type PhaseRecord = Static<typeof phaseSchema>;
+
+const { $schema: _schemaProperty, ...selectionProperties } = configSchema.properties;
+
+export const outputSchema = Type.Object(
+  {
+    version: Type.Literal(1, { description: "The output schema version." }),
+    configra: Type.String({ description: "The Configra version that produced the document." }),
+    command: Type.Union([literals(["init", "update"]), Type.Null()]),
+    status: literals(["ok", "changes", "conflicts", "error"]),
+    exitCode: Type.Integer(),
+    dryRun: Type.Boolean(),
+    selections: Type.Optional(Type.Object(selectionProperties, { additionalProperties: false })),
+    changes: Type.Array(changeSchema),
+    conflicts: Type.Array(conflictSchema),
+    dependencies: dependencyChangesSchema,
+    scripts: Type.Array(scriptSchema),
+    hooks: Type.Array(
+      Type.Object({ hook: Type.String(), name: Type.String(), run: Type.String() }, { additionalProperties: false }),
+    ),
+    commands: Type.Array(commandSchema),
+    phases: Type.Optional(Type.Array(phaseSchema)),
+    discovery: Type.Optional(discoverySchema),
+    diagnostics: Type.Array(diagnosticSchema),
+  },
+  {
+    additionalProperties: false,
+    title: "Configra result",
+    description: "The versioned JSON document Configra prints with --json.",
+  },
+);
+
+/** The versioned JSON document Configra prints with `--json`. */
+export type OutputDocument = Static<typeof outputSchema>;
+
+export const versionSchema = Type.Object(
+  {
+    version: Type.Literal(1, { description: "The version document's schema version." }),
+    configra: Type.String({ description: "The installed Configra version." }),
+  },
+  {
+    additionalProperties: false,
+    title: "Configra version",
+    description: "The versioned JSON document `configra --version --json` prints.",
+  },
+);
+
+/** The JSON document `configra --version --json` prints. */
+export type VersionDocument = Static<typeof versionSchema>;

@@ -38,13 +38,9 @@ import { configPath, schemaUrlFor, statePath } from "../../constants.js";
 import { createPlan, serializeState, type Plan } from "../../generator/plan.js";
 import { resolveSettings } from "../../generator/resolve.js";
 import { withWordPressDefaults } from "../../generator/wordpress.js";
-import {
-  configSchema,
-  parseVersioned,
-  stateSchema,
-  type OwnershipState,
-  type SavedConfig,
-} from "../../generator/state/schemas.js";
+import { configSchema, type SavedConfig } from "../../schemas/config.js";
+import { stateSchema, type OwnershipState } from "../../schemas/state.js";
+import { parseVersioned } from "../../schemas/validate.js";
 import {
   normalizeProjectPath,
   realSpelling,

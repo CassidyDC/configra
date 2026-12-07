@@ -34,8 +34,8 @@ for (const asset of globSync("src/**/assets/**/*.*", { cwd: root }).filter((path
 
 // Emit the published JSON Schemas from the compiled runtime schemas.
 const { publishedSchemas } = (await import(
-  new URL("generator/state/emit-schemas.js", dist).href
-)) as typeof import("../../src/generator/state/emit-schemas.ts");
+  new URL("schemas/emit.js", dist).href
+)) as typeof import("../../src/schemas/emit.ts");
 const { version } = JSON.parse(readFileSync(new URL("package.json", new URL("../../", import.meta.url)), "utf8")) as {
   version: string;
 };

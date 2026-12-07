@@ -20,7 +20,7 @@ import { applyWorkflow, planWorkflow } from "../../src/cli/commands/workflow.js"
 import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output.js";
 import { orderWrites, runFiles, type ApplyHooks } from "../../src/generator/apply.js";
-import { outputSchema } from "../../src/generator/state/schemas.js";
+import { outputSchema } from "../../src/schemas/output.js";
 import type { ProcessRunner } from "../../src/platform/process.js";
 import { fakeRunner, parseDocument, recordingRunner, runJson, tempProject } from "../helpers.js";
 

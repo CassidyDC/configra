@@ -6,7 +6,7 @@ import { afterEach, expect } from "vitest";
 import { run } from "../src/cli/main.js";
 import type { OutputDocument } from "../src/cli/output.js";
 import { canceled, type Canceled, type Prompter } from "../src/cli/prompts/prompter.js";
-import { outputSchema, versionSchema } from "../src/generator/state/schemas.js";
+import { outputSchema, versionSchema } from "../src/schemas/output.js";
 import { systemRunner, type ProcessRunner } from "../src/platform/process.js";
 
 const created: string[] = [];

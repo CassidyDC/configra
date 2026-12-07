@@ -6,7 +6,7 @@ import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
 import { planWorkflow } from "../../src/cli/commands/workflow.js";
 import { readVersion } from "../../src/cli/version.js";
 import type { Plan } from "../../src/generator/plan.js";
-import { outputSchema } from "../../src/generator/state/schemas.js";
+import { outputSchema } from "../../src/schemas/output.js";
 import { fakeRunner, runCli, runJson, tempProject } from "../helpers.js";
 
 /**
