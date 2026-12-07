@@ -3,7 +3,7 @@
  */
 
 import type { CommandName } from "../contracts.js";
-import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../components/registry.js";
+import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
 
 export interface OptionSpec {
   name: string;

@@ -18,19 +18,8 @@ import type {
   UiId,
   WordPressPackageSettings,
 } from "../../contracts.js";
-import {
-  commitMessageModes,
-  languageIds,
-  languages,
-  presetIds,
-  projects,
-  sharedStandardGroups,
-  standardIds,
-  toolIds,
-  tools,
-  uiIds,
-  uis,
-} from "../../components/registry.js";
+import { languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
+import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../../ids.js";
 import { discover, wordpressCandidates } from "../../generator/discover.js";
 import { defaultTools } from "../../generator/normalize.js";
 import { readPackageHeaders, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";

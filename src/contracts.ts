@@ -2,28 +2,9 @@
  * Internal request, tool contribution, and plan types shared across the CLI, generator, and components.
  */
 
-export type PresetId = "node" | "wordpress-site";
+import type { CommitMessageMode, LanguageId, PresetId, StandardId, ToolId, UiId } from "./ids.js";
 
-export type LanguageId = "javascript" | "typescript" | "css" | "php";
-
-export type UiId = "react";
-
-export type StandardId = "community" | "wordpress";
-
-export type ToolId =
-  | "editorconfig"
-  | "gitignore"
-  | "gitattributes"
-  | "prettier"
-  | "markdownlint"
-  | "eslint"
-  | "stylelint"
-  | "php-lint"
-  | "phpcs"
-  | "phpstan"
-  | "lefthook";
-
-export type CommitMessageMode = "plain" | "conventional" | "off";
+export type { CommitMessageMode, LanguageId, PresetId, StandardId, ToolId, UiId };
 
 export type CommandName = "init" | "update";
 
