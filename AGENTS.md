@@ -19,6 +19,7 @@ npm run format        # Apply Prettier formatting
 npm run hooks:install # Activate the Lefthook Git hooks
 npm run typecheck     # Type-check source, tests, and scripts with tsc
 npm test              # Run the offline unit and integration tests with Vitest
+npm run test:coverage # Run the offline tests and report coverage in coverage/
 npm run test:smoke    # Build, pack, install into a clean consumer, and run the installed CLI
 npm run test:consumer # Install generated setups with npm and Composer and run their checks
 npm run test:vm       # Run test:smoke and test:consumer in fresh macOS and Ubuntu Tart VMs
