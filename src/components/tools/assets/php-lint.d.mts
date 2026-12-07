@@ -11,3 +11,5 @@ export function collectFiles(paths: string[], excluded: string[], root?: string)
 export function batches(files: string[], baseLength: number, limit?: number): string[][];
 
 export function lint(files: string[]): number;
+
+export function nodeSupported(version: string): boolean;

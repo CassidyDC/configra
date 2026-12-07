@@ -8,7 +8,6 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 
 // configra:settings
 const settings = { paths: ["."], excluded: ["node_modules/", "vendor/"] };
@@ -151,7 +150,22 @@ export function lint(files) {
   return failed ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+/**
+ * Returns whether a Node.js version meets the generated checks' minimum, 24.15. Older releases may lack
+ * `import.meta.main`, which would leave this script silently unrun.
+ */
+export function nodeSupported(version) {
+  const [major = 0, minor = 0] = version.split(".").map(Number);
+
+  return major > 24 || (major === 24 && minor >= 15);
+}
+
+if (!nodeSupported(process.versions.node)) {
+  process.stderr.write(`This check needs Node.js 24.15 or later, but ${process.version} is running.\n`);
+  process.exit(1);
+}
+
+if (import.meta.main) {
   const args = process.argv.slice(2);
 
   process.exitCode = lint(collectFiles(args.length > 0 ? args : settings.paths, settings.excluded));

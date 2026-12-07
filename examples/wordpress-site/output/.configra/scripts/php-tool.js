@@ -9,7 +9,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 /**
  * Returns Composer's bin directory, honoring `config.bin-dir` and `config.vendor-dir`.
@@ -78,7 +77,22 @@ export function runTool(tool, args) {
   return exitCode(tool, result.status, output);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+/**
+ * Returns whether a Node.js version meets the generated checks' minimum, 24.15. Older releases may lack
+ * `import.meta.main`, which would leave this script silently unrun.
+ */
+export function nodeSupported(version) {
+  const [major = 0, minor = 0] = version.split(".").map(Number);
+
+  return major > 24 || (major === 24 && minor >= 15);
+}
+
+if (!nodeSupported(process.versions.node)) {
+  process.stderr.write(`This check needs Node.js 24.15 or later, but ${process.version} is running.\n`);
+  process.exit(1);
+}
+
+if (import.meta.main) {
   const [tool, ...args] = process.argv.slice(2);
 
   process.exitCode = tool ? runTool(tool, args) : 1;
