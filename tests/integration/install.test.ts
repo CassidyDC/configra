@@ -137,6 +137,16 @@ describe("dependency installation", () => {
     const preview = await runJson(["init", "--dry-run"], app);
 
     expect(preview.document.commands[0]).toMatchObject({ phase: "install", cwd: "../.." });
+    expect(codes(preview.document)).not.toContain("INSTALL_OUTSIDE_SCOPE");
+
+    // A dry run given the flag reports what would stop the real run, with the same severity and exit code.
+    const blocked = await runJson(["init", "--install", "--dry-run"], app);
+
+    expect(blocked.code).toBe(1);
+    expect(blocked.document.status).toBe("error");
+    expect(blocked.document.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "INSTALL_OUTSIDE_SCOPE", severity: "error" }),
+    );
 
     const { code, document } = await runJson(["init", "--install"], app, recordingRunner());
 
@@ -197,12 +207,13 @@ describe("hook activation preflight", () => {
     expect(runner.calls).toEqual([installCommand, activateCommand]);
   });
 
-  it("reports problems as warnings in a dry run", async () => {
+  it("reports what would stop the run as errors in a dry run given the flag", async () => {
     const { code, document } = await runJson(["init", "--dry-run", "--install-hooks"], tempProject());
 
-    expect(code).toBe(0);
+    expect(code).toBe(1);
+    expect(document.status).toBe("error");
     expect(document.diagnostics).toContainEqual(
-      expect.objectContaining({ code: "HOOKS_NO_REPOSITORY", severity: "warning" }),
+      expect.objectContaining({ code: "HOOKS_NO_REPOSITORY", severity: "error" }),
     );
   });
 });

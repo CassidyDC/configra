@@ -227,7 +227,11 @@ export const options: OptionSpec[] = [
 
 export const exitCodes: Array<{ code: number; description: string }> = [
   { code: 0, description: "Success, including a dry run that found changes without --exit-code." },
-  { code: 1, description: "Argument, validation, or execution failure." },
+  {
+    code: 1,
+    description:
+      "Argument, validation, or execution failure, including a dry run with --install or --install-hooks that would stop.",
+  },
   { code: 2, description: "Unresolved conflicts blocked the run." },
   { code: 3, description: "--dry-run --exit-code found pending changes or conflicts." },
   { code: 130, description: "The run was interrupted or canceled before writing, including a declined approval." },

@@ -487,10 +487,8 @@ export function planWorkflow(
   if (requested && prerequisites) {
     const problems = preflight(root, plan, args, discovery.packageManagers, prerequisites, environment.runner);
 
-    // A dry run reports what would stop the requested phases without failing.
-    document.diagnostics.push(
-      ...problems.map((problem) => (args.dryRun ? { ...problem, severity: "warning" as const } : problem)),
-    );
+    // A dry run reports what would stop the requested phases as the real run would, so it fails too.
+    document.diagnostics.push(...problems);
   }
 
   if (args.dryRun && prerequisites) {

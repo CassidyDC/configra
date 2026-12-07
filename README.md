@@ -19,7 +19,7 @@ In a terminal, `init` opens the setup wizard. To set up a project without prompt
 npx @cassidydc/configra init --project node --languages javascript,typescript --install --install-hooks --yes
 ```
 
-Preview any run without writing anything with `--dry-run`, as text or as one JSON document with `--json`. The package publishes a JSON Schema for each document: `dist/schemas/output.v1.json` for `init` and `update`, and `dist/schemas/version.v1.json` for `configra --version --json`. An unexpected failure still prints one document, with the error `INTERNAL_ERROR` and exit code 1. Run `configra --help` or `configra init --help` for every option. The [examples](https://github.com/CassidyDC/configra/tree/main/examples) show the generated files and JSON plan for representative selections.
+Preview any run without writing anything with `--dry-run`, as text or as one JSON document with `--json`. The package publishes a JSON Schema for each document: `dist/schemas/output.v1.json` for `init` and `update`, and `dist/schemas/version.v1.json` for `configra --version --json`. An unexpected failure still prints one document, with the error `INTERNAL_ERROR` and exit code 1. A dry run given `--install` or `--install-hooks` also checks what those phases need, and reports what would stop them as errors with exit code 1, as the real run would. Run `configra --help` or `configra init --help` for every option. The [examples](https://github.com/CassidyDC/configra/tree/main/examples) show the generated files and JSON plan for representative selections.
 
 ## What Configra sets up
 
