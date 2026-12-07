@@ -12,6 +12,9 @@ export interface OptionSpec {
   type: "boolean" | "string";
   multiple?: boolean;
 
+  /** Takes a comma-separated list, whose entries the selection validator checks instead of the parser. */
+  list?: boolean;
+
   /** The value placeholder shown in help, such as `<path>`. */
   placeholder?: string;
 
@@ -30,14 +33,14 @@ export interface OptionSpec {
   requires?: string[];
 }
 
-export interface CommandSpec {
+export interface CommandDefinition {
   name: CommandName;
   summary: string;
   description: string[];
   examples: Array<{ command: string; description: string }>;
 }
 
-export const commands: CommandSpec[] = [
+export const commands: CommandDefinition[] = [
   {
     name: "init",
     summary: "Set up a new or existing project.",
@@ -131,6 +134,7 @@ export const options: OptionSpec[] = [
   },
   {
     name: "languages",
+    list: true,
     type: "string",
     placeholder: "<ids>",
     commands: workflow,
@@ -140,6 +144,7 @@ export const options: OptionSpec[] = [
   },
   {
     name: "ui",
+    list: true,
     type: "string",
     placeholder: "<ids>",
     commands: workflow,
@@ -159,6 +164,7 @@ export const options: OptionSpec[] = [
   },
   {
     name: "tools",
+    list: true,
     type: "string",
     placeholder: "<ids>",
     commands: workflow,
