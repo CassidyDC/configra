@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   symlinkSync,
   writeFileSync,
@@ -20,7 +21,8 @@ import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output.js";
 import { orderWrites, runFiles, type ApplyHooks } from "../../src/generator/apply.js";
 import { outputSchema } from "../../src/generator/state/schemas.js";
-import { fakeRunner, parseDocument, runJson, tempProject } from "../helpers.js";
+import type { ProcessRunner } from "../../src/platform/process.js";
+import { fakeRunner, parseDocument, recordingRunner, runJson, tempProject } from "../helpers.js";
 
 const isWindows = process.platform === "win32";
 const repoModules = fileURLToPath(new URL("../../node_modules/", import.meta.url));
@@ -315,6 +317,42 @@ describe("interrupted and concurrent runs", () => {
     writeFileSync(files.lock, JSON.stringify({ pid: 2 ** 22 + 12_345, host: hostname() }));
 
     expect((await runJson(["init"], root)).code).toBe(0);
+    expect(existsSync(files.lock)).toBe(false);
+  });
+
+  it("holds the lock through installation and hook activation", async () => {
+    const root = tempProject();
+    const files = runFiles(root, fakeRunner);
+
+    expect((await runJson(["init"], root)).code).toBe(0);
+
+    // A run with nothing to write still takes the lock before it installs.
+    mkdirSync(files.directory, { recursive: true });
+    writeFileSync(files.lock, JSON.stringify({ pid: process.pid, host: hostname() }));
+
+    const blocked = recordingRunner();
+    const locked = await runJson(["update", "--install"], root, blocked);
+
+    expect(locked.code).toBe(1);
+    expect(locked.document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_LOCKED");
+    expect(blocked.calls).toEqual([]);
+
+    rmSync(files.lock);
+
+    const held: boolean[] = [];
+    const runner: ProcessRunner = {
+      run: fakeRunner.run,
+      stream: () => {
+        held.push(existsSync(files.lock));
+
+        return { status: 0 };
+      },
+    };
+
+    const result = await runJson(["update", "--install", "--commit-messages", "conventional"], root, runner);
+
+    expect(result.code).toBe(0);
+    expect(held).toEqual([true]);
     expect(existsSync(files.lock)).toBe(false);
   });
 

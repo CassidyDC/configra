@@ -16,8 +16,10 @@ import type {
 } from "../../contracts.js";
 import { hookSummary } from "../../components/tools/lefthook.js";
 import {
+  acquireLock,
   applyWrites,
   readPendingRun,
+  releaseLock,
   runFiles,
   writeState,
   type ApplyHooks,
@@ -608,14 +610,48 @@ export function applyWorkflow(
   }
 
   const phases: NonNullable<OutputDocument["phases"]> = [];
+  const lockFiles = planned.runFiles;
+
+  document.phases = phases;
+
+  // One lock covers the writes and every requested phase, so two runs never install in the project at once.
+  const lockError = acquireLock(lockFiles);
+
+  if (lockError) {
+    document.diagnostics.push(lockError);
+    phases.push({ phase: "apply", status: "failed", message: "Another Configra run holds the lock." });
+    skipPhases(phases, args, "Skipped because another Configra run holds the lock.");
+    document.status = "error";
+    document.exitCode = 1;
+
+    return;
+  }
+
+  try {
+    applyPhases(args, { ...planned, plan, snapshot, runFiles: lockFiles }, runner, phases, hooks);
+  } finally {
+    releaseLock(lockFiles);
+  }
+}
+
+/**
+ * Runs the approved phases in order while the workflow holds the lock: the writes, then the installs, then
+ * hook activation. A failed phase skips the ones after it.
+ */
+function applyPhases(
+  args: ParsedArgs,
+  planned: PlannedWorkflow & Required<Pick<PlannedWorkflow, "plan" | "snapshot" | "runFiles">>,
+  runner: ProcessRunner,
+  phases: NonNullable<OutputDocument["phases"]>,
+  hooks: ApplyHooks | undefined,
+): void {
+  const { document, plan, snapshot } = planned;
   const target = args.json ? "stderr" : "inherit";
   const pending = readPendingRun(planned.runFiles) !== undefined;
   const failRun = () => {
     document.status = "error";
     document.exitCode = 1;
   };
-
-  document.phases = phases;
 
   if (plan.writes.length === 0 && !pending) {
     phases.push({ phase: "apply", status: "skipped", message: "Everything is up to date." });
