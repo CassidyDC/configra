@@ -1,0 +1,140 @@
+/**
+ * Plans the lines Configra owns in a shared file, such as `.gitignore`, next to the project's own lines.
+ */
+
+import type { ChangeDetail, Diagnostic, LinesContribution } from "../../contracts.js";
+import { editLines, splitLines } from "../edits.js";
+import {
+  addConflict,
+  isPending,
+  resultOf,
+  savedRetain,
+  startPlanning,
+  unwritable,
+  type PlanContext,
+  type PlanResult,
+} from "./context.js";
+
+/**
+ * How the lines of one line-based file treat the project's other lines.
+ */
+export interface LineRules {
+  /** Describes an existing project line that contradicts Configra's lines, as for `.gitattributes`. */
+  contradicts?: LinesContribution["contradicts"];
+
+  /** Notes reported when the plan adds lines. */
+  notices?: Diagnostic[];
+}
+
+/**
+ * Plans the lines Configra adds to one line-based file.
+ */
+export function planLines(
+  base: PlanContext,
+  path: string,
+  desired: string[],
+  reason: string,
+  rules: LineRules = {},
+): PlanResult {
+  const context = startPlanning(base);
+
+  if (unwritable(context, path)) {
+    return resultOf(context);
+  }
+
+  const current = context.input.snapshot.read(path);
+  const currentLines = splitLines(current ?? "");
+  const previous = context.previous[path];
+  const owned = previous?.kind === "lines" ? previous.lines : [];
+  const add: string[] = [];
+  const keep: string[] = [];
+  const replaced: string[] = [];
+  let blocked = false;
+
+  // A project line that contradicts Configra's lines keeps them out until it's replaced.
+  for (const line of currentLines) {
+    const message = desired.includes(line) || owned.includes(line) ? undefined : rules.contradicts?.(line);
+
+    if (message === undefined) {
+      continue;
+    }
+
+    const decision = addConflict(context, { id: `${path}#${line}`, path, kind: "unowned-content", message });
+
+    if (decision === "replace") {
+      replaced.push(line);
+    } else {
+      blocked = true;
+    }
+  }
+
+  for (const line of blocked ? [] : desired) {
+    if (currentLines.includes(line)) {
+      if (owned.includes(line) || isPending(context, path)) {
+        keep.push(line);
+      }
+
+      continue;
+    }
+
+    if (owned.includes(line) || savedRetain(context, `${path}#${line}`)) {
+      const decision = addConflict(context, {
+        id: `${path}#${line}`,
+        path,
+        kind: "deleted-owned",
+        message: `Configra added "${line}" to ${path}, and it has since been removed.`,
+      });
+
+      if (decision !== "replace") {
+        continue;
+      }
+    }
+
+    add.push(line);
+  }
+
+  const remove = [
+    ...owned.filter((line) => (blocked || !desired.includes(line)) && currentLines.includes(line)),
+    ...replaced,
+  ];
+
+  if (add.length > 0) {
+    context.diagnostics.push(...(rules.notices ?? []));
+  }
+
+  if (add.length > 0 || remove.length > 0) {
+    const details: ChangeDetail[] = [
+      ...add.map((line) => ({ kind: "add-line" as const, target: line })),
+      ...remove.map((line) => ({ kind: "remove-line" as const, target: line })),
+    ];
+
+    const content = editLines(current, add, remove);
+
+    if (
+      content === "" &&
+      current !== undefined &&
+      splitLines(current).every((line) => remove.includes(line) || line.trim() === "")
+    ) {
+      context.changes.push({ path, action: "delete", ownership: "lines", reason: "Remove Configra's lines", details });
+      context.writes.push({ path, content: null });
+    } else {
+      context.changes.push({
+        path,
+        action: current === undefined ? "create" : "update",
+        ownership: "lines",
+        reason,
+        details,
+      });
+      context.writes.push({ path, content });
+    }
+  }
+
+  // Record lines in the planned order, wherever they sit in the file, so the next run sees no change.
+  const nowOwned = desired.filter((line) => keep.includes(line) || add.includes(line));
+
+  if (nowOwned.length > 0) {
+    context.files[path] = { kind: "lines", lines: nowOwned };
+  }
+
+  return resultOf(context);
+}
