@@ -447,6 +447,20 @@ describe("pending Composer installs", () => {
     expect(command).toContain("composer update");
     expect(command).toContain("phpstan/phpstan");
     expect(command).not.toContain("psr/log");
+
+    // composer.json no longer allows the removed installer plugin, which Composer 2.7 refuses while the
+    // plugin is still locked, so this update runs without plugins.
+    expect(read(root, "composer.json")).not.toContain("dealerdirect/phpcodesniffer-composer-installer");
+    expect(command).toContain("dealerdirect/phpcodesniffer-composer-installer");
+    expect(command).toContain("--no-plugins");
+  });
+
+  it("keeps plugins on while the installer plugin stays managed", async () => {
+    const root = tempProject(lockedSite);
+    const first = await runJson([...site, ...packages, "--install", "--dry-run"], root);
+
+    expect(composerCommand(first.document)).toContain("dealerdirect/phpcodesniffer-composer-installer");
+    expect(composerCommand(first.document)).not.toContain("--no-plugins");
   });
 
   it("keeps the pending packages after a failed install", async () => {

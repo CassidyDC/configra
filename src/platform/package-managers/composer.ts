@@ -101,13 +101,19 @@ export function composerPackagesInstalled(
  * retry still syncs a lockfile that an earlier failed or generate-only run left behind. Without a
  * lockfile, nothing locked can change, so it resolves everything.
  */
-export function composerInstall(hasLockfile: boolean, packages: readonly string[]): CommandSpec {
+export function composerInstall(
+  hasLockfile: boolean,
+  packages: readonly string[],
+  { plugins = true }: { plugins?: boolean } = {},
+): CommandSpec {
+  const flags = plugins ? commonFlags : [...commonFlags, "--no-plugins"];
+
   if (!hasLockfile) {
-    return { executable: "composer", args: ["update", ...commonFlags] };
+    return { executable: "composer", args: ["update", ...flags] };
   }
 
   return {
     executable: "composer",
-    args: ["update", ...[...packages].sort(), "--with-dependencies", "--minimal-changes", ...commonFlags],
+    args: ["update", ...[...packages].sort(), "--with-dependencies", "--minimal-changes", ...flags],
   };
 }
