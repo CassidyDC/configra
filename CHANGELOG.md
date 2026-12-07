@@ -57,4 +57,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Skip the files the project's `.gitignore` matches in ESLint, through `includeIgnoreFile`, and in Stylelint, as Prettier and markdownlint already do.
 - Reject a plain commit subject only when it starts with a lowercase letter, so subjects in scripts without letter case, or that start with a digit or a code span, pass.
 - Report unexpected failures as `INTERNAL_ERROR` in the requested format, an unreadable file as `PLAN_PATH_UNREADABLE`, and a config without a schema version as missing one. Publish `version.v1.json` for the `--version --json` document.
+- Treat a plan whose only differences are the release stamps in `.configra/` as up to date, so a new Configra release doesn't make `configra update --dry-run --exit-code` fail. The new stamps are written with the next other change, and a project last written by a newer release stops with `STATE_VERSION_NEWER` instead of being rewritten.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

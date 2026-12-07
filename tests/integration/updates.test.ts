@@ -109,3 +109,58 @@ describe("module type changes", () => {
     expect(rename?.message).toContain("no longer loads");
   });
 });
+
+describe("Configra version stamps", () => {
+  /**
+   * Rewrites the stamps as if another Configra release had written the project.
+   */
+  function stampAs(root: string, version: string): void {
+    const config = JSON.parse(read(root, ".configra/config.json")) as Record<string, unknown>;
+    const state = JSON.parse(read(root, ".configra/state.json")) as Record<string, unknown>;
+
+    writeFileSync(
+      join(root, ".configra/config.json"),
+      `${JSON.stringify({ ...config, $schema: String(config.$schema).replace(/configra@[^/]+/, `configra@${version}`) }, null, 2)}\n`,
+    );
+    writeFileSync(
+      join(root, ".configra/state.json"),
+      `${JSON.stringify({ ...state, configraVersion: version }, null, 2)}\n`,
+    );
+  }
+
+  it("treats a plan whose only differences are the stamps as up to date", async () => {
+    const root = tempProject();
+
+    expect((await runJson(["init"], root)).code).toBe(0);
+    stampAs(root, "0.0.9");
+
+    const check = await runJson(["update", "--dry-run", "--exit-code"], root);
+
+    expect(check.code).toBe(0);
+    expect(check.document.changes).toEqual([]);
+    expect(check.document.diagnostics.map((diagnostic) => diagnostic.code)).not.toContain("STATE_VERSION_DIFFERS");
+
+    // Another change writes the new stamps too, and only then reports the version difference.
+    const changed = await runJson(["update", "--commit-messages", "conventional"], root);
+
+    expect(changed.code).toBe(0);
+    expect(changed.document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("STATE_VERSION_DIFFERS");
+    expect(read(root, ".configra/state.json")).not.toContain("0.0.9");
+    expect(read(root, ".configra/config.json")).not.toContain("0.0.9");
+  });
+
+  it("stops without writing when a newer release wrote the state", async () => {
+    const root = tempProject();
+
+    expect((await runJson(["init"], root)).code).toBe(0);
+    stampAs(root, "99.0.0");
+
+    const before = read(root, ".configra/state.json");
+    const result = await runJson(["update", "--commit-messages", "conventional"], root);
+    const newer = result.document.diagnostics.find((diagnostic) => diagnostic.code === "STATE_VERSION_NEWER");
+
+    expect(result.code).toBe(1);
+    expect(newer?.message).toContain("99.0.0");
+    expect(read(root, ".configra/state.json")).toBe(before);
+  });
+});
