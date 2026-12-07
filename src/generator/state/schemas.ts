@@ -3,6 +3,7 @@
  * definitions, so editors validate against exactly what Configra checks.
  */
 
+import { configPath, statePath } from "../../constants.js";
 import { Type, type Static, type TSchema } from "typebox";
 import { Value } from "typebox/value";
 import type { Diagnostic } from "../../contracts.js";
@@ -138,7 +139,7 @@ export const configSchema = Type.Object(
   {
     additionalProperties: false,
     title: "Configra selections",
-    description: "Saved Configra selections in .configra/config.json.",
+    description: `Saved Configra selections in ${configPath}.`,
   },
 );
 
@@ -176,7 +177,7 @@ export const stateSchema = Type.Object(
   {
     additionalProperties: false,
     title: "Configra ownership state",
-    description: "Configra-owned ownership state in .configra/state.json.",
+    description: `Configra-owned ownership state in ${statePath}.`,
   },
 );
 

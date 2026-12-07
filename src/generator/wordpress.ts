@@ -3,6 +3,7 @@
  * version, the minimum WordPress version, and each selected directory's text domain and prefix.
  */
 
+import { configPath } from "../constants.js";
 import { join } from "node:path";
 import semver from "semver";
 import type { Diagnostic, Selections, WordPressPackageSettings } from "../contracts.js";
@@ -160,7 +161,7 @@ export function withWordPressDefaults(
       diagnostics.push({
         code: "SELECTION_PHP_VERSIONS_DIFFER",
         severity: "warning",
-        message: `The selected directories require different PHP versions (${[...new Set(versions)].join(", ")}). Configra checks against the lowest, ${php.targetVersion}. Change php.targetVersion in .configra/config.json to override it.`,
+        message: `The selected directories require different PHP versions (${[...new Set(versions)].join(", ")}). Configra checks against the lowest, ${php.targetVersion}. Change php.targetVersion in ${configPath} to override it.`,
       });
     }
   }

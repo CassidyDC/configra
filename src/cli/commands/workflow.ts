@@ -35,7 +35,8 @@ import {
   unsupportedPackageManagers,
 } from "../../generator/install.js";
 import { normalizeSelections } from "../../generator/normalize.js";
-import { configPath, createPlan, serializeState, statePath, type Plan } from "../../generator/plan.js";
+import { configPath, schemaUrlFor, statePath } from "../../constants.js";
+import { createPlan, serializeState, type Plan } from "../../generator/plan.js";
 import { resolveSettings } from "../../generator/resolve.js";
 import { withWordPressDefaults } from "../../generator/wordpress.js";
 import {
@@ -105,7 +106,7 @@ export interface PlannedWorkflow extends WorkflowResult {
  * The `$schema` URL for saved selections, pinned to the installed Configra version.
  */
 export function schemaUrl(version: string): string {
-  return `https://unpkg.com/@cassidydc/configra@${version}/dist/schemas/config.v1.json`;
+  return schemaUrlFor("config.v1.json", version);
 }
 
 /**
@@ -251,7 +252,7 @@ export function planWorkflow(
         code: "INIT_CONFIG_EXISTS",
         severity: "error",
         path: configPath,
-        message: "This project already has .configra/config.json. Use `configra update` to reapply or change it.",
+        message: `This project already has ${configPath}. Use \`configra update\` to reapply or change it.`,
       },
     ]);
 
@@ -264,7 +265,7 @@ export function planWorkflow(
         code: "UPDATE_CONFIG_MISSING",
         severity: "error",
         path: configPath,
-        message: "This project has no .configra/config.json. Use `configra init` to set it up.",
+        message: `This project has no ${configPath}. Use \`configra init\` to set it up.`,
       },
     ]);
 

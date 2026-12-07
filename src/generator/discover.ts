@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import semver from "semver";
+import { minimums } from "../constants.js";
 import type { DiscoveryReport, LanguageId, Prerequisite, Selections, UiId } from "../contracts.js";
 import { listDirectory, toProjectPath, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
@@ -36,14 +37,6 @@ const languageByExtension: Record<string, LanguageId> = {
   css: "css",
   php: "php",
 };
-
-export const minimums = {
-  node: "24.15.0",
-  npm: "11.0.0",
-  php: "7.4.0",
-  composer: "2.7.0",
-  git: "2.0.0",
-} as const;
 
 const typeDependentExtensions = new Set(["js", "jsx", "ts", "tsx"]);
 

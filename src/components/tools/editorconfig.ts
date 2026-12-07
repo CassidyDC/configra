@@ -1,3 +1,4 @@
+import { configPath } from "../../constants.js";
 import type { ResolvedSettings } from "../../contracts.js";
 import { emptyContribution } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
@@ -9,7 +10,7 @@ function renderEditorConfig(settings: ResolvedSettings): string {
   const { formatting } = settings;
 
   const lines = [
-    "# Managed by Configra. Change formatting through the formatting settings in .configra/config.json.",
+    `# Managed by Configra. Change formatting through the formatting settings in ${configPath}.`,
     "# EditorConfig has no import mechanism, so Configra owns this whole file.",
     "# See https://editorconfig.org",
     "root = true",

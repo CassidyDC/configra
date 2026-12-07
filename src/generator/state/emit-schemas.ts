@@ -2,6 +2,7 @@
  * Renders the published JSON Schemas from the runtime schemas Configra validates against.
  */
 
+import { schemaUrlFor } from "../../constants.js";
 import { configSchema, outputSchema, versionSchema } from "./schemas.js";
 
 /**
@@ -10,19 +11,19 @@ import { configSchema, outputSchema, versionSchema } from "./schemas.js";
 export function publishedSchemas(version: string): Array<{ file: string; text: string }> {
   const config = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
-    $id: `https://unpkg.com/@cassidydc/configra@${version}/dist/schemas/config.v1.json`,
+    $id: schemaUrlFor("config.v1.json", version),
     ...configSchema,
   };
 
   const output = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
-    $id: `https://unpkg.com/@cassidydc/configra@${version}/dist/schemas/output.v1.json`,
+    $id: schemaUrlFor("output.v1.json", version),
     ...outputSchema,
   };
 
   const versionDocument = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
-    $id: `https://unpkg.com/@cassidydc/configra@${version}/dist/schemas/version.v1.json`,
+    $id: schemaUrlFor("version.v1.json", version),
     ...versionSchema,
   };
 

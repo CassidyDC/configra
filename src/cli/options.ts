@@ -2,6 +2,7 @@
  * The command and option table. It drives argument parsing, help output, and validation messages.
  */
 
+import { configPath } from "../constants.js";
 import type { CommandName } from "../contracts.js";
 import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
 
@@ -45,7 +46,7 @@ export const commands: CommandSpec[] = [
       "Otherwise it uses saved selections from --config, the flags, and the preset defaults. Without",
       "--project it uses the node preset, or stops and suggests --project wordpress-site when the target",
       "looks like a WordPress site. It stops and points to update when the target already has",
-      ".configra/config.json.",
+      `${configPath}.`,
     ],
     examples: [
       {
@@ -64,7 +65,7 @@ export const commands: CommandSpec[] = [
     name: "update",
     summary: "Reapply or change an existing setup, or apply saved selections on a fresh checkout.",
     description: [
-      "Requires .configra/config.json at the target root. Flags change the saved selections, and the",
+      `Requires ${configPath} at the target root. Flags change the saved selections, and the`,
       "result is saved back to the config. Rerun with --install to retry dependency installation.",
     ],
     examples: [
@@ -110,7 +111,7 @@ export const options: OptionSpec[] = [
     placeholder: "<file>",
     commands: workflow,
     description: "Read selections from a JSON file and save the result as the project's config.",
-    defaultText: ".configra/config.json under the target, when present",
+    defaultText: `${configPath} under the target, when present`,
   },
   {
     name: "project",

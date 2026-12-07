@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { CommandName, Diagnostic } from "../contracts.js";
 import type { ApplyHooks } from "../generator/apply.js";
-import { configPath } from "../generator/plan.js";
+import { configPath } from "../constants.js";
 import { systemRunner, type ProcessRunner } from "../platform/process.js";
 import { parseCliArgs, type ParsedArgs } from "./args.js";
 import {
@@ -364,7 +364,7 @@ async function wizardRun(session: TerminalSession): Promise<number> {
   if (code === 0) {
     prompter.outro(
       result.outcome === "save"
-        ? "Saved .configra/config.json. Run `configra update` to generate the files."
+        ? `Saved ${configPath}. Run \`configra update\` to generate the files.`
         : "Configra set up the project.",
     );
   }

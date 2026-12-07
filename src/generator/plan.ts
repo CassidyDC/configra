@@ -40,10 +40,7 @@ import {
 } from "./edits.js";
 import { toSavedConfig } from "./normalize.js";
 import type { OwnershipState, SavedConfig, StateEntry } from "./state/schemas.js";
-
-export const configPath = ".configra/config.json";
-
-export const statePath = ".configra/state.json";
+import { configPath, minimums, nodeEngineRange, packageName, statePath } from "../constants.js";
 
 /**
  * A file write the apply phase performs. Null content deletes the file.
@@ -881,7 +878,7 @@ function settingFields(context: Context, settings: ResolvedSettings): ManifestFi
     return [
       field(["private"], true, "A tooling manifest isn't published"),
       ...(settings.moduleType ? [field(["type"], settings.moduleType, "Module type for JavaScript files")] : []),
-      field(["engines", "node"], ">=24.15", "Node.js version the generated checks need"),
+      field(["engines", "node"], nodeEngineRange, "Node.js version the generated checks need"),
     ];
   }
 
@@ -898,12 +895,16 @@ function settingFields(context: Context, settings: ResolvedSettings): ManifestFi
     return [];
   }
 
-  if (typeof engines !== "string" || semver.validRange(engines) === null || !semver.subset(engines, ">=24.15.0")) {
+  if (
+    typeof engines !== "string" ||
+    semver.validRange(engines) === null ||
+    !semver.subset(engines, `>=${minimums.node}`)
+  ) {
     context.diagnostics.push({
       code: "PLAN_ENGINES_BELOW_MINIMUM",
       severity: "warning",
       path: "package.json",
-      message: `engines.node is ${JSON.stringify(engines)}, but the generated checks need Node.js 24.15 or later. Configra leaves it unchanged.`,
+      message: `engines.node is ${JSON.stringify(engines)}, but the generated checks need Node.js ${nodeEngineRange.slice(2)} or later. Configra leaves it unchanged.`,
     });
   }
 
@@ -941,7 +942,7 @@ export function createPlan(input: PlanInput): Plan {
       code: "STATE_VERSION_NEWER",
       severity: "error",
       path: statePath,
-      message: `Configra ${stateVersion} last wrote this project, which is newer than this release (${input.configraVersion}). Run Configra ${stateVersion} or later, such as with \`npx @cassidydc/configra@${stateVersion}\`.`,
+      message: `Configra ${stateVersion} last wrote this project, which is newer than this release (${input.configraVersion}). Run Configra ${stateVersion} or later, such as with \`npx ${packageName}@${stateVersion}\`.`,
     });
   }
 

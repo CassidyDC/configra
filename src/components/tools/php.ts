@@ -3,6 +3,7 @@
  * PHPStan, and a generated helper runs them the same way on every platform.
  */
 
+import { composerInstallerPlugin, configPath } from "../../constants.js";
 import type { ManifestFieldContribution, ResolvedCheck, ResolvedSettings, StandardId } from "../../contracts.js";
 import {
   composerDependency,
@@ -23,7 +24,6 @@ const phpLintScript = configraFile("scripts/php-lint");
  * The generated helper that runs Composer-installed tools.
  */
 const phpToolScript = configraFile("scripts/php-tool");
-const installerPlugin = "dealerdirect/phpcodesniffer-composer-installer";
 
 /**
  * The PHP coding standard.
@@ -253,7 +253,7 @@ function renderPhpstanScan(settings: ResolvedSettings): string {
 
   return [
     "<?php",
-    "// Managed by Configra. Change the selected and scanned directories in .configra/config.json.",
+    `// Managed by Configra. Change the selected and scanned directories in ${configPath}.`,
     "//",
     "// PHPStan scans the plugins and themes in these directories for symbols without analysing them.",
     "",
@@ -374,7 +374,7 @@ export const phpcsTool: ToolDefinition = {
 
     const packages =
       standard === "wordpress"
-        ? ["squizlabs/php_codesniffer", "wp-coding-standards/wpcs", installerPlugin]
+        ? ["squizlabs/php_codesniffer", "wp-coding-standards/wpcs", composerInstallerPlugin]
         : ["squizlabs/php_codesniffer"];
 
     contribution.fields.push(
@@ -385,7 +385,7 @@ export const phpcsTool: ToolDefinition = {
       const permission: ManifestFieldContribution = {
         tool: "phpcs",
         manifest: "composer.json",
-        path: ["config", "allow-plugins", installerPlugin],
+        path: ["config", "allow-plugins", composerInstallerPlugin],
         value: true,
         reason: "Lets the installer register the WordPress coding standard with PHP_CodeSniffer",
         kind: "permission",
