@@ -1,0 +1,102 @@
+/**
+ * Plans the entry files: the files a tool loads, such as `prettier.config.mjs`, which import Configra's
+ * settings and stay the project's to edit.
+ */
+
+import type { FileContribution } from "../../contracts.js";
+import { tools } from "../../components/registry.js";
+import { textHash } from "../../platform/filesystem.js";
+import {
+  addConflict,
+  isPending,
+  matchLineEndings,
+  resultOf,
+  startPlanning,
+  unwritable,
+  type PlanContext,
+  type PlanResult,
+} from "./context.js";
+
+/**
+ * Plans one entry file. A tool whose existing entry file the plan adopted under another name gets none.
+ */
+export function planEntry(base: PlanContext, file: FileContribution, adoptedEntries: ReadonlySet<string>): PlanResult {
+  const context = startPlanning(base);
+  const { snapshot } = context.input;
+  const entry = snapshot.entry(file.path);
+  const previous = context.previous[file.path];
+  const mode = file.executable ? 0o755 : undefined;
+
+  if (unwritable(context, file.path)) {
+    return resultOf(context);
+  }
+
+  const current = entry.content;
+
+  if (adoptedEntries.has(file.tool)) {
+    return resultOf(context);
+  }
+
+  if (current === undefined) {
+    context.changes.push({ path: file.path, action: "create", ownership: "entry", reason: file.reason, details: [] });
+    context.writes.push({ path: file.path, content: file.content, ...(mode ? { mode } : {}) });
+    context.files[file.path] = { kind: "entry" };
+
+    return resultOf(context);
+  }
+
+  const adoptable = isPending(context, file.path) && textHash(current) === textHash(file.content);
+
+  // An entry file that loads nothing, such as lefthook-project.yml, which lefthook.yml extends, is the
+  // project's whatever it holds, so an existing one is adopted.
+  const standalone = file.reference === undefined;
+
+  if (previous?.kind === "entry" || adoptable || standalone || current.includes(file.reference ?? "")) {
+    if (previous?.kind === "entry" || isPending(context, file.path) || standalone) {
+      context.files[file.path] = { kind: "entry" };
+    }
+
+    if (file.reference !== undefined && !current.includes(file.reference)) {
+      context.diagnostics.push({
+        code: "ENTRY_MISSING_REFERENCE",
+        severity: "warning",
+        path: file.path,
+        message: `${file.path} no longer loads ${file.reference.replace(/^\.\//, "")}, so Configra's ${tools[file.tool].label} settings don't apply. Import it again to use them.`,
+      });
+    }
+
+    return resultOf(context);
+  }
+
+  const decision = addConflict(context, {
+    id: file.path,
+    path: file.path,
+    kind: "unowned-content",
+    message: `${file.path} already exists and doesn't load ${file.reference?.replace(/^\.\//, "") ?? "Configra's file"}.`,
+  });
+
+  if (decision === "replace") {
+    context.changes.push({
+      path: file.path,
+      action: "update",
+      ownership: "entry",
+      reason: `${file.reason} (replacing existing content)`,
+      details: [],
+    });
+    context.writes.push({
+      path: file.path,
+      content: matchLineEndings(file.content, current),
+      ...(entry.mode ? { mode: entry.mode } : {}),
+    });
+    context.files[file.path] = { kind: "entry" };
+  } else if (decision === "retain" && file.reference !== undefined) {
+    context.diagnostics.push({
+      code: "ENTRY_MISSING_REFERENCE",
+      severity: "warning",
+      path: file.path,
+      message: `${file.path} doesn't import ${file.reference.replace(/^\.\//, "")}. Add \`import configra from "${file.reference}";\` and include it to use Configra's settings.`,
+    });
+  }
+
+  return resultOf(context);
+}
