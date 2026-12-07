@@ -35,7 +35,8 @@ import {
 } from "../../generator/install.js";
 import { normalizeSelections } from "../../generator/normalize.js";
 import { configPath, schemaUrlFor, statePath } from "../../constants.js";
-import { createPlan, serializeState, type Plan } from "../../generator/plan.js";
+import { createPlan, type Plan } from "../../generator/plan.js";
+import { serializeState } from "../../generator/serialize.js";
 import { resolveSettings } from "../../generator/resolve.js";
 import { withWordPressDefaults } from "../../generator/wordpress.js";
 import { configSchema, type SavedConfig } from "../../schemas/config.js";
