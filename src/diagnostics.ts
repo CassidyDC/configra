@@ -100,32 +100,56 @@ export interface Diagnostic {
   severity: Severity;
   message: string;
   path?: string;
+
+  /**
+   * The message for the wizard, when its fix differs from the one `message` gives with flags. It isn't part
+   * of the JSON document.
+   */
+  wizard?: string;
+}
+
+/**
+ * A message worded twice: for a run with flags, and for the wizard, where an answer or an action fixes the
+ * problem instead of a flag.
+ */
+export interface Wording {
+  flags: string;
+  wizard: string;
 }
 
 /**
  * Builds a diagnostic, leaving out an undefined path.
  */
-function make(severity: Severity, code: DiagnosticCode, message: string, path?: string): Diagnostic {
-  return { code, severity, message, ...(path === undefined ? {} : { path }) };
+function make(severity: Severity, code: DiagnosticCode, message: string | Wording, path?: string): Diagnostic {
+  const text = typeof message === "string" ? { message } : { message: message.flags, wizard: message.wizard };
+
+  return { code, severity, ...text, ...(path === undefined ? {} : { path }) };
 }
 
 /**
  * Builds an error, which stops the run.
  */
-export function error(code: DiagnosticCode, message: string, path?: string): Diagnostic {
+export function error(code: DiagnosticCode, message: string | Wording, path?: string): Diagnostic {
   return make("error", code, message, path);
 }
 
 /**
  * Builds a warning, which the run reports and continues past.
  */
-export function warning(code: DiagnosticCode, message: string, path?: string): Diagnostic {
+export function warning(code: DiagnosticCode, message: string | Wording, path?: string): Diagnostic {
   return make("warning", code, message, path);
 }
 
 /**
  * Builds an informational note.
  */
-export function info(code: DiagnosticCode, message: string, path?: string): Diagnostic {
+export function info(code: DiagnosticCode, message: string | Wording, path?: string): Diagnostic {
   return make("info", code, message, path);
+}
+
+/**
+ * Returns a diagnostic as the JSON document publishes it, without the wizard's wording.
+ */
+export function published({ wizard: _wizard, ...diagnostic }: Diagnostic): Diagnostic {
+  return diagnostic;
 }

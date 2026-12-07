@@ -38,11 +38,14 @@ function hasJsonField(text: string | undefined, path: readonly string[]): boolea
  * Reports that keeping competing configuration leaves the tool unusable as configured.
  */
 function retainedCompetingDiagnostic(tool: keyof typeof tools, id: string): Diagnostic {
+  const problem = `Keeping ${id} means ${tools[tool].label} won't load Configra's settings.`;
+
   return {
     code: "PLAN_RETAINED_CONFIG_INCOMPATIBLE",
     severity: "error",
     path: id,
-    message: `Keeping ${id} means ${tools[tool].label} won't load Configra's settings. Remove ${tool} from the tool list, or replace the existing configuration.`,
+    message: `${problem} Remove ${tool} from the tool list, or replace the existing configuration.`,
+    wizard: `${problem} Remove ${tool} under "Tools", or exit and run Configra again to replace the existing configuration.`,
   };
 }
 

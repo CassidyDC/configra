@@ -24,14 +24,9 @@ import {
   type RunFiles,
 } from "./apply.js";
 import { checkPrerequisites, discover } from "./discover.js";
-import {
-  activateHooks,
-  activateHooksCommand,
-  hookCleanupAdvice,
-  installWith,
-  preflight,
-  unsupportedPackageManagers,
-} from "./install.js";
+import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
+import { installWith } from "./install.js";
+import { preflight, unsupportedPackageManagers } from "./preflight.js";
 import { normalizeSelections } from "./normalize.js";
 import { composerInstallerPlugin, configPath, schemaUrlFor, statePath } from "../constants.js";
 import { createPlan, type Plan } from "./plan/index.js";
