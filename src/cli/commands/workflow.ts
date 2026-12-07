@@ -34,7 +34,7 @@ import {
   type OwnershipState,
   type SavedConfig,
 } from "../../generator/state/schemas.js";
-import { normalizeProjectPath, Snapshot, toProjectPath } from "../../platform/filesystem.js";
+import { normalizeProjectPath, realSpelling, Snapshot, toProjectPath } from "../../platform/filesystem.js";
 import { isGitBoundary } from "../../platform/git.js";
 import { composerInstall } from "../../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, npmInstall } from "../../platform/package-managers/npm.js";
@@ -98,10 +98,15 @@ function fail(document: OutputDocument, diagnostics: Diagnostic[]): OutputDocume
 }
 
 /**
- * Validates selected plugin and theme paths against the project before resolving settings.
+ * Validates selected plugin and theme paths against the project before resolving settings, and returns
+ * them spelled the way the filesystem spells them.
  */
-function validatePackages(snapshot: Snapshot, packages: readonly string[]): Diagnostic[] {
+function validatePackages(
+  snapshot: Snapshot,
+  selected: readonly string[],
+): { packages: string[]; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
+  const packages = [...new Set(selected.map((path) => realSpelling(snapshot.root, path)))].sort();
 
   for (const path of packages) {
     const entry = snapshot.entry(path);
@@ -124,7 +129,7 @@ function validatePackages(snapshot: Snapshot, packages: readonly string[]): Diag
     }
   }
 
-  return diagnostics;
+  return { packages, diagnostics };
 }
 
 /**
@@ -343,22 +348,24 @@ export function planWorkflow(
     return { ...result, document: fail(document, []) };
   }
 
-  const packageDiagnostics = validatePackages(snapshot, normalized.selections.packages);
+  const validated = validatePackages(snapshot, normalized.selections.packages);
 
-  if (packageDiagnostics.length > 0) {
-    return { ...result, document: fail(document, packageDiagnostics) };
+  if (validated.diagnostics.length > 0) {
+    return { ...result, document: fail(document, validated.diagnostics) };
   }
+
+  const spelled = { ...normalized.selections, packages: validated.packages };
 
   // Fill the WordPress settings the saved selections leave unset from the selected directories' headers.
   const answered = environment.wordpressPackages
     ? {
-        ...normalized.selections,
+        ...spelled,
         wordpress: {
-          ...normalized.selections.wordpress,
-          packages: { ...normalized.selections.wordpress.packages, ...environment.wordpressPackages },
+          ...spelled.wordpress,
+          packages: { ...spelled.wordpress.packages, ...environment.wordpressPackages },
         },
       }
-    : normalized.selections;
+    : spelled;
 
   const detected = withWordPressDefaults(answered, snapshot);
   const { selections } = detected;

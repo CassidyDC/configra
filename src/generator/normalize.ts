@@ -27,7 +27,7 @@ import {
   uiIds,
   universalTools,
 } from "../components/registry.js";
-import { normalizeProjectPath } from "../platform/filesystem.js";
+import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
 import type { SavedConfig } from "./state/schemas.js";
 
 /**
@@ -249,12 +249,21 @@ export function normalizeSelections(
   for (const value of packageValues) {
     const normalized = normalizeProjectPath(value);
 
+    const problem = normalized === undefined ? undefined : unsupportedPathCharacter(normalized);
+
     if (normalized === undefined || normalized === ".") {
       diagnostics.push({
         code: "SELECTION_INVALID_PACKAGE",
         severity: "error",
         path: value,
         message: `Package path "${value}" must be a directory or file inside the project, relative to its root.`,
+      });
+    } else if (problem !== undefined) {
+      diagnostics.push({
+        code: "SELECTION_INVALID_PACKAGE",
+        severity: "error",
+        path: value,
+        message: `Package path ${JSON.stringify(value)} ${problem}. The generated globs and scripts use package paths as written, so they may hold only letters, digits, spaces, ".", "_", and "-". Rename the directory to select it.`,
       });
     } else if (!packages.includes(normalized)) {
       packages.push(normalized);
