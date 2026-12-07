@@ -101,7 +101,11 @@ export const configSchema = Type.Object(
           scanDirectories: Type.Optional(
             Type.Object(
               { remove: Type.Optional(Type.Array(Type.String())) },
-              { additionalProperties: false, description: "Unselected directories PHPStan shouldn't scan." },
+              {
+                additionalProperties: false,
+                description:
+                  "Directories PHPStan neither analyses nor scans for symbols, such as `wp-content/plugins/large-plugin`.",
+              },
             ),
           ),
         },

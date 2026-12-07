@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { accept, recordingRunner, runJson, runTerminal, tempProject, writeFiles } from "../helpers.js";
@@ -62,7 +62,13 @@ describe("WordPress site checks", () => {
     expect(phpcs).toContain("<file>../wp-content/themes/brand</file>");
     expect(phpcs).not.toContain("other");
     expect(phpstan).toMatch(/paths:\n\t\t- \.\.\/wp-content\/plugins\/shop\n\t\t- \.\.\/wp-content\/themes\/brand\n/);
-    expect(phpstan).toMatch(/scanDirectories:\n\t\t- \.\.\/wp-content\/plugins\/other\n/);
+    expect(phpstan).toContain(
+      "includes:\n\t- ../vendor/szepeviktor/phpstan-wordpress/extension.neon\n\t- phpstan-scan.php\n",
+    );
+    expect(phpstan).not.toContain("plugins/other");
+    expect(read(root, ".configra/phpstan-scan.php")).toContain(
+      "array( 'wp-content/mu-plugins', 'wp-content/plugins', 'wp-content/themes' )",
+    );
 
     for (const script of Object.values(scripts)) {
       expect(script).not.toMatch(/wp-includes|wp-admin|plugins\/other/);
@@ -97,7 +103,7 @@ describe("WordPress site checks", () => {
     });
 
     expect((await runJson([...site, "--package", "plugins/shop"], root)).code).toBe(0);
-    expect(read(root, ".configra/phpstan.neon")).toContain("- ../plugins/other\n");
+    expect(read(root, ".configra/phpstan-scan.php")).toContain("array( 'mu-plugins', 'plugins', 'themes' )");
   });
 
   it("checks a selected single-file must-use plugin directly", async () => {
@@ -161,13 +167,51 @@ describe("WordPress site checks", () => {
 
     expect(code, JSON.stringify(document.diagnostics)).toBe(0);
     expect(read(root, ".configra/phpcs.xml")).not.toContain("themes/brand</file>");
-    expect(read(root, ".configra/phpstan.neon")).toContain(
-      "scanDirectories:\n\t\t- ../wp-content/plugins/other\n\t\t- ../wp-content/themes/brand\n",
-    );
+    expect(read(root, ".configra/phpstan.neon")).not.toContain("themes/brand");
     expect(JSON.parse(read(root, ".configra/config.json")).wordpress.packages).not.toHaveProperty(
       "wp-content/themes/brand",
     );
     expect(readdirSync(theme).map((name) => [name, read(theme, name)])).toEqual(before);
+  });
+});
+
+describe("PHPStan's scanned directories", () => {
+  it("plans the same files whichever plugins, themes, and content directories a checkout holds", async () => {
+    const first = tempProject(fullSite);
+    const packages = ["--package", "wp-content/plugins/shop"];
+
+    expect((await runJson([...site, ...packages], first)).code).toBe(0);
+
+    const second = tempProject();
+
+    cpSync(first, second, { recursive: true });
+    rmSync(join(second, "wp-content/mu-plugins"), { recursive: true });
+    rmSync(join(second, "wp-content/plugins/other"), { recursive: true });
+    writeFiles(first, { "wp-content/plugins/added/added.php": plugin("Added") });
+
+    for (const root of [first, second]) {
+      const check = await runJson(["update", "--dry-run", "--exit-code"], root);
+
+      expect(check.code, JSON.stringify(check.document.changes)).toBe(0);
+    }
+  });
+
+  it("excludes the directories php.scanDirectories.remove lists from scanning", async () => {
+    const root = tempProject(fullSite);
+
+    await runJson([...site, "--package", "wp-content/plugins/shop"], root);
+
+    const config = JSON.parse(read(root, ".configra/config.json")) as Record<string, Record<string, unknown>>;
+
+    writeFileSync(
+      join(root, ".configra/config.json"),
+      JSON.stringify({ ...config, php: { ...config.php, scanDirectories: { remove: ["wp-content/plugins/other"] } } }),
+    );
+
+    expect((await runJson(["update"], root)).code).toBe(0);
+    expect(read(root, ".configra/phpstan.neon")).toContain(
+      "\t\tanalyseAndScan:\n\t\t\t- '../wp-content/plugins/other (?)'\n",
+    );
   });
 });
 

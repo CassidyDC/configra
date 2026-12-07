@@ -35,6 +35,13 @@
       "details": []
     },
     {
+      "path": ".configra/phpstan-scan.php",
+      "action": "create",
+      "ownership": "file",
+      "reason": "The content directories PHPStan scans for symbols when they exist",
+      "details": []
+    },
+    {
       "path": ".configra/phpstan.neon",
       "action": "create",
       "ownership": "file",

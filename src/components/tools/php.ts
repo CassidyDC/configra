@@ -198,12 +198,15 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
   const list = (values: string[], depth: number) => values.map((value) => `${unit.repeat(depth)}- ${value}`);
   const lines = ["# Managed by Configra. Put your changes in phpstan.neon.dist.", ""];
 
-  if (phpStandard(settings) === "wordpress") {
-    lines.push(
-      "includes:",
-      ...list([fromConfigra(`${settings.composerDirectories.vendor}/szepeviktor/phpstan-wordpress/extension.neon`)], 1),
-      "",
-    );
+  const includes = [
+    ...(phpStandard(settings) === "wordpress"
+      ? [fromConfigra(`${settings.composerDirectories.vendor}/szepeviktor/phpstan-wordpress/extension.neon`)]
+      : []),
+    ...(settings.scanParents.length > 0 ? [phpstanScanFile.replace(".configra/", "")] : []),
+  ];
+
+  if (includes.length > 0) {
+    lines.push("includes:", ...list(includes, 1), "");
   }
 
   lines.push(
@@ -221,13 +224,50 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
     ),
   );
 
-  if (settings.scanDirectories.length > 0) {
-    lines.push(`${unit}scanDirectories:`, ...list(settings.scanDirectories.map(fromConfigra), 2));
+  // `(?)` marks a path PHPStan skips when it doesn't exist on the machine that runs it.
+  if (settings.scanExcluded.length > 0) {
+    lines.push(
+      `${unit.repeat(2)}analyseAndScan:`,
+      ...list(
+        settings.scanExcluded.map((path) => `'${fromConfigra(path)} (?)'`),
+        3,
+      ),
+    );
   }
 
   lines.push("");
 
   return lines.join("\n");
+}
+
+/** The generated PHP config that lists the content directories PHPStan scans. */
+const phpstanScanFile = ".configra/phpstan-scan.php";
+
+/**
+ * Renders the PHP config PHPStan includes to scan whichever content directories exist when it runs, so the
+ * committed files are the same on every checkout, and a missing directory is skipped instead of failing.
+ */
+function renderPhpstanScan(settings: ResolvedSettings): string {
+  const unit = indentUnit(settings.formatting);
+  const quoted = settings.scanParents.map((path) => `'${path.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`);
+
+  return [
+    "<?php",
+    "// Managed by Configra. Change the selected and scanned directories in .configra/config.json.",
+    "//",
+    "// PHPStan scans the plugins and themes in these directories for symbols without analysing them.",
+    "",
+    "$directories = array();",
+    "",
+    `foreach ( array( ${quoted.join(", ")} ) as $directory ) {`,
+    `${unit}if ( is_dir( __DIR__ . '/../' . $directory ) ) {`,
+    `${unit.repeat(2)}$directories[] = __DIR__ . '/../' . $directory;`,
+    `${unit}}`,
+    "}",
+    "",
+    "return array( 'parameters' => array( 'scanDirectories' => $directories ) );",
+    "",
+  ].join("\n");
 }
 
 /**
@@ -404,6 +444,16 @@ export const phpstanTool: ToolDefinition = {
       },
       { ...phpToolFile(), tool: "phpstan" },
     );
+
+    if (settings.scanParents.length > 0) {
+      contribution.files.push({
+        tool: "phpstan",
+        path: phpstanScanFile,
+        ownership: "file",
+        content: renderPhpstanScan(settings),
+        reason: "The content directories PHPStan scans for symbols when they exist",
+      });
+    }
 
     const packages =
       standard === "wordpress" ? ["phpstan/phpstan", "szepeviktor/phpstan-wordpress"] : ["phpstan/phpstan"];

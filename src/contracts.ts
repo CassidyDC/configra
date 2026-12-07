@@ -314,8 +314,14 @@ export interface ResolvedSettings {
   /** The lowest PHP version the checked code supports, such as `7.4`. */
   phpTargetVersion: string;
 
-  /** Unselected plugin and theme directories PHPStan scans for symbols without analysing them. */
-  scanDirectories: string[];
+  /**
+   * The content directories PHPStan scans for symbols when they exist on the machine that runs it, such as
+   * `wp-content/plugins`, so the committed config is the same on every checkout.
+   */
+  scanParents: string[];
+
+  /** Directories PHPStan neither analyses nor scans, from `php.scanDirectories.remove`. */
+  scanExcluded: string[];
 
   /** Composer's vendor and bin directories from composer.json, relative to the project root. */
   composerDirectories: { vendor: string; bin: string };
