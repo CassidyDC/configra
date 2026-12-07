@@ -24,7 +24,8 @@ import type { Diagnostic } from "../contracts.js";
 import { normalizeProjectPath, type Snapshot } from "../platform/filesystem.js";
 import { findGitRoot } from "../platform/git.js";
 import type { ProcessRunner } from "../platform/process.js";
-import { configPath, statePath, type FileWrite } from "./plan.js";
+import { configPath, configraDirectory, runDirectory, statePath } from "../constants.js";
+import type { FileWrite } from "./plan.js";
 
 /**
  * Where the lock and the pending-run marker live for one project.
@@ -60,8 +61,6 @@ export interface ApplyResult {
   diagnostics: Diagnostic[];
 }
 
-const tmpDirectory = ".configra/tmp";
-
 /**
  * Resolves the lock and marker locations: under `configra/` in the Git directory, or in `.configra/tmp/`
  * when the project isn't in a Git repository.
@@ -90,13 +89,13 @@ export function runFiles(root: string, runner: ProcessRunner): RunFiles {
     }
   }
 
-  const directory = join(root, tmpDirectory);
+  const directory = join(root, runDirectory);
 
   return {
     directory,
     lock: join(directory, "run.lock"),
     marker: join(directory, "pending.json"),
-    projectDirectories: [".configra", tmpDirectory],
+    projectDirectories: [configraDirectory, runDirectory],
   };
 }
 

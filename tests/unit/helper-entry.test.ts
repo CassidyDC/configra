@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import * as commitMsg from "../../src/components/tools/assets/commit-msg.mjs";
 import * as phpLint from "../../src/components/tools/assets/php-lint.mjs";
 import * as phpTool from "../../src/components/tools/assets/php-tool.mjs";
-import { minimums } from "../../src/generator/discover.js";
+import { minimums } from "../../src/constants.js";
 import { tempProject } from "../helpers.js";
 
 const assets = fileURLToPath(new URL("../../src/components/tools/assets/", import.meta.url));

@@ -5,6 +5,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { composerInstallerPlugin } from "../constants.js";
 import type { Diagnostic, PlannedCommand, Prerequisite } from "../contracts.js";
 import { findGitRoot } from "../platform/git.js";
 import { projectComposerDirectories } from "../platform/package-managers/composer.js";
@@ -27,8 +28,6 @@ export interface PhaseOutcome {
   ok: boolean;
   message: string;
 }
-
-const installerPlugin = "dealerdirect/phpcodesniffer-composer-installer";
 
 export const activateHooksCommand = { executable: "npx", args: ["--no", "--", "lefthook", "install"] };
 
@@ -127,7 +126,7 @@ export function preflight(
           code: "INSTALL_COMPOSER_PLUGIN_DENIED",
           severity: "error",
           path: "composer.json",
-          message: `composer.json denies ${installerPlugin}, so the WordPress coding standard wouldn't register. Allow the plugin under config.allow-plugins, or run without --install.`,
+          message: `composer.json denies ${composerInstallerPlugin}, so the WordPress coding standard wouldn't register. Allow the plugin under config.allow-plugins, or run without --install.`,
         });
       }
     }
@@ -318,7 +317,7 @@ export function installWith(
   if (installed.status !== 0 || !installed.stdout.includes("WordPress")) {
     return {
       ok: false,
-      message: `Composer finished, but PHP_CodeSniffer doesn't list the WordPress standard. Check that composer.json allows ${installerPlugin} under config.allow-plugins.`,
+      message: `Composer finished, but PHP_CodeSniffer doesn't list the WordPress standard. Check that composer.json allows ${composerInstallerPlugin} under config.allow-plugins.`,
     };
   }
 

@@ -1,3 +1,4 @@
+import { configPath } from "../constants.js";
 import type { CommandName } from "../contracts.js";
 import { acceptsOption, commands, exitCodes, options, type OptionSpec } from "./options.js";
 
@@ -86,7 +87,7 @@ export function commandHelp(name: CommandName): string {
     "  dist/schemas/config.v1.json in the installed package.",
     "",
     "Setup wizard outcomes:",
-    "  Save config only     Write .configra/config.json and nothing else.",
+    `  Save config only     Write ${configPath} and nothing else.`,
     "  Generate files       Save the config and generate the tooling files.",
     "  Generate and install Also install the declared dependencies.",
     "  The wizard asks separately before activating Git hooks.",

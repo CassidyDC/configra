@@ -1,3 +1,4 @@
+import { runDirectory } from "../../constants.js";
 import type { ResolvedSettings } from "../../contracts.js";
 import { emptyContribution } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
@@ -7,7 +8,7 @@ import type { ToolDefinition } from "./types.js";
  */
 function ignoreLines(settings: ResolvedSettings): string[] {
   const { tools } = settings.selections;
-  const lines = ["node_modules/", ".configra/tmp/"];
+  const lines = ["node_modules/", `${runDirectory}/`];
 
   if (tools.includes("eslint") || tools.includes("phpcs") || tools.includes("phpstan")) {
     lines.push(".cache/");

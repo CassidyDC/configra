@@ -4,6 +4,7 @@
  * share one normalization and planning path.
  */
 
+import { configPath } from "../../constants.js";
 import { resolve } from "node:path";
 import type {
   CommandName,
@@ -752,7 +753,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
       continue;
     }
 
-    prompter.note(`${JSON.stringify(planned.plan?.config, null, 2)}`, "Proposed .configra/config.json");
+    prompter.note(`${JSON.stringify(planned.plan?.config, null, 2)}`, `Proposed ${configPath}`);
     context.print(renderText(planned.document, style, args.cwd ?? ".", "wizard"));
 
     const outcome = await prompter.select<WizardOutcome | "change" | "cancel">({
@@ -760,7 +761,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
       choices: [
         { value: "generate", label: "Generate files", hint: "save the config and write the tooling files" },
         { value: "install", label: "Generate and install", hint: "also install the declared dependencies" },
-        { value: "save", label: "Save config only", hint: "write just .configra/config.json" },
+        { value: "save", label: "Save config only", hint: `write just ${configPath}` },
         { value: "change", label: "Change an answer" },
         { value: "cancel", label: "Cancel", hint: "leave the project untouched" },
       ],
