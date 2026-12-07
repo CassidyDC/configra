@@ -53,6 +53,9 @@ const typeDependentExtensions = new Set(["js", "jsx", "ts", "tsx"]);
 interface Scan {
   extensions: Set<string>;
 
+  /** Project-relative paths of nested Git repositories, which the scan doesn't enter. */
+  repositories: string[];
+
   /** Project-relative paths of scripts whose module system follows `package.json#type`. */
   typeDependent: string[];
 }
@@ -63,6 +66,7 @@ interface Scan {
 function scanProject(root: string): Scan {
   const found = new Set<string>();
   const typeDependent: string[] = [];
+  const repositories: string[] = [];
   const queue: Array<{ path: string; depth: number }> = [{ path: root, depth: 0 }];
   let seen = 0;
 
@@ -79,7 +83,13 @@ function scanProject(root: string): Scan {
       const absolute = join(current.path, entry.name);
 
       if (entry.directory) {
-        if (current.depth < maxDepth && !skippedDirectories.has(entry.name) && !isGitBoundary(absolute)) {
+        if (skippedDirectories.has(entry.name)) {
+          continue;
+        }
+
+        if (isGitBoundary(absolute)) {
+          repositories.push(toProjectPath(root, absolute));
+        } else if (current.depth < maxDepth) {
           queue.push({ path: absolute, depth: current.depth + 1 });
         }
 
@@ -100,7 +110,7 @@ function scanProject(root: string): Scan {
     }
   }
 
-  return { extensions: found, typeDependent };
+  return { extensions: found, typeDependent, repositories: repositories.sort() };
 }
 
 /**
@@ -246,6 +256,7 @@ export function discover(snapshot: Snapshot): Omit<DiscoveryReport, "prerequisit
 
   return {
     wordpress: detectWordPress(snapshot),
+    repositories: projectScan(snapshot).repositories,
     languages: order.filter((language) => languages.includes(language)),
     ui,
     packageManagers: detectPackageManagers(snapshot),

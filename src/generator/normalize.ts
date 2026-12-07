@@ -278,6 +278,29 @@ export function normalizeSelections(
     });
   }
 
+  const repositories: string[] = [];
+
+  for (const value of saved?.repositories ?? []) {
+    const normalized = normalizeProjectPath(value);
+    const problem = normalized === undefined ? undefined : unsupportedPathCharacter(normalized);
+
+    if (normalized === undefined || normalized === "." || problem !== undefined) {
+      diagnostics.push({
+        code: "SELECTION_INVALID_REPOSITORY",
+        severity: "error",
+        path: value,
+        message:
+          problem === undefined
+            ? `Repository path ${JSON.stringify(value)} must be a directory inside the project, relative to its root.`
+            : `Repository path ${JSON.stringify(value)} ${problem}. The generated ignore rules use repository paths as written, so they may hold only letters, digits, spaces, ".", "_", and "-". Rename the directory or move it out of the project.`,
+      });
+    } else if (!repositories.includes(normalized)) {
+      repositories.push(normalized);
+    }
+  }
+
+  repositories.sort();
+
   const phpTools = toolList.filter((id) => id === "php-lint" || id === "phpcs" || id === "phpstan");
 
   // A WordPress site's root PHP files are core or configuration files, so PHP checks cover only
@@ -315,6 +338,7 @@ export function normalizeSelections(
       tools: toolList,
       commitMessages: commitValue as CommitMessageMode,
       exclusions: { add: saved?.exclusions?.add ?? [], remove: saved?.exclusions?.remove ?? [] },
+      repositories,
       formatting: { ...saved?.formatting },
       php: {
         ...(saved?.php?.targetVersion ? { targetVersion: saved.php.targetVersion } : {}),
@@ -353,6 +377,10 @@ export function toSavedConfig(selections: Selections, schemaUrl: string): SavedC
       ...(selections.exclusions.add.length > 0 ? { add: selections.exclusions.add } : {}),
       ...(selections.exclusions.remove.length > 0 ? { remove: selections.exclusions.remove } : {}),
     };
+  }
+
+  if (selections.repositories.length > 0) {
+    config.repositories = selections.repositories;
   }
 
   if (Object.keys(selections.formatting).length > 0) {

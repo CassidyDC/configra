@@ -67,6 +67,12 @@ export const configSchema = Type.Object(
         { additionalProperties: false, description: "Changes to the directories and files every check skips." },
       ),
     ),
+    repositories: Type.Optional(
+      Type.Array(Type.String(), {
+        description:
+          "Nested Git repositories inside the project, relative to its root. Configra adds each one discovery finds, and every check skips them. Add one discovery missed by hand, and remove one by deleting it here.",
+      }),
+    ),
     formatting: Type.Optional(
       Type.Object(
         {
@@ -346,6 +352,7 @@ export const outputSchema = Type.Object(
             kind: literals(["site", "wp-content", "ambiguous", "none"]),
             candidates: Type.Array(Type.String()),
           }),
+          repositories: Type.Array(Type.String()),
           languages: Type.Array(literals(languageIds)),
           ui: Type.Array(literals(uiIds)),
           packageManagers: Type.Array(Type.String()),

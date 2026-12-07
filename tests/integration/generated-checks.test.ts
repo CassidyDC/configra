@@ -5,7 +5,7 @@
  * npm puts the repository's `node_modules/.bin` on the scripts' path.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import spawn from "cross-spawn";
@@ -83,6 +83,28 @@ describe.concurrent("a generated project passes its own checks", () => {
     const { caller, root } = cachedProject({ "README.md": "# Project\r\n\r\nA sample project.\r\n" });
 
     await generateAndCheck(caller, root, { version: 1, project: "node", formatting: { endOfLine: "crlf" } });
+  });
+
+  it("without checking or fixing a nested Git repository", { timeout: 120_000 }, async () => {
+    const childFiles = {
+      "child/index.js": "const  messy = {a:1}\nconsole.log(messy)\n",
+      "child/README.md": "Title\n=====\n\n* item\n",
+    };
+    const { caller, root } = cachedProject({
+      "README.md": "# Project\n\nA sample project.\n",
+      "child/.git/HEAD": "ref: refs/heads/main\n",
+      ...childFiles,
+    });
+
+    await generateAndCheck(caller, root, { version: 1, project: "node" });
+
+    const fix = npmRun(root, "format");
+
+    expect(fix.status, fix.output).toBe(0);
+
+    for (const [path, content] of Object.entries(childFiles)) {
+      expect(readFileSync(join(root, path), "utf8"), path).toBe(content);
+    }
   });
 
   it("in Devella's site layout, and fails when a selected package has a lint error", { timeout: 120_000 }, async () => {

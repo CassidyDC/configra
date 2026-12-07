@@ -100,6 +100,8 @@ See [rebuild-plan.md](dev/docs/plans/generated/rebuild-plan.md) for the remainin
 - `configra update --dry-run --exit-code` exits with code 3 when the generated files have drifted from the selections, so CI can catch it.
 - On a fresh checkout that committed only `.configra/config.json`, `configra update --install` regenerates the files, recreates the state, and installs the tools. Use the same Configra release and commit your lockfiles for repeatable results.
 
+In a Node.js project, Configra adds each nested Git repository it finds, such as a submodule, to the `repositories` list in `.configra/config.json`, and every generated check and fix command skips it. Configra never drops an entry, so a checkout without the repository generates the same files. Discovery looks 6 directory levels deep and stops after 20,000 entries, so add a repository it misses to the list by hand, and delete an entry to check that directory again. A WordPress site checks only its selected packages, so it records none.
+
 To stop using Configra, delete `.configra/config.json` and `.configra/state.json`. The generated files keep working as ordinary project files. The rest of `.configra/` can stay where it is, or you can rename it along with the import lines in the entry files.
 
 ## Known issues

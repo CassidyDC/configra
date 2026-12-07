@@ -35,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Install the PHP tools with Composer after npm, updating only the managed packages when a lockfile exists, and check that PHP_CodeSniffer registered the WordPress standard.
 - Add generated helpers that batch `php -l` on PHP 8.3 and later and run Composer-installed tools the same way on every platform.
 - Add a `.gitattributes` line-ending rule to the default tools, so a Windows checkout gets the line endings the generated checks require. An existing rule for every file that sets line endings differently raises a conflict.
+- Keep the generated checks and fix commands out of nested Git repositories in a Node.js project. Configra saves each one it finds in the `repositories` list of `.configra/config.json`, so every checkout generates the same ignore rules whether or not it holds them.
 - Add a release workflow that tests the packed tarball in a clean consumer and publishes that same file with npm trusted publishing and provenance.
 
 ### Fixed

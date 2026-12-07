@@ -10,6 +10,7 @@ import type {
   Diagnostic,
   PlannedCommand,
   PresetId,
+  Selections,
   WordPressPackageSettings,
 } from "../../contracts.js";
 import { hookSummary } from "../../components/tools/lefthook.js";
@@ -34,7 +35,13 @@ import {
   type OwnershipState,
   type SavedConfig,
 } from "../../generator/state/schemas.js";
-import { normalizeProjectPath, realSpelling, Snapshot, toProjectPath } from "../../platform/filesystem.js";
+import {
+  normalizeProjectPath,
+  realSpelling,
+  Snapshot,
+  toProjectPath,
+  unsupportedPathCharacter,
+} from "../../platform/filesystem.js";
 import { isGitBoundary } from "../../platform/git.js";
 import { composerInstall } from "../../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, npmInstall } from "../../platform/package-managers/npm.js";
@@ -354,7 +361,15 @@ export function planWorkflow(
     return { ...result, document: fail(document, validated.diagnostics) };
   }
 
-  const spelled = { ...normalized.selections, packages: validated.packages };
+  const repositories = savedRepositories(normalized.selections, discovery.repositories);
+
+  document.diagnostics.push(...repositories.diagnostics);
+
+  const spelled = {
+    ...normalized.selections,
+    packages: validated.packages,
+    repositories: repositories.paths,
+  };
 
   // Fill the WordPress settings the saved selections leave unset from the selected directories' headers.
   const answered = environment.wordpressPackages
@@ -454,6 +469,40 @@ export function planWorkflow(
   }
 
   return { ...result, plan, snapshot, runFiles: files, ...(state ? { state } : {}) };
+}
+
+/**
+ * Adds the nested Git repositories discovery found to a Node.js project's saved ones, so every check skips
+ * them. A WordPress site checks only its selected packages, so it records none. Saved entries are never
+ * dropped, and a discovered path the generated ignore rules can't hold gets a warning instead.
+ */
+function savedRepositories(
+  selections: Selections,
+  discovered: string[],
+): { paths: string[]; diagnostics: Diagnostic[] } {
+  const paths = [...selections.repositories];
+  const diagnostics: Diagnostic[] = [];
+
+  if (selections.project !== "node") {
+    return { paths, diagnostics };
+  }
+
+  for (const path of discovered) {
+    const problem = unsupportedPathCharacter(path);
+
+    if (problem !== undefined) {
+      diagnostics.push({
+        code: "DISCOVERY_REPOSITORY_UNSUPPORTED",
+        severity: "warning",
+        path,
+        message: `${path} is a nested Git repository, but its path ${problem}, so the generated checks can't skip it. Rename the directory or move it out of the project.`,
+      });
+    } else if (!paths.includes(path)) {
+      paths.push(path);
+    }
+  }
+
+  return { paths: paths.sort(), diagnostics };
 }
 
 /**
