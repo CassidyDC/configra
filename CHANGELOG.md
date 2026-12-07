@@ -60,4 +60,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Treat a plan whose only differences are the release stamps in `.configra/` as up to date, so a new Configra release doesn't make `configra update --dry-run --exit-code` fail. The new stamps are written with the next other change, and a project last written by a newer release stops with `STATE_VERSION_NEWER` instead of being rewritten.
 - Report what would stop `--install` or `--install-hooks` as errors with exit code 1 in a dry run too, instead of as warnings, so the preview matches the real run.
 - Hold the per-project lock through installation and hook activation, not only the writes, so two runs never install in the same project at once.
+- Correct a package path's case only on a filesystem that ignores case, so a differently cased path on a case-sensitive filesystem is reported as missing instead of matched.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

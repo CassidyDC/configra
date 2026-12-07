@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync, type Stats } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, type Stats } from "node:fs";
 import { isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 
 /**
@@ -53,19 +53,26 @@ export function unsupportedPathCharacter(path: string): string | undefined {
 
 /**
  * Returns a project-relative path spelled the way the filesystem spells each segment, so a path typed in
- * the wrong case on a case-insensitive filesystem is saved as it exists. Segments that don't exist keep
- * the typed spelling.
+ * the wrong case on a case-insensitive filesystem is saved as it exists. Segments that don't exist, which
+ * includes every differently cased segment on a case-sensitive filesystem, keep the typed spelling.
  */
 export function realSpelling(root: string, path: string): string {
   const segments: string[] = [];
 
   for (const segment of path.split("/")) {
     const names = listDirectory(join(root, ...segments)).map((entry) => entry.name);
-    const match = names.includes(segment)
-      ? segment
-      : names.filter((name) => name.toLowerCase() === segment.toLowerCase());
 
-    segments.push(typeof match === "string" ? match : match.length === 1 ? (match[0] as string) : segment);
+    // Only a filesystem that ignores case finds a segment typed in another case. A case-sensitive one
+    // keeps the typed spelling, so the path is reported as missing there.
+    if (names.includes(segment) || !existsSync(join(root, ...segments, segment))) {
+      segments.push(segment);
+
+      continue;
+    }
+
+    const matches = names.filter((name) => name.toLowerCase() === segment.toLowerCase());
+
+    segments.push(matches.length === 1 ? (matches[0] as string) : segment);
   }
 
   return segments.join("/");
