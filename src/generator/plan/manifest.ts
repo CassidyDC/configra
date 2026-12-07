@@ -261,8 +261,10 @@ export function planManifest(
         competingRemoved === details.length
           ? "Remove competing configuration"
           : parts.length > 0
-            ? `Update ${parts.join(" and ")}`
-            : "Update project settings",
+            ? `${text === undefined ? "Add" : "Update"} ${parts.join(" and ")}`
+            : text === undefined
+              ? "Add project settings"
+              : "Update project settings",
       details,
     });
 

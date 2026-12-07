@@ -175,7 +175,7 @@
       "path": "package.json",
       "action": "create",
       "ownership": "fields",
-      "reason": "Update 10 dependency declarations and 6 scripts",
+      "reason": "Add 10 dependency declarations and 6 scripts",
       "details": [
         {
           "kind": "set-field",

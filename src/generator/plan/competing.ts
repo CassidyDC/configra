@@ -84,7 +84,7 @@ export function planCompeting(
         id,
         path: competing.path,
         kind: "competing-config",
-        message: `${competing.path} has a "${competing.field.join(".")}" field that ${tools[competing.tool].label} reads instead of Configra's file.`,
+        message: `${competing.path} has a "${competing.field.join(".")}" field that ${tools[competing.tool].label} reads instead of Configra's file. Replacing it removes the field, and Configra keeps no copy.`,
       });
 
       if (decision === "replace") {
@@ -125,7 +125,7 @@ export function planCompeting(
       id: competing.path,
       path: competing.path,
       kind: "competing-config",
-      message: `${competing.path} is ${tools[competing.tool].label} configuration that competes with Configra's.`,
+      message: `${competing.path} is ${tools[competing.tool].label} configuration that competes with Configra's. Replacing it deletes the file, and Configra keeps no copy.`,
     });
 
     if (decision === "replace") {

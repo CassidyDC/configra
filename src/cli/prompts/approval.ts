@@ -17,6 +17,20 @@ const actionLabels: Record<ConflictAction, { label: string; hint: string }> = {
 };
 
 /**
+ * Describes an action for one conflict. Replacing competing configuration deletes it instead of
+ * overwriting it, so the hint says so.
+ */
+function actionLabel(conflict: Conflict, action: ConflictAction): { label: string; hint: string } {
+  if (action === "replace" && conflict.kind === "competing-config") {
+    const removed = conflict.id.includes("#") ? "removes the field" : "deletes the file";
+
+    return { label: actionLabels.replace.label, hint: `Configra ${removed} and keeps no copy` };
+  }
+
+  return actionLabels[action];
+}
+
+/**
  * Returns the conflicts that still need a decision.
  */
 export function unresolvedConflicts(planned: PlannedWorkflow): Conflict[] {
@@ -46,7 +60,7 @@ export async function settleConflicts(
     for (const conflict of unresolved) {
       const answer = await prompter.select<ConflictAction>({
         message: `${conflict.message} What should Configra do?`,
-        choices: conflict.options.map((action) => ({ value: action, ...actionLabels[action] })),
+        choices: conflict.options.map((action) => ({ value: action, ...actionLabel(conflict, action) })),
         initial: conflict.options.includes("retain") ? "retain" : "replace",
       });
 

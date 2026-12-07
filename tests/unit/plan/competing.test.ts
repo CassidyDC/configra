@@ -40,6 +40,7 @@ describe("planning competing configuration", () => {
     expect(retained.diagnostics).toContainEqual(
       expect.objectContaining({ code: "PLAN_RETAINED_CONFIG_INCOMPATIBLE", severity: "error", path: ".prettierrc" }),
     );
+    expect(retained.conflicts[0]?.message).toMatch(/Replacing it deletes the file, and Configra keeps no copy\.$/);
     expect(replaced.changes.find((change) => change.path === ".prettierrc")).toMatchObject({
       action: "delete",
       reason: "Remove competing configuration",
