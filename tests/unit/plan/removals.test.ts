@@ -70,4 +70,15 @@ describe("planning removals", () => {
     );
     expect(plan.state.files[".editorconfig"]?.kind).toBe("file");
   });
+
+  it("gives the reason for removing owned lines from a file the project keeps", () => {
+    const { after, state } = firstRun({ ...files, ".prettierignore": "fixtures/\n" });
+    const tools = selectionsFor().tools.filter((tool) => tool !== "prettier");
+    const plan = createPlan(inputFor(after, selectionsFor({ tools }), { state }));
+
+    expect(plan.changes.find((change) => change.path === ".prettierignore")).toMatchObject({
+      action: "update",
+      reason: "No longer needed by the selected tools",
+    });
+  });
 });
