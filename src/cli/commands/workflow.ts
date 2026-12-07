@@ -493,7 +493,8 @@ export function planWorkflow(
 
   if (hasErrors) {
     document.exitCode = 1;
-  } else if (args.dryRun && args.exitCode && (plan.changes.length > 0 || plan.conflicts.length > 0)) {
+  } else if (args.dryRun && args.exitCode && (plan.changes.length > 0 || unresolved)) {
+    // A conflict settled by a saved decision stays in the document, but it isn't drift.
     document.exitCode = 3;
   }
 
