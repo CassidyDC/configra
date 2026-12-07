@@ -32,11 +32,26 @@ export interface ProcessRunner {
 }
 
 /**
+ * Returns the environment for the commands Configra runs. When Configra itself runs through
+ * `npx --package <spec> configra`, npx sets `npm_config_package`, and the `npx --no -- lefthook install` that
+ * activates the hooks would read it and refuse to run, so it's left out.
+ */
+export function childEnvironment(environment: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(environment).filter(([key]) => key.toLowerCase() !== "npm_config_package"));
+}
+
+/**
  * Runs an executable without a shell, resolving Windows `.cmd` shims through cross-spawn.
  */
 export const systemRunner: ProcessRunner = {
   run: (executable, args, cwd) => {
-    const result = spawn.sync(executable, args, { cwd, encoding: "utf8", windowsHide: true, timeout: 30_000 });
+    const result = spawn.sync(executable, args, {
+      cwd,
+      env: childEnvironment(),
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 30_000,
+    });
 
     return {
       status: result.status,
@@ -48,6 +63,7 @@ export const systemRunner: ProcessRunner = {
   stream: (executable, args, cwd, target) => {
     const result = spawn.sync(executable, args, {
       cwd,
+      env: childEnvironment(),
       stdio: target === "inherit" ? "inherit" : ["ignore", process.stderr, process.stderr],
       windowsHide: true,
     });
