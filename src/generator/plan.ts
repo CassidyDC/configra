@@ -842,7 +842,8 @@ function scriptFields(checks: ResolvedCheck[]): { fields: ManifestFieldContribut
 }
 
 /**
- * Fields for a manifest Configra creates, plus `engines` for an existing private manifest without one.
+ * Fields for a manifest Configra creates. An existing manifest never gets `engines.node`, because hosting
+ * platforms read it to choose the runtime. The preview's prerequisites show the minimum instead.
  */
 function settingFields(context: Context, settings: ResolvedSettings): ManifestFieldContribution[] {
   const manifestText = context.input.snapshot.read("package.json");
@@ -874,10 +875,6 @@ function settingFields(context: Context, settings: ResolvedSettings): ManifestFi
   const engines = getAt(manifest, ["engines", "node"]);
 
   if (engines === undefined) {
-    if (manifest.private === true) {
-      return [field(["engines", "node"], ">=24.15", "Node.js version the generated checks need")];
-    }
-
     return [];
   }
 
