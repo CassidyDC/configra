@@ -22,6 +22,7 @@ npm test              # Run the offline unit and integration tests with Vitest
 npm run test:smoke    # Build, pack, install into a clean consumer, and run the installed CLI
 npm run test:consumer # Install generated setups with npm and Composer and run their checks
 npm run test:vm       # Run test:smoke and test:consumer in fresh macOS and Ubuntu Tart VMs
+npm run test:vm -- ubuntu-minimum  # Run them on Ubuntu with PHP 7.4 and Composer 2.7.0
 npm run build         # Compile src/ to dist/ and copy runtime assets
 ```
 
