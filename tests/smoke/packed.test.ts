@@ -203,7 +203,9 @@ describe("calling the packed CLI from another tool", () => {
   }
 
   it("exposes only the manifest and the published schemas", () => {
-    expect(() => resolveFromConsumer("@cassidydc/configra/dist/cli/index.js")).toThrow(/not exported|NOT_EXPORTED/);
+    expect(() => resolveFromConsumer("@cassidydc/configra/dist/cli/index.js")).toThrow(
+      expect.objectContaining({ code: "ERR_PACKAGE_PATH_NOT_EXPORTED" }),
+    );
 
     const version = spawnSync(process.execPath, [cliPath(), "--version", "--json"], { encoding: "utf8" });
 
