@@ -253,6 +253,19 @@ describe("module types", () => {
     expect(contentOf(plan, "lefthook.yml")).toContain("node .configra/scripts/commit-msg.mjs");
   });
 
+  it("leaves engines.node out of an existing private manifest and shows the minimum in the preview", async () => {
+    const root = tempProject({ "package.json": '{\n  "name": "app",\n  "private": true\n}\n' });
+    const plan = planFor(["init", "--dry-run"], root);
+
+    expect(JSON.parse(contentOf(plan, "package.json")) as object).not.toHaveProperty("engines");
+
+    const { document } = await runJson(["init", "--dry-run"], root);
+
+    expect(document.discovery?.prerequisites.find((prerequisite) => prerequisite.name === "node")?.required).toBe(
+      ">=24.15.0",
+    );
+  });
+
   it("keeps an existing CommonJS manifest's type and publishable engines", () => {
     const manifest = '{\n  "name": "lib",\n  "type": "commonjs",\n  "engines": { "node": ">=20" }\n}\n';
     const result = planFor(["init", "--dry-run"], tempProject({ "package.json": manifest }));
