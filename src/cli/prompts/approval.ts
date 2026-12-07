@@ -3,7 +3,7 @@
  */
 
 import type { Conflict, ConflictAction } from "../../contracts.js";
-import type { PlannedWorkflow } from "../commands/workflow.js";
+import type { PlannedWorkflow } from "../../generator/workflow.js";
 import { canceled, type Canceled, type Prompter } from "./prompter.js";
 
 /**
@@ -39,7 +39,7 @@ export async function settleConflicts(
   for (let round = 0; round < 5; round++) {
     const unresolved = unresolvedConflicts(current);
 
-    if (unresolved.length === 0 || current.document.status === "error") {
+    if (unresolved.length === 0 || current.report.status === "error") {
       return current;
     }
 

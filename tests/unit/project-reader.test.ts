@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
-import { planWorkflow } from "../../src/cli/commands/workflow.js";
+import { planWorkflow } from "../../src/generator/workflow.js";
 import { readVersion } from "../../src/cli/version.js";
 import { memoryReader } from "../../src/platform/project.js";
 import { fakeRunner } from "../helpers.js";
@@ -57,8 +57,8 @@ describe("the memory project reader", () => {
       reader: memory,
     });
 
-    expect(result.document.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
-    expect(result.document.discovery?.languages ?? result.plan?.selections.languages).toContain("javascript");
+    expect(result.report.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
+    expect(result.report.discovery?.languages ?? result.plan?.selections.languages).toContain("javascript");
 
     // The enclosing manifest above the project sets the module type of the new package.json.
     const manifest = result.plan?.writes.find((write) => write.path === "package.json")?.content ?? "";

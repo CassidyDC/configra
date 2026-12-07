@@ -11,8 +11,8 @@ import type {
   PlannedCommand,
   Selections,
   WordPressPackageSettings,
-} from "../../contracts.js";
-import { hookSummary } from "../../components/tools/lefthook.js";
+} from "../contracts.js";
+import { hookSummary } from "../components/tools/lefthook.js";
 import {
   acquireLock,
   applyWrites,
@@ -22,8 +22,8 @@ import {
   writeState,
   type ApplyHooks,
   type RunFiles,
-} from "../../generator/apply.js";
-import { checkPrerequisites, discover } from "../../generator/discover.js";
+} from "./apply.js";
+import { checkPrerequisites, discover } from "./discover.js";
 import {
   activateHooks,
   activateHooksCommand,
@@ -31,16 +31,16 @@ import {
   installWith,
   preflight,
   unsupportedPackageManagers,
-} from "../../generator/install.js";
-import { normalizeSelections } from "../../generator/normalize.js";
-import { composerInstallerPlugin, configPath, schemaUrlFor, statePath } from "../../constants.js";
-import { createPlan, type Plan } from "../../generator/plan.js";
-import { serializeState } from "../../generator/serialize.js";
-import { resolveSettings } from "../../generator/resolve.js";
-import { withWordPressDefaults } from "../../generator/wordpress.js";
-import { configSchema, type SavedConfig } from "../../schemas/config.js";
-import { stateSchema, type OwnershipState } from "../../schemas/state.js";
-import { parseVersioned } from "../../schemas/validate.js";
+} from "./install.js";
+import { normalizeSelections } from "./normalize.js";
+import { composerInstallerPlugin, configPath, schemaUrlFor, statePath } from "../constants.js";
+import { createPlan, type Plan } from "./plan.js";
+import { serializeState } from "./serialize.js";
+import { resolveSettings } from "./resolve.js";
+import { withWordPressDefaults } from "./wordpress.js";
+import { configSchema, type SavedConfig } from "../schemas/config.js";
+import { stateSchema, type OwnershipState } from "../schemas/state.js";
+import { parseVersioned } from "../schemas/validate.js";
 import {
   normalizeProjectPath,
   realSpelling,
@@ -48,18 +48,17 @@ import {
   toProjectPath,
   unreadablePaths,
   unsupportedPathCharacter,
-} from "../../platform/filesystem.js";
-import { isGitBoundary } from "../../platform/git.js";
-import { diskReader, type ProjectReader } from "../../platform/project.js";
+} from "../platform/filesystem.js";
+import { isGitBoundary } from "../platform/git.js";
+import { diskReader, type ProjectReader } from "../platform/project.js";
 import {
   composerInstall,
   composerInstallFromLock,
   composerPackagesInstalled,
-} from "../../platform/package-managers/composer.js";
-import { enclosingWorkspaceRoot, npmInstall } from "../../platform/package-managers/npm.js";
-import type { ProcessRunner } from "../../platform/process.js";
-import type { ParsedArgs } from "../args.js";
-import { emptyDocument, type OutputDocument } from "../output.js";
+} from "../platform/package-managers/composer.js";
+import { enclosingWorkspaceRoot, npmInstall } from "../platform/package-managers/npm.js";
+import type { ProcessRunner } from "../platform/process.js";
+import type { OutputDocument } from "../schemas/output.js";
 
 /**
  * The environment a workflow runs in. Injected so tests control the terminal, processes, and paths.
@@ -84,11 +83,64 @@ export interface WorkflowEnvironment {
   reader?: ProjectReader;
 }
 
+/**
+ * What a run was asked to do. The CLI builds it from flags or wizard answers.
+ */
+export interface WorkflowRequest {
+  /** The target directory, relative to the caller's working directory. */
+  cwd?: string;
+
+  /** A config file to use instead of the saved one, relative to the caller's working directory. */
+  config?: string;
+  project?: string;
+  packages?: string[];
+  languages?: string[];
+  ui?: string[];
+  standards?: string[];
+  tools?: string[];
+  commitMessages?: string;
+  onConflict?: string;
+  dryRun: boolean;
+  exitCode: boolean;
+  install: boolean;
+  installHooks: boolean;
+
+  /** Install and activation output goes to stderr, so stdout holds only the JSON document. */
+  json: boolean;
+}
+
+/**
+ * The outcome of a run: the fields of the output document the workflow decides.
+ */
+export type WorkflowReport = Omit<OutputDocument, "version" | "configra" | "command" | "dryRun">;
+
 export interface WorkflowResult {
-  document: OutputDocument;
+  command: CommandName;
+  dryRun: boolean;
+
+  /** The Configra version that ran. */
+  configra: string;
+  report: WorkflowReport;
 
   /** The target root, shown in the text preview. */
   target: string;
+}
+
+/**
+ * Returns an empty report, which a run fills in as it goes.
+ */
+export function emptyReport(): WorkflowReport {
+  return {
+    status: "ok",
+    exitCode: 0,
+    changes: [],
+    conflicts: [],
+    dependencies: { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] } },
+    scripts: [],
+    hooks: [],
+    commands: [],
+    diagnostics: [],
+  };
 }
 
 /**
@@ -109,14 +161,14 @@ export function schemaUrl(version: string): string {
 }
 
 /**
- * Finishes a document with an error status from its diagnostics.
+ * Finishes a report with an error status from its diagnostics.
  */
-function fail(document: OutputDocument, diagnostics: Diagnostic[]): OutputDocument {
-  document.diagnostics.push(...diagnostics);
-  document.status = "error";
-  document.exitCode = 1;
+function fail(report: WorkflowReport, diagnostics: Diagnostic[]): WorkflowReport {
+  report.diagnostics.push(...diagnostics);
+  report.status = "error";
+  report.exitCode = 1;
 
-  return document;
+  return report;
 }
 
 /**
@@ -128,7 +180,7 @@ function validatePackages(
   selected: readonly string[],
 ): { packages: string[]; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
-  const packages = [...new Set(selected.map((path) => realSpelling(snapshot.root, path)))].sort();
+  const packages = [...new Set(selected.map((path) => realSpelling(snapshot.root, path, snapshot.reader)))].sort();
 
   for (const path of packages) {
     const entry = snapshot.entry(path);
@@ -158,7 +210,7 @@ function validatePackages(
  * Lists the commands later phases would run, marked approved only when their flag was passed. The install
  * runs where npm would run it, which is the enclosing workspace root when the project is a workspace member.
  */
-function plannedCommands(plan: Plan, args: ParsedArgs, snapshot: Snapshot): PlannedCommand[] {
+function plannedCommands(plan: Plan, args: WorkflowRequest, snapshot: Snapshot): PlannedCommand[] {
   const root = snapshot.root;
   const commands: PlannedCommand[] = [];
   const changed = (path: string) => plan.changes.some((change) => change.path === path);
@@ -204,7 +256,7 @@ function plannedCommands(plan: Plan, args: ParsedArgs, snapshot: Snapshot): Plan
  * from the lock when the managed tools are missing and skips Composer when they're installed, so repeating
  * it leaves composer.lock untouched.
  */
-function composerCommand(plan: Plan, args: ParsedArgs, snapshot: Snapshot): CommandSpec | undefined {
+function composerCommand(plan: Plan, args: WorkflowRequest, snapshot: Snapshot): CommandSpec | undefined {
   const managed = plan.managedPackages.composer;
   const pending = plan.state.pendingComposer ?? [];
 
@@ -228,16 +280,16 @@ function composerCommand(plan: Plan, args: ParsedArgs, snapshot: Snapshot): Comm
  */
 export function planWorkflow(
   command: CommandName,
-  args: ParsedArgs,
+  args: WorkflowRequest,
   environment: WorkflowEnvironment,
 ): PlannedWorkflow {
   const root = resolve(environment.cwd, args.cwd ?? ".");
-  const document = emptyDocument(environment.version, command, args.dryRun);
-  const result = { document, target: args.cwd ?? "." };
+  const report = emptyReport();
+  const result = { command, dryRun: args.dryRun, configra: environment.version, report, target: args.cwd ?? "." };
   const reader = environment.reader ?? diskReader;
 
   if (!reader.isDirectory(root)) {
-    fail(document, [
+    fail(report, [
       { code: "TARGET_NOT_FOUND", severity: "error", message: `--cwd ${args.cwd ?? "."} isn't an existing directory.` },
     ]);
 
@@ -248,7 +300,7 @@ export function planWorkflow(
   const hasTargetConfig = snapshot.exists(configPath);
 
   if (command === "init" && hasTargetConfig) {
-    fail(document, [
+    fail(report, [
       {
         code: "INIT_CONFIG_EXISTS",
         severity: "error",
@@ -261,7 +313,7 @@ export function planWorkflow(
   }
 
   if (command === "update" && !hasTargetConfig) {
-    fail(document, [
+    fail(report, [
       {
         code: "UPDATE_CONFIG_MISSING",
         severity: "error",
@@ -284,7 +336,7 @@ export function planWorkflow(
     const text = args.config ? reader.readFile(configSource) : snapshot.read(configPath);
 
     if (text === undefined) {
-      fail(document, [
+      fail(report, [
         {
           code: "CONFIG_NOT_FOUND",
           severity: "error",
@@ -299,7 +351,7 @@ export function planWorkflow(
     const parsed = parseVersioned<SavedConfig>(text, configSchema, args.config ?? configPath, "CONFIG");
 
     if (!parsed.value) {
-      fail(document, parsed.diagnostics);
+      fail(report, parsed.diagnostics);
 
       return result;
     }
@@ -314,7 +366,7 @@ export function planWorkflow(
     const parsed = parseVersioned<OwnershipState>(stateText, stateSchema, statePath, "STATE");
 
     if (!parsed.value) {
-      fail(document, parsed.diagnostics);
+      fail(report, parsed.diagnostics);
 
       return result;
     }
@@ -326,7 +378,7 @@ export function planWorkflow(
 
     if (invalid.length > 0) {
       fail(
-        document,
+        report,
         invalid.map((path) => ({
           code: "STATE_INVALID",
           severity: "error" as const,
@@ -345,7 +397,7 @@ export function planWorkflow(
 
   if (!args.project && !saved) {
     if (discovery.wordpress.kind !== "none") {
-      fail(document, [
+      fail(report, [
         {
           code: "INIT_WORDPRESS_DETECTED",
           severity: "error",
@@ -354,7 +406,7 @@ export function planWorkflow(
         },
       ]);
 
-      document.discovery = { ...discovery, prerequisites: [] };
+      report.discovery = { ...discovery, prerequisites: [] };
 
       return result;
     }
@@ -374,21 +426,21 @@ export function planWorkflow(
     "node",
   );
 
-  document.diagnostics.push(...normalized.diagnostics);
+  report.diagnostics.push(...normalized.diagnostics);
 
   if (!normalized.selections) {
-    return { ...result, document: fail(document, []) };
+    return { ...result, report: fail(report, []) };
   }
 
   const validated = validatePackages(snapshot, normalized.selections.packages);
 
   if (validated.diagnostics.length > 0) {
-    return { ...result, document: fail(document, validated.diagnostics) };
+    return { ...result, report: fail(report, validated.diagnostics) };
   }
 
   const repositories = savedRepositories(normalized.selections, discovery.repositories);
 
-  document.diagnostics.push(...repositories.diagnostics);
+  report.diagnostics.push(...repositories.diagnostics);
 
   const spelled = {
     ...normalized.selections,
@@ -410,7 +462,7 @@ export function planWorkflow(
   const detected = withWordPressDefaults(answered, snapshot);
   const { selections } = detected;
 
-  document.diagnostics.push(...detected.diagnostics);
+  report.diagnostics.push(...detected.diagnostics);
 
   const files = runFiles(root, environment.runner);
   const pending = readPendingRun(files);
@@ -418,7 +470,7 @@ export function planWorkflow(
   const settings = resolveSettings(selections, snapshot, pendingPaths);
 
   if (pending !== undefined) {
-    document.diagnostics.push({
+    report.diagnostics.push({
       code: "APPLY_PENDING_RUN",
       severity: "warning",
       message: args.dryRun
@@ -450,19 +502,19 @@ export function planWorkflow(
 
   const { $schema: _schema, ...savedSelections } = plan.config;
 
-  document.selections = savedSelections;
-  document.changes = plan.changes;
-  document.conflicts = plan.conflicts;
-  document.dependencies = plan.dependencies;
-  document.scripts = plan.scripts;
-  document.hooks = hookSummary(settings, plan.checks);
-  document.commands = plannedCommands(plan, args, snapshot);
-  document.diagnostics.push(...plan.diagnostics);
+  report.selections = savedSelections;
+  report.changes = plan.changes;
+  report.conflicts = plan.conflicts;
+  report.dependencies = plan.dependencies;
+  report.scripts = plan.scripts;
+  report.hooks = hookSummary(settings, plan.checks);
+  report.commands = plannedCommands(plan, args, snapshot);
+  report.diagnostics.push(...plan.diagnostics);
 
   const others = unsupportedPackageManagers(discovery.packageManagers);
 
   if (others.length > 0 && !args.install) {
-    document.diagnostics.push({
+    report.diagnostics.push({
       code: "INSTALL_PACKAGE_MANAGER_UNSUPPORTED",
       severity: "warning",
       message: `This project uses ${others.join(" and ")}. Configra declares the dependencies in package.json; install them with ${others[0]}.`,
@@ -472,7 +524,7 @@ export function planWorkflow(
   const cleanup = hookCleanupAdvice(root, plan, environment.runner);
 
   if (cleanup) {
-    document.diagnostics.push(cleanup);
+    report.diagnostics.push(cleanup);
   }
 
   const requested = args.install || args.installHooks;
@@ -483,23 +535,23 @@ export function planWorkflow(
     const problems = preflight(root, plan, args, discovery.packageManagers, prerequisites, environment.runner);
 
     // A dry run reports what would stop the requested phases as the real run would, so it fails too.
-    document.diagnostics.push(...problems);
+    report.diagnostics.push(...problems);
   }
 
   if (args.dryRun && prerequisites) {
-    document.discovery = { ...discovery, prerequisites };
+    report.discovery = { ...discovery, prerequisites };
   }
 
-  const hasErrors = document.diagnostics.some((diagnostic) => diagnostic.severity === "error");
+  const hasErrors = report.diagnostics.some((diagnostic) => diagnostic.severity === "error");
   const unresolved = plan.conflicts.some((conflict) => !conflict.decision);
 
-  document.status = hasErrors ? "error" : unresolved ? "conflicts" : plan.changes.length > 0 ? "changes" : "ok";
+  report.status = hasErrors ? "error" : unresolved ? "conflicts" : plan.changes.length > 0 ? "changes" : "ok";
 
   if (hasErrors) {
-    document.exitCode = 1;
+    report.exitCode = 1;
   } else if (args.dryRun && args.exitCode && (plan.changes.length > 0 || unresolved)) {
-    // A conflict settled by a saved decision stays in the document, but it isn't drift.
-    document.exitCode = 3;
+    // A conflict settled by a saved decision stays in the report, but it isn't drift.
+    report.exitCode = 3;
   }
 
   return { ...result, plan, snapshot, runFiles: files, ...(state ? { state } : {}) };
@@ -542,7 +594,7 @@ function savedRepositories(
 /**
  * Explains how to finish an interrupted run: `update` once the saved selections exist, or the same command.
  */
-function retryAdvice(args: ParsedArgs, configWritten: boolean): string {
+function retryAdvice(args: WorkflowRequest, configWritten: boolean): string {
   if (!configWritten) {
     return "Run the same command again to finish.";
   }
@@ -571,15 +623,15 @@ export interface ApplyOptions {
 }
 
 /**
- * Applies a planned, approved run and records the outcome of each phase in its document.
+ * Applies a planned, approved run and records the outcome of each phase in its report.
  */
 export function applyWorkflow(
-  args: ParsedArgs,
+  args: WorkflowRequest,
   planned: PlannedWorkflow,
   runner: ProcessRunner,
   options: ApplyOptions = {},
 ): void {
-  const { document, snapshot } = planned;
+  const { report, snapshot } = planned;
   const plan = planned.plan && options.saveOnly ? saveOnlyPlan(planned.plan) : planned.plan;
 
   if (!plan || !snapshot || !planned.runFiles) {
@@ -595,27 +647,27 @@ export function applyWorkflow(
   // A plan with undecided conflicts never applies, whichever path approved it. Save config only writes just
   // the saved selections and leaves the conflicts to a later run.
   if (!options.saveOnly && plan.conflicts.some((conflict) => !conflict.decision)) {
-    document.diagnostics.push(unresolvedConflictsDiagnostic);
-    document.status = "conflicts";
-    document.exitCode = 2;
+    report.diagnostics.push(unresolvedConflictsDiagnostic);
+    report.status = "conflicts";
+    report.exitCode = 2;
 
     return;
   }
 
-  const phases: NonNullable<OutputDocument["phases"]> = [];
+  const phases: NonNullable<WorkflowReport["phases"]> = [];
   const lockFiles = planned.runFiles;
 
-  document.phases = phases;
+  report.phases = phases;
 
   // One lock covers the writes and every requested phase, so two runs never install in the project at once.
   const lockError = acquireLock(lockFiles);
 
   if (lockError) {
-    document.diagnostics.push(lockError);
+    report.diagnostics.push(lockError);
     phases.push({ phase: "apply", status: "failed", message: "Another Configra run holds the lock." });
     skipPhases(phases, args, "Skipped because another Configra run holds the lock.");
-    document.status = "error";
-    document.exitCode = 1;
+    report.status = "error";
+    report.exitCode = 1;
 
     return;
   }
@@ -632,18 +684,18 @@ export function applyWorkflow(
  * hook activation. A failed phase skips the ones after it.
  */
 function applyPhases(
-  args: ParsedArgs,
+  args: WorkflowRequest,
   planned: PlannedWorkflow & Required<Pick<PlannedWorkflow, "plan" | "snapshot" | "runFiles">>,
   runner: ProcessRunner,
-  phases: NonNullable<OutputDocument["phases"]>,
+  phases: NonNullable<WorkflowReport["phases"]>,
   hooks: ApplyHooks | undefined,
 ): void {
-  const { document, plan, snapshot } = planned;
+  const { report, plan, snapshot } = planned;
   const target = args.json ? "stderr" : "inherit";
   const pending = readPendingRun(planned.runFiles) !== undefined;
   const failRun = () => {
-    document.status = "error";
-    document.exitCode = 1;
+    report.status = "error";
+    report.exitCode = 1;
   };
 
   if (plan.writes.length === 0 && !pending) {
@@ -661,7 +713,7 @@ function applyPhases(
       const configWritten = result.written.includes(configPath) || snapshot.exists(configPath);
       const retry = result.written.length > 0 ? ` ${retryAdvice(args, configWritten)}` : "";
 
-      document.diagnostics.push(...result.diagnostics);
+      report.diagnostics.push(...result.diagnostics);
       phases.push({
         phase: "apply",
         status: "failed",
@@ -674,7 +726,7 @@ function applyPhases(
     }
   }
 
-  for (const command of args.install ? document.commands.filter((item) => item.phase === "install") : []) {
+  for (const command of args.install ? report.commands.filter((item) => item.phase === "install") : []) {
     const outcome = installWith(runner, snapshot.root, command, target, plan);
     const manager = command.manager ?? "npm";
 
@@ -683,7 +735,7 @@ function applyPhases(
         .filter(Boolean)
         .join(" ");
 
-      document.diagnostics.push({
+      report.diagnostics.push({
         code: "INSTALL_FAILED",
         severity: "error",
         message: `Installing dependencies failed. The generated files are in place. Fix the problem, then run \`${retry}\`.`,
@@ -702,7 +754,7 @@ function applyPhases(
       const problem = writeState(snapshot.root, planned.runFiles, serializeState(state));
 
       if (problem) {
-        document.diagnostics.push(problem);
+        report.diagnostics.push(problem);
         failRun();
 
         return;
@@ -710,7 +762,7 @@ function applyPhases(
     }
   }
 
-  const composerPlanned = document.commands.some((command) => command.manager === "composer");
+  const composerPlanned = report.commands.some((command) => command.manager === "composer");
 
   if (args.install && !composerPlanned && plan.managedPackages.composer.length > 0) {
     phases.push({
@@ -727,7 +779,7 @@ function applyPhases(
     phases.push({ phase: "activate-hooks", status: outcome.ok ? "done" : "failed", message: outcome.message });
 
     if (!outcome.ok) {
-      document.diagnostics.push({
+      report.diagnostics.push({
         code: "HOOKS_ACTIVATION_FAILED",
         severity: "error",
         message: `Activating Git hooks failed. Run \`npx lefthook install\` once the problem is fixed.`,
@@ -747,14 +799,14 @@ function saveOnlyPlan(plan: Plan): Plan {
 /**
  * Returns the --cwd flag that targets the same project, or an empty string.
  */
-function cwdFlag(args: ParsedArgs): string {
+function cwdFlag(args: WorkflowRequest): string {
   return args.cwd !== undefined ? `--cwd ${JSON.stringify(args.cwd)}` : "";
 }
 
 /**
  * Records the requested phases that won't run.
  */
-function skipPhases(phases: NonNullable<OutputDocument["phases"]>, args: ParsedArgs, message: string): void {
+function skipPhases(phases: NonNullable<WorkflowReport["phases"]>, args: WorkflowRequest, message: string): void {
   if (args.install) {
     phases.push({ phase: "install", status: "skipped", message });
   }

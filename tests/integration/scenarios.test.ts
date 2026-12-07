@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ApplyHooks } from "../../src/generator/apply.js";
 import { run } from "../../src/cli/main.js";
-import { createStyle, renderText, type OutputDocument } from "../../src/cli/output.js";
+import type { OutputDocument } from "../../src/cli/output/document.js";
+import { createStyle, renderText } from "../../src/cli/output/text.js";
 import {
   devellaPackages,
   devellaSelections,
