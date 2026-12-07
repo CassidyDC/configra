@@ -18,7 +18,7 @@ import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output.js";
 import { orderWrites, runFiles, type ApplyHooks } from "../../src/generator/apply.js";
 import { outputSchema } from "../../src/generator/state/schemas.js";
-import { fakeRunner, runJson, tempProject } from "../helpers.js";
+import { fakeRunner, parseDocument, runJson, tempProject } from "../helpers.js";
 
 const isWindows = process.platform === "win32";
 const repoModules = fileURLToPath(new URL("../../node_modules/", import.meta.url));
@@ -44,7 +44,7 @@ async function runWithHooks(
     applyHooks,
   });
 
-  return { code, document: JSON.parse(stdout) as OutputDocument };
+  return { code, document: parseDocument(stdout) };
 }
 
 /**
