@@ -7,7 +7,6 @@ import semver from "semver";
 import type {
   Contribution,
   Diagnostic,
-  FileContribution,
   JsonValue,
   ManifestFieldContribution,
   ResolvedCheck,
@@ -17,7 +16,7 @@ import type {
 import { tools } from "../../components/registry.js";
 import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php.js";
 import { renderCommand } from "../../components/tools/shared.js";
-import { textHash, type Snapshot } from "../../platform/filesystem.js";
+import type { Snapshot } from "../../platform/filesystem.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
 import { getAt, toPointer } from "../edits.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
@@ -25,18 +24,16 @@ import { minimums, nodeEngineRange, packageName, statePath } from "../../constan
 
 import {
   addConflict,
-  isPending,
-  matchLineEndings,
   parseManifest,
-  savedRetain,
   absorb,
-  unwritable,
   type Context,
   type FileWrite,
   type Plan,
   type PlanInput,
 } from "./context.js";
 import { emptyDependencies, managedNames, mergeDependencies, sortDependencies } from "./dependencies.js";
+import { planEntry } from "./entries.js";
+import { planOwnedFile } from "./files.js";
 import { planLines, type LineRules } from "./lines.js";
 import { planManifest, type ManifestPlan } from "./manifest.js";
 import { planRemovals } from "./removals.js";
@@ -44,176 +41,6 @@ import { planSelections } from "./selections.js";
 
 export type { FileWrite, Plan, PlanInput };
 export type { DependencyChanges, ScriptSummary };
-
-/**
- * Plans one Configra-owned or entry file.
- */
-function planFile(context: Context, file: FileContribution, adoptedEntries: Set<string>): void {
-  const { snapshot } = context.input;
-  const entry = snapshot.entry(file.path);
-  const previous = context.previous[file.path];
-  const mode = file.executable ? 0o755 : undefined;
-
-  if (unwritable(context, file.path)) {
-    return;
-  }
-
-  const current = entry.content;
-
-  if (file.ownership === "entry") {
-    if (adoptedEntries.has(file.tool)) {
-      return;
-    }
-
-    if (current === undefined) {
-      context.changes.push({ path: file.path, action: "create", ownership: "entry", reason: file.reason, details: [] });
-      context.writes.push({ path: file.path, content: file.content, ...(mode ? { mode } : {}) });
-      context.files[file.path] = { kind: "entry" };
-
-      return;
-    }
-
-    const adoptable = isPending(context, file.path) && textHash(current) === textHash(file.content);
-
-    // An entry file that loads nothing, such as lefthook-project.yml, which lefthook.yml extends, is the
-    // project's whatever it holds, so an existing one is adopted.
-    const standalone = file.reference === undefined;
-
-    if (previous?.kind === "entry" || adoptable || standalone || current.includes(file.reference ?? "")) {
-      if (previous?.kind === "entry" || isPending(context, file.path) || standalone) {
-        context.files[file.path] = { kind: "entry" };
-      }
-
-      if (file.reference !== undefined && !current.includes(file.reference)) {
-        context.diagnostics.push({
-          code: "ENTRY_MISSING_REFERENCE",
-          severity: "warning",
-          path: file.path,
-          message: `${file.path} no longer loads ${file.reference.replace(/^\.\//, "")}, so Configra's ${tools[file.tool].label} settings don't apply. Import it again to use them.`,
-        });
-      }
-
-      return;
-    }
-
-    const decision = addConflict(context, {
-      id: file.path,
-      path: file.path,
-      kind: "unowned-content",
-      message: `${file.path} already exists and doesn't load ${file.reference?.replace(/^\.\//, "") ?? "Configra's file"}.`,
-    });
-
-    if (decision === "replace") {
-      context.changes.push({
-        path: file.path,
-        action: "update",
-        ownership: "entry",
-        reason: `${file.reason} (replacing existing content)`,
-        details: [],
-      });
-      context.writes.push({
-        path: file.path,
-        content: matchLineEndings(file.content, current),
-        ...(entry.mode ? { mode: entry.mode } : {}),
-      });
-      context.files[file.path] = { kind: "entry" };
-    } else if (decision === "retain" && file.reference !== undefined) {
-      context.diagnostics.push({
-        code: "ENTRY_MISSING_REFERENCE",
-        severity: "warning",
-        path: file.path,
-        message: `${file.path} doesn't import ${file.reference.replace(/^\.\//, "")}. Add \`import configra from "${file.reference}";\` and include it to use Configra's settings.`,
-      });
-    }
-
-    return;
-  }
-
-  const desiredHash = textHash(file.content);
-  const ownedHash = previous?.kind === "file" ? previous.hash : undefined;
-  const own = () => {
-    context.files[file.path] = { kind: "file", hash: desiredHash };
-  };
-
-  if (current === undefined) {
-    if (ownedHash !== undefined || savedRetain(context, file.path)) {
-      const decision = addConflict(context, {
-        id: file.path,
-        path: file.path,
-        kind: "deleted-owned",
-        message: `${file.path} was generated by Configra and has been deleted.`,
-      });
-
-      if (decision === "replace") {
-        context.changes.push({
-          path: file.path,
-          action: "create",
-          ownership: "file",
-          reason: `${file.reason} (recreating a deleted file)`,
-          details: [],
-        });
-        context.writes.push({ path: file.path, content: file.content, ...(mode ? { mode } : {}) });
-        own();
-      }
-
-      return;
-    }
-
-    context.changes.push({ path: file.path, action: "create", ownership: "file", reason: file.reason, details: [] });
-    context.writes.push({ path: file.path, content: file.content, ...(mode ? { mode } : {}) });
-    own();
-
-    return;
-  }
-
-  const currentHash = textHash(current);
-
-  if (currentHash === desiredHash) {
-    if (ownedHash !== undefined || isPending(context, file.path)) {
-      own();
-    }
-
-    return;
-  }
-
-  if (ownedHash !== undefined && currentHash === ownedHash) {
-    context.changes.push({ path: file.path, action: "update", ownership: "file", reason: file.reason, details: [] });
-    context.writes.push({
-      path: file.path,
-      content: matchLineEndings(file.content, current),
-      ...(entry.mode ? { mode: entry.mode } : {}),
-    });
-    own();
-
-    return;
-  }
-
-  const decision = addConflict(context, {
-    id: file.path,
-    path: file.path,
-    kind: ownedHash !== undefined ? "edited-owned" : "unowned-content",
-    message:
-      ownedHash !== undefined
-        ? `${file.path} is Configra-owned but has been edited since Configra wrote it.`
-        : `${file.path} already exists with different content.`,
-  });
-
-  if (decision === "replace") {
-    context.changes.push({
-      path: file.path,
-      action: "update",
-      ownership: "file",
-      reason: `${file.reason} (replacing existing content)`,
-      details: [],
-    });
-    context.writes.push({
-      path: file.path,
-      content: matchLineEndings(file.content, current),
-      ...(entry.mode ? { mode: entry.mode } : {}),
-    });
-    own();
-  }
-}
 
 /**
  * Builds the package scripts from the resolved checks.
@@ -486,7 +313,10 @@ export function createPlan(input: PlanInput): Plan {
 
   for (const file of files) {
     desiredPaths.add(file.path);
-    planFile(context, file, adoptedEntries);
+    absorb(
+      context,
+      file.ownership === "entry" ? planEntry(context, file, adoptedEntries) : planOwnedFile(context, file),
+    );
   }
 
   const linesByPath = new Map<string, { lines: string[]; reasons: string[]; rules: LineRules }>();
