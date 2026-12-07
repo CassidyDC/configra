@@ -11,6 +11,7 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmdirSync,
@@ -330,6 +331,39 @@ function existingMode(target: string): number | undefined {
 }
 
 /**
+ * Removes the temporary files that a run killed between a write and its rename left beside the targets.
+ * Only regular files named the way `writeAtomically` names them for one of the targets are removed.
+ */
+function removeLeftovers(targets: readonly string[]): void {
+  const byDirectory = new Map<string, Set<string>>();
+
+  for (const target of targets) {
+    const names = byDirectory.get(dirname(target)) ?? new Set<string>();
+
+    names.add(basename(target));
+    byDirectory.set(dirname(target), names);
+  }
+
+  for (const [directory, names] of byDirectory) {
+    let entries: string[];
+
+    try {
+      entries = readdirSync(directory);
+    } catch {
+      continue;
+    }
+
+    for (const entry of entries) {
+      const match = /^\.(.+)\.[0-9a-f]{12}\.configra-tmp$/.exec(entry);
+
+      if (match && names.has(match[1] as string) && tryLstat(join(directory, entry))?.isFile()) {
+        rmSync(join(directory, entry), { force: true });
+      }
+    }
+  }
+}
+
+/**
  * Writes one file through a temporary file beside it and renames it into place.
  */
 function writeAtomically(target: string, content: string, mode: number | undefined): void {
@@ -448,6 +482,13 @@ export function applyWrites(
         };
       }
     }
+
+    // A killed run can leave temporary files beside its targets. The safe paths are checked above.
+    const leftovers = [...new Set([...ordered.map((write) => write.path), configPath, statePath])]
+      .filter((path) => unsafePath(root, path) === undefined)
+      .map((path) => join(root, path));
+
+    removeLeftovers([...leftovers, files.marker]);
 
     if (ordered.length > 0) {
       const marker: PendingRun = { version: 1, paths: ordered.map((write) => write.path) };

@@ -336,7 +336,7 @@ describe("conflicts with existing content", () => {
     expect(gitignore.startsWith("node_modules/\n.env\n\n")).toBe(true);
     expect(plan.state.files[".gitignore"]).toEqual({
       kind: "lines",
-      lines: [".configra/tmp/", ".cache/", "lefthook-local.yml"],
+      lines: [".configra/tmp/", "*.configra-tmp", ".cache/", "lefthook-local.yml"],
     });
   });
 

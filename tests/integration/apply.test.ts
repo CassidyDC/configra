@@ -356,6 +356,23 @@ describe("interrupted and concurrent runs", () => {
     expect(existsSync(files.lock)).toBe(false);
   });
 
+  it("removes the temporary files a killed run left beside its targets, and ignores them in Git", async () => {
+    const leftovers = {
+      "src/index.js": "export {};\n",
+      ".package.json.0123456789ab.configra-tmp": "{",
+      ".configra/.state.json.ba9876543210.configra-tmp": "{",
+      ".notes.txt.0123456789ab.configra-tmp": "mine",
+    };
+
+    const root = tempProject(leftovers);
+
+    expect((await runJson(["init"], root)).code).toBe(0);
+    expect(existsSync(join(root, ".package.json.0123456789ab.configra-tmp"))).toBe(false);
+    expect(existsSync(join(root, ".configra/.state.json.ba9876543210.configra-tmp"))).toBe(false);
+    expect(existsSync(join(root, ".notes.txt.0123456789ab.configra-tmp"))).toBe(true);
+    expect(readFileSync(join(root, ".gitignore"), "utf8").split("\n")).toContain("*.configra-tmp");
+  });
+
   it("keeps the lock and marker in the Git directory inside a repository", async () => {
     const root = tempProject();
 

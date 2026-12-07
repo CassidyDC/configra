@@ -1,5 +1,6 @@
 node_modules/
 .configra/tmp/
+*.configra-tmp
 .cache/
 /vendor/
 lefthook-local.yml

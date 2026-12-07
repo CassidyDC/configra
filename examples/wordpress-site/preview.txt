@@ -28,6 +28,7 @@ Changes
   create  .gitignore                        Ignore dependencies, tool caches, and personal override files
             + node_modules/
             + .configra/tmp/
+            + *.configra-tmp
             + .cache/
             + /vendor/
             + lefthook-local.yml

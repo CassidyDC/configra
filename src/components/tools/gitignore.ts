@@ -8,7 +8,8 @@ import type { ToolDefinition } from "./types.js";
  */
 function ignoreLines(settings: ResolvedSettings): string[] {
   const { tools } = settings.selections;
-  const lines = ["node_modules/", `${runDirectory}/`];
+  // A run killed between a write and its rename leaves a temporary file, which the next run removes.
+  const lines = ["node_modules/", `${runDirectory}/`, "*.configra-tmp"];
 
   if (tools.includes("eslint") || tools.includes("phpcs") || tools.includes("phpstan")) {
     lines.push(".cache/");

@@ -83,6 +83,10 @@
         },
         {
           "kind": "add-line",
+          "target": "*.configra-tmp"
+        },
+        {
+          "kind": "add-line",
           "target": ".cache/"
         },
         {
