@@ -164,6 +164,32 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
 
       expect(result.status, `${[command, ...args].join(" ")}: ${result.output}`).toBe(0);
     }
+
+    // The pre-commit hook checks staged files whose names look like options. Each file has a problem only
+    // its tool reports, so a commit that passes skipped the file.
+    expect(exec(root, "npx", "--no", "--", "lefthook", "install").status).toBe(0);
+
+    const optionNames: Array<[string, string, string]> = [
+      [`${theme}/--fix.css`, "a {\n\tcolour: red;\n}\n", "colour"],
+      [`${plugin}/--version.php`, "<?php function broken( {\n", "Errors parsing"],
+      [`${plugin}/--report.php`, '<?php\nfunction no_prefix() { echo $_GET["x"]; }\n', "FILE:"],
+    ];
+
+    for (const [path, content, problem] of optionNames) {
+      write(root, path, content);
+      expect(git(root, "add", "--", path).status).toBe(0);
+
+      const commit = spawnSync("git", ["-c", "user.name=T", "-c", "user.email=t@e.com", "commit", "-qm", "Add"], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      const output = `${commit.stdout}${commit.stderr}`;
+
+      expect(commit.status, `${path}: ${output}`).not.toBe(0);
+      expect(output, path).toContain(problem);
+      expect(git(root, "rm", "-q", "--cached", "--", path).status).toBe(0);
+      rmSync(join(root, path));
+    }
   });
 
   it("installs the community CSS and PHP standards", async () => {

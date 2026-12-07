@@ -94,12 +94,12 @@ Scripts (run from the project root)
   format           prettier --write --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/acme-shop/**/*" "wp-content/themes/acme-theme/**/*"  (writes files)
 
 Git hooks
-  pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
-  pre-commit  markdownlint   npx --no -- markdownlint-cli2 {staged_files}
-  pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored {staged_files}
-  pre-commit  stylelint      npx --no -- stylelint --allow-empty-input {staged_files}
-  pre-commit  php-lint       node .configra/scripts/php-lint.mjs {staged_files}
-  pre-commit  phpcs          node .configra/scripts/php-tool.mjs phpcs {staged_files}
+  pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+  pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+  pre-commit  stylelint      npx --no -- stylelint --allow-empty-input -- {staged_files}
+  pre-commit  php-lint       node .configra/scripts/php-lint.mjs -- {staged_files}
+  pre-commit  phpcs          node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
   pre-push    phpstan        node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
   commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode conventional {1}
 

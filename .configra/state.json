@@ -14,7 +14,7 @@
       "kind": "file"
     },
     ".configra/scripts/commit-msg.js": {
-      "hash": "17b35825895cd59a56a6b00b602b6b428068dfec6162452fa2ac63c100fa9a33",
+      "hash": "552f77e2bbb28e356e05b290c3568cad139cf0ccc352b7644e92ad6c7ddc40c2",
       "kind": "file"
     },
     ".editorconfig": {
@@ -58,7 +58,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "5f09dd7951129b5a89ce15d1789f06c19de3f2a2b03e3121ecb355ad5efbe547",
+      "hash": "e915ccaa75a753e2eba4317414ab37728a0c263e30d44ab365f74157287f1eed",
       "kind": "file"
     },
     "package.json": {

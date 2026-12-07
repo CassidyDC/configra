@@ -8,7 +8,7 @@ import {
   lint,
   MAX_COMMAND_LENGTH,
 } from "../../src/components/tools/assets/php-lint.mjs";
-import { exitCode } from "../../src/components/tools/assets/php-tool.mjs";
+import { exitCode, toolArgs } from "../../src/components/tools/assets/php-tool.mjs";
 import { parseHeaders, suggestPrefix } from "../../src/generator/wordpress.js";
 import { tempProject } from "../helpers.js";
 
@@ -95,9 +95,21 @@ describe("php-lint helper", () => {
     expect(lint(files)).toBe(0);
     expect(readFileSync(single, "utf8").trim().split("\n")).toEqual(files);
   });
+
+  it.skipIf(isWindows)("passes a file named like an option as a path", () => {
+    const log = fakePhp(80_300);
+
+    expect(lint(["--version.php", "a.php"])).toBe(0);
+    expect(readFileSync(log, "utf8").trim()).toBe("./--version.php a.php");
+  });
 });
 
 describe("php-tool helper", () => {
+  it("passes the files after -- as paths, even when they look like options", () => {
+    expect(toolArgs(["--standard=WordPress", "a.php"])).toEqual(["--standard=WordPress", "a.php"]);
+    expect(toolArgs(["-q", "--", "--report=x.php", "b.php"])).toEqual(["-q", "./--report=x.php", "b.php"]);
+  });
+
   it("maps fixed phpcbf runs and empty PHPStan path sets to success", () => {
     expect(exitCode("phpcbf", 1, "")).toBe(0);
     expect(exitCode("phpcbf", 2, "")).toBe(2);

@@ -23,7 +23,7 @@ pre-commit:
         - "**/examples/**"
         - "**/tests/scenarios/**"
         - "**/coverage/**"
-      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
     markdownlint:
       glob:
         - "**/*.md"
@@ -39,7 +39,7 @@ pre-commit:
         - "**/examples/**"
         - "**/tests/scenarios/**"
         - "**/coverage/**"
-      run: npx --no -- markdownlint-cli2 {staged_files}
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
     eslint:
       glob:
         - "**/*.{js,mjs,cjs,ts,mts,cts}"
@@ -55,7 +55,7 @@ pre-commit:
         - "**/examples/**"
         - "**/tests/scenarios/**"
         - "**/coverage/**"
-      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored {staged_files}
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
 
 commit-msg:
   commands:

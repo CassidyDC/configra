@@ -85,14 +85,17 @@ export function batches(files, baseLength, limit = MAX_COMMAND_LENGTH) {
   let length = baseLength;
 
   for (const file of files) {
-    if (current.length > 0 && length + file.length + 3 > limit) {
+    // Quotes and a space, plus the "./" a name starting with "-" gets.
+    const cost = file.length + (file.startsWith("-") ? 5 : 3);
+
+    if (current.length > 0 && length + cost > limit) {
       result.push(current);
       current = [];
       length = baseLength;
     }
 
     current.push(file);
-    length += file.length + 3;
+    length += cost;
   }
 
   if (current.length > 0) {
@@ -133,7 +136,9 @@ export function lint(files) {
   let failed = false;
 
   for (const group of groups) {
-    const result = spawnSync("php", [...base, ...group], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+    // A file whose name starts with "-" gets a "./" prefix, so PHP doesn't read it as an option.
+    const operands = group.map((file) => (file.startsWith("-") ? `./${file}` : file));
+    const result = spawnSync("php", [...base, ...operands], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
     const output = result.stdout
       .split(/\r?\n/)
       .filter((line) => line.trim() !== "" && !line.startsWith("No syntax errors detected"));
@@ -166,7 +171,8 @@ if (!nodeSupported(process.versions.node)) {
 }
 
 if (import.meta.main) {
-  const args = process.argv.slice(2);
+  // The pre-commit hook passes the staged files after `--`.
+  const args = process.argv.slice(2).filter((arg, index) => !(index === 0 && arg === "--"));
 
   process.exitCode = lint(collectFiles(args.length > 0 ? args : settings.paths, settings.excluded));
 }

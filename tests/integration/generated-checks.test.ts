@@ -6,13 +6,14 @@
  */
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import spawn from "cross-spawn";
 import { afterAll, describe, expect, it } from "vitest";
 import { devellaPackages, devellaSelections, devellaSite, runJson, writeFiles } from "../helpers.js";
 
 const cacheRoot = fileURLToPath(new URL("../../.cache/generated-checks/", import.meta.url));
+const binDirectory = fileURLToPath(new URL("../../node_modules/.bin/", import.meta.url));
 
 mkdirSync(cacheRoot, { recursive: true });
 
@@ -125,5 +126,67 @@ describe.concurrent("a generated project passes its own checks", () => {
     writeFileSync(join(root, devellaPackages.theme, "bad.js"), "const unused = 1;\n");
 
     expect(npmRun(root, "lint").status).not.toBe(0);
+  });
+});
+
+describe("the generated pre-commit hook", () => {
+  /**
+   * Runs a command in the project with this repository's tools on the path, as `npx --no` finds them.
+   */
+  function exec(root: string, command: string, ...args: string[]): { status: number | null; output: string } {
+    const path = `${binDirectory}${delimiter}${process.env.PATH ?? ""}`;
+    const result = spawn.sync(command, args, {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, PATH: path, Path: path, NO_COLOR: "1" },
+    });
+
+    return { status: result.status, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+  }
+
+  it("checks staged files whose names look like options", { timeout: 120_000 }, async () => {
+    const { caller, root } = cachedProject({ "README.md": "# Project\n\nA sample project.\n" });
+
+    await generateAndCheck(caller, root, { version: 1, project: "node" });
+
+    for (const args of [
+      ["init", "-q"],
+      ["config", "user.email", "test@example.com"],
+      ["config", "user.name", "Test"],
+      ["config", "core.autocrlf", "false"],
+    ]) {
+      expect(exec(root, "git", ...args).status).toBe(0);
+    }
+
+    expect(exec(root, "lefthook", "install").status).toBe(0);
+    expect(exec(root, "git", "add", "-A").status).toBe(0);
+    expect(exec(root, "git", "commit", "-qm", "Set up").status).toBe(0);
+
+    // Each file has one problem that only its tool reports, so a commit that passes skipped the file.
+    const failing: Array<[string, string, string]> = [
+      ["--write.json", '{"a":   1}\n', "--write.json"],
+      ["--fix.js", "const unused = 1;\n", "'unused' is assigned a value but never used"],
+      ["--fix.md", "# Title\n\n# Title\n", "MD025"],
+    ];
+
+    for (const [name, content, problem] of failing) {
+      writeFileSync(join(root, name), content);
+      expect(exec(root, "git", "add", "--", name).status).toBe(0);
+
+      const commit = exec(root, "git", "commit", "-qm", `Add ${name}`);
+
+      expect(commit.status, `${name}: ${commit.output}`).not.toBe(0);
+      expect(commit.output, name).toContain(problem);
+      expect(exec(root, "git", "rm", "-q", "--cached", "--", name).status).toBe(0);
+      rmSync(join(root, name));
+    }
+
+    writeFileSync(join(root, "--ok.js"), "export const value = 1;\n");
+    writeFileSync(join(root, "--ok.md"), "# Ok\n");
+    expect(exec(root, "git", "add", "--", "--ok.js", "--ok.md").status).toBe(0);
+
+    const clean = exec(root, "git", "commit", "-qm", "Add option-like names");
+
+    expect(clean.status, clean.output).toBe(0);
   });
 });
