@@ -3,17 +3,17 @@
  * @file Regenerates examples/ and tests/scenarios/ by running their tests in update mode.
  */
 
-import { spawnSync } from "node:child_process";
+import spawn from "cross-spawn";
 import { fileURLToPath } from "node:url";
 
-const result = spawnSync(
+// cross-spawn resolves the Windows `npx` shim without a shell.
+const result = spawn.sync(
   "npx",
   ["vitest", "run", "tests/integration/examples.test.ts", "tests/integration/scenarios.test.ts"],
   {
     cwd: fileURLToPath(new URL("../../", import.meta.url)),
     env: { ...process.env, UPDATE_EXAMPLES: "1" },
     stdio: "inherit",
-    shell: process.platform === "win32",
   },
 );
 
