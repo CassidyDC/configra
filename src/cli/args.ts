@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import type { CommandName, Diagnostic } from "../contracts.js";
+import type { CommandName, ConflictAction, Diagnostic } from "../contracts.js";
 import { acceptsOption, commands, options } from "./options.js";
 
 /**
@@ -22,6 +22,9 @@ export interface ParsedArgs {
   interactive: boolean;
   yes: boolean;
   onConflict?: string;
+
+  /** Decisions for individual conflicts from `--decision`, by conflict ID. */
+  decisions?: Record<string, ConflictAction>;
   dryRun: boolean;
   exitCode: boolean;
   install: boolean;
@@ -51,6 +54,38 @@ function splitList(value: string | undefined): string[] | undefined {
     .split(",")
     .map((item) => item.trim())
     .filter((item) => item !== "");
+}
+
+/**
+ * Parses the `--decision <id>=<action>` values. The value splits at its last `=`, because a conflict ID
+ * can hold one.
+ */
+function parseDecisions(values: readonly string[], diagnostics: Diagnostic[]): Record<string, ConflictAction> {
+  const decisions: Record<string, ConflictAction> = {};
+
+  for (const value of values) {
+    const split = value.lastIndexOf("=");
+    const id = split === -1 ? "" : value.slice(0, split);
+    const action = value.slice(split + 1);
+
+    if (id === "" || (action !== "retain" && action !== "replace")) {
+      diagnostics.push({
+        code: "ARG_INVALID_VALUE",
+        severity: "error",
+        message: `--decision expects <id>=<action> with the action retain or replace, such as .editorconfig=replace, not "${value}".`,
+      });
+    } else if (id in decisions) {
+      diagnostics.push({
+        code: "ARG_INVALID_VALUE",
+        severity: "error",
+        message: `--decision was passed more than once for ${id}.`,
+      });
+    } else {
+      decisions[id] = action;
+    }
+  }
+
+  return decisions;
 }
 
 /**
@@ -204,6 +239,12 @@ export function parseCliArgs(argv: readonly string[]): ParseResult {
   assign("tools", splitList(str("tools")));
   assign("commitMessages", str("commit-messages"));
   assign("onConflict", str("on-conflict"));
+
+  const decisionValues = list("decision");
+
+  if (decisionValues !== undefined) {
+    args.decisions = parseDecisions(decisionValues, diagnostics);
+  }
 
   return diagnostics.length > 0 ? { ok: false, args, diagnostics } : { ok: true, args };
 }

@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import type {
   CommandName,
   CommandSpec,
+  Conflict,
   ConflictAction,
   Diagnostic,
   PlannedCommand,
@@ -13,7 +14,7 @@ import type {
   Selections,
   WordPressPackageSettings,
 } from "../contracts.js";
-import { tools } from "../components/registry.js";
+import { projects, tools } from "../components/registry.js";
 import { hookSummary } from "../components/tools/lefthook.js";
 import { error, warning } from "../diagnostics.js";
 import {
@@ -101,6 +102,9 @@ export interface WorkflowRequest {
   toolsPassed?: boolean;
   commitMessages?: string;
   onConflict?: string;
+
+  /** Decisions for individual conflicts from `--decision`, by conflict ID. They outrank `onConflict`. */
+  decisions?: Record<string, ConflictAction>;
   dryRun: boolean;
   exitCode: boolean;
   install: boolean;
@@ -233,6 +237,39 @@ function validatePackages(
   }
 
   return { packages, diagnostics };
+}
+
+/**
+ * Reports each `--decision` the plan can't use: one for a conflict the run doesn't raise, and one whose
+ * action the conflict doesn't offer. Either stops the run, so a caller plans again instead of applying a
+ * decision it made for an older state of the project.
+ */
+export function decisionDiagnostics(
+  decisions: Readonly<Record<string, ConflictAction>>,
+  conflicts: readonly Conflict[],
+): Diagnostic[] {
+  return Object.entries(decisions).flatMap(([id, action]) => {
+    const conflict = conflicts.find((candidate) => candidate.id === id);
+
+    if (conflict === undefined) {
+      return [
+        error(
+          "PLAN_DECISION_UNKNOWN",
+          `--decision names ${JSON.stringify(id)}, but this run raises no conflict with that ID. Run again without it, or with --dry-run --json to list the conflicts.`,
+        ),
+      ];
+    }
+
+    return conflict.options.includes(action)
+      ? []
+      : [
+          error(
+            "PLAN_DECISION_NOT_OFFERED",
+            `--decision ${id}=${action} isn't an action that conflict offers. Use ${conflict.options.join(" or ")}.`,
+            conflict.path,
+          ),
+        ];
+  });
 }
 
 /**
@@ -425,13 +462,17 @@ export function planWorkflow(
   const discovery = discover(snapshot);
 
   if (!args.project && !saved) {
-    if (discovery.wordpress.kind !== "none") {
+    const { kind } = discovery.wordpress;
+
+    if (kind !== "none") {
       fail(report, [
         {
           code: "INIT_WORDPRESS_DETECTED",
           severity: "error",
           message:
-            "This looks like a WordPress site. Pass --project wordpress-site and select directories with --package, or pass --project node to set up a Node.js project.",
+            kind === "plugin" || kind === "theme"
+              ? `This looks like a WordPress ${kind}. Pass --project wordpress-${kind} to set it up as one, or pass --project node to set up a Node.js project.`
+              : "This looks like a WordPress site. Pass --project wordpress-site and select directories with --package, or pass --project node to set up a Node.js project.",
         },
       ]);
 
@@ -515,6 +556,9 @@ export function planWorkflow(
     });
   }
 
+  // A prompt answers only the conflicts the flags left undecided, so the two never name the same one.
+  const decisions = { ...args.decisions, ...environment.decisions };
+
   const plan = createPlan({
     snapshot,
     settings,
@@ -522,9 +566,11 @@ export function planWorkflow(
     configraVersion: environment.version,
     schemaUrl: schemaUrl(environment.version),
     ...(args.onConflict ? { onConflict: args.onConflict as ConflictAction } : {}),
-    ...(environment.decisions ? { decisions: environment.decisions } : {}),
+    ...(Object.keys(decisions).length > 0 ? { decisions } : {}),
     ...(pendingPaths ? { pending: pendingPaths } : {}),
   });
+
+  plan.diagnostics.push(...decisionDiagnostics(args.decisions ?? {}, plan.conflicts));
 
   // A file Configra couldn't read could be planned as missing, so the run stops before trusting the plan.
   for (const { path, error } of unreadablePaths(snapshot)) {
@@ -593,9 +639,10 @@ export function planWorkflow(
 }
 
 /**
- * Adds the nested Git repositories discovery found to a Node.js project's saved ones, so every check skips
- * them. A WordPress site checks only its selected packages, so it records none. Saved entries are never
- * dropped, and a discovered path the generated ignore rules can't hold gets a warning instead.
+ * Adds the nested Git repositories discovery found to the saved ones of a project whose checks cover the
+ * whole tree, so every check skips them. A WordPress site checks only its selected packages, so it records
+ * none. Saved entries are never dropped, and a discovered path the generated ignore rules can't hold gets a
+ * warning instead.
  */
 function savedRepositories(
   selections: Selections,
@@ -604,7 +651,7 @@ function savedRepositories(
   const paths = [...selections.repositories];
   const diagnostics: Diagnostic[] = [];
 
-  if (selections.project !== "node") {
+  if (projects[selections.project].usesPackages) {
     return { paths, diagnostics };
   }
 
@@ -643,7 +690,8 @@ function retryAdvice(args: WorkflowRequest, configWritten: boolean): string {
 export const unresolvedConflictsDiagnostic: Diagnostic = {
   code: "APPLY_CONFLICTS_UNRESOLVED",
   severity: "error",
-  message: "Configra wrote nothing because conflicts need decisions. Pass --on-conflict retain or replace.",
+  message:
+    "Configra wrote nothing because conflicts need decisions. Pass --on-conflict retain or replace, or --decision <id>=<action> for each one.",
 };
 
 /**

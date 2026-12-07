@@ -9,7 +9,9 @@ import {
   MAX_COMMAND_LENGTH,
 } from "../../src/components/tools/php/assets/php-lint.mjs";
 import { exitCode, phpcsMajor, toolArgs } from "../../src/components/tools/php/assets/php-tool.mjs";
-import { parseHeaders, suggestPrefix } from "../../src/generator/wordpress.js";
+import { parseHeaders } from "../../src/generator/headers.js";
+import { suggestPrefix, suggestTextDomain } from "../../src/generator/wordpress.js";
+import { memorySnapshot } from "../fixtures/memory.js";
 import { tempProject } from "../helpers.js";
 
 const isWindows = process.platform === "win32";
@@ -162,8 +164,17 @@ describe("WordPress headers", () => {
   });
 
   it("suggests prefixes that start with a letter", () => {
-    expect(suggestPrefix("wp-content/plugins/my-shop")).toBe("my_shop");
-    expect(suggestPrefix("wp-content/mu-plugins/Loader.php")).toBe("loader");
-    expect(suggestPrefix("wp-content/plugins/2fa")).toBe("p_2fa");
+    const snapshot = memorySnapshot({});
+
+    expect(suggestPrefix(snapshot, "wp-content/plugins/my-shop")).toBe("my_shop");
+    expect(suggestPrefix(snapshot, "wp-content/mu-plugins/Loader.php")).toBe("loader");
+    expect(suggestPrefix(snapshot, "wp-content/plugins/2fa")).toBe("p_2fa");
+  });
+
+  it("names the plugin or theme at the project root after the project directory", () => {
+    const snapshot = memorySnapshot({});
+
+    expect(suggestPrefix(snapshot, ".")).toBe("project");
+    expect(suggestTextDomain(snapshot, ".")).toBe("project");
   });
 });

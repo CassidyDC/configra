@@ -1,91 +1,47 @@
 /**
- * WordPress plugin and theme headers, and the saved-selection defaults derived from them: the target PHP
- * version, the minimum WordPress version, and each selected directory's text domain and prefix.
+ * The saved-selection defaults derived from WordPress plugin and theme headers: the target PHP version, the
+ * minimum WordPress version, and each selected directory's text domain and prefix.
  */
 
-import { configPath } from "../constants.js";
+import { basename } from "node:path";
 import semver from "semver";
-import type { Diagnostic, Selections, WordPressPackageSettings } from "../contracts.js";
+import { projects } from "../components/registry.js";
+import { configPath } from "../constants.js";
+import type { Diagnostic, DiscoveryReport, PresetId, Selections, WordPressPackageSettings } from "../contracts.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import { readJson } from "./discover.js";
+import { readPackageHeaders, rootPackagePath } from "./headers.js";
 
 /** The lowest PHP version WordPress core and the shipped PHP tools support. */
 export const defaultPhpTargetVersion = "7.4";
 
 /**
- * Header fields Configra reads from a plugin's main file or a theme's `style.css`.
+ * Returns the preset to suggest for what discovery found at the target.
  */
-export interface PackageHeaders {
-  requiresPhp?: string;
-  requiresWordPress?: string;
-  textDomain?: string;
-}
-
-const headerFields: Record<keyof PackageHeaders, string> = {
-  requiresPhp: "Requires PHP",
-  requiresWordPress: "Requires at least",
-  textDomain: "Text Domain",
-};
-
-/**
- * Reads header fields from the start of a file, the way WordPress's `get_file_data` does.
- */
-export function parseHeaders(text: string): PackageHeaders & { name?: string } {
-  const head = text.slice(0, 8192).replaceAll("\r", "\n");
-
-  const read = (field: string) => {
-    const match = new RegExp(`^[ \\t/*#@]*${field}:(.*)$`, "mi").exec(head);
-    const value = match?.[1]?.replace(/\s*(?:\*\/|\?>).*$/, "").trim();
-
-    return value ? value : undefined;
-  };
-
-  const headers: PackageHeaders & { name?: string } = {};
-
-  for (const [key, field] of Object.entries(headerFields) as Array<[keyof PackageHeaders, string]>) {
-    const value = read(field);
-
-    if (value !== undefined) {
-      headers[key] = value;
-    }
+export function suggestedPreset(kind: DiscoveryReport["wordpress"]["kind"]): PresetId {
+  if (kind === "plugin" || kind === "theme") {
+    return `wordpress-${kind}`;
   }
 
-  const name = read("Plugin Name") ?? read("Theme Name");
-
-  if (name !== undefined) {
-    headers.name = name;
-  }
-
-  return headers;
+  return kind === "none" ? "node" : "wordpress-site";
 }
 
 /**
- * Reads a selected plugin, theme, or single-file must-use plugin's headers without executing anything.
+ * Returns the paths whose headers set the WordPress settings: a site's selected packages, or the root of
+ * a single plugin or theme.
  */
-export function readPackageHeaders(snapshot: Snapshot, path: string): PackageHeaders {
-  if (path.endsWith(".php")) {
-    return parseHeaders(snapshot.read(path) ?? "");
-  }
+export function wordpressPackagePaths(selections: Pick<Selections, "project" | "packages">): string[] {
+  const project = projects[selections.project];
 
-  const style = snapshot.read(`${path}/style.css`);
+  return project.usesPackages ? selections.packages : project.rootPackage ? [rootPackagePath] : [];
+}
 
-  if (style !== undefined && parseHeaders(style).name !== undefined) {
-    return parseHeaders(style);
-  }
-
-  for (const entry of snapshot.list(path)) {
-    if (entry.directory || entry.symlink || !entry.name.endsWith(".php")) {
-      continue;
-    }
-
-    const headers = parseHeaders(snapshot.read(`${path}/${entry.name}`) ?? "");
-
-    if (headers.name !== undefined) {
-      return headers;
-    }
-  }
-
-  return {};
+/**
+ * Returns the name a plugin or theme goes by: its directory or file name, or the project directory's name
+ * for the root.
+ */
+function packageName(snapshot: Snapshot, path: string): string {
+  return path === rootPackagePath ? basename(snapshot.root) : (path.split("/").at(-1) ?? path).replace(/\.php$/, "");
 }
 
 /**
@@ -108,10 +64,8 @@ function lowest(versions: string[]): string | undefined {
 /**
  * Suggests a function prefix from a directory or file name, such as `my_plugin` for `my-plugin`.
  */
-export function suggestPrefix(path: string): string {
-  const name = (path.split("/").at(-1) ?? path).replace(/\.php$/, "");
-
-  const prefix = name
+export function suggestPrefix(snapshot: Snapshot, path: string): string {
+  const prefix = packageName(snapshot, path)
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, "_")
     .replaceAll(/^_+|_+$/g, "");
@@ -122,25 +76,28 @@ export function suggestPrefix(path: string): string {
 /**
  * Suggests a text domain from a directory or file name, as WordPress does when the header omits it.
  */
-export function suggestTextDomain(path: string): string {
-  return (path.split("/").at(-1) ?? path).replace(/\.php$/, "");
+export function suggestTextDomain(snapshot: Snapshot, path: string): string {
+  return packageName(snapshot, path);
 }
 
 /**
- * Fills the WordPress and PHP settings a WordPress site's saved selections leave unset, from the
- * selected directories' headers, and keeps only the selected directories' settings. Saved values win,
- * so a differently named checkout reproduces them.
+ * Fills the WordPress and PHP settings a WordPress project's saved selections leave unset, from the
+ * headers of a site's selected directories or of the plugin or theme at the root, and keeps only those
+ * paths' settings. Saved values win, so a differently named checkout reproduces them.
  */
 export function withWordPressDefaults(
   selections: Selections,
   snapshot: Snapshot,
 ): { selections: Selections; diagnostics: Diagnostic[] } {
-  if (selections.project !== "wordpress-site") {
+  const project = projects[selections.project];
+
+  if (!project.usesPackages && !project.rootPackage) {
     return { selections, diagnostics: [] };
   }
 
   const diagnostics: Diagnostic[] = [];
-  const headers = new Map(selections.packages.map((path) => [path, readPackageHeaders(snapshot, path)]));
+  const paths = wordpressPackagePaths(selections);
+  const headers = new Map(paths.map((path) => [path, readPackageHeaders(snapshot, path)]));
   const php = { ...selections.php };
   const wordpress = { ...selections.wordpress, packages: {} as Record<string, WordPressPackageSettings> };
 
@@ -184,13 +141,13 @@ export function withWordPressDefaults(
 
   const usesWordPressStandard = selections.languages.includes("php") && selections.standards.php === "wordpress";
 
-  for (const path of selections.packages) {
+  for (const path of paths) {
     const saved = selections.wordpress.packages[path] ?? {};
 
     wordpress.packages[path] = usesWordPressStandard
       ? {
-          textDomain: saved.textDomain ?? headers.get(path)?.textDomain ?? suggestTextDomain(path),
-          prefix: saved.prefix ?? suggestPrefix(path),
+          textDomain: saved.textDomain ?? headers.get(path)?.textDomain ?? suggestTextDomain(snapshot, path),
+          prefix: saved.prefix ?? suggestPrefix(snapshot, path),
         }
       : saved;
 

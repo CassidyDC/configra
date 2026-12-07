@@ -55,6 +55,32 @@ const examples: Array<{
       "wp-content/themes/example/style.css": "/*\nTheme Name: Example\nRequires PHP: 8.1\nText Domain: example\n*/\n",
     },
   },
+  {
+    name: "wordpress-plugin",
+    description: "A plugin in its own repository, with its text domain and prefix saved under the path `.`.",
+    selections: {
+      version: 1,
+      project: "wordpress-plugin",
+      wordpress: { packages: { ".": { textDomain: "example", prefix: "example" } } },
+    },
+    files: {
+      "example.php":
+        "<?php\n/**\n * Plugin Name: Example\n * Requires PHP: 8.1\n * Requires at least: 6.6\n * Text Domain: example\n */\n",
+    },
+  },
+  {
+    name: "wordpress-theme",
+    description: "A theme in its own repository, with its text domain and prefix saved under the path `.`.",
+    selections: {
+      version: 1,
+      project: "wordpress-theme",
+      wordpress: { packages: { ".": { textDomain: "example", prefix: "example" } } },
+    },
+    files: {
+      "style.css": "/*\nTheme Name: Example\nRequires PHP: 8.1\nRequires at least: 6.6\nText Domain: example\n*/\n",
+      "functions.php": "<?php\n",
+    },
+  },
 ];
 
 /**

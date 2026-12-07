@@ -5,6 +5,7 @@ import type { DiscoveryReport, LanguageId, Prerequisite, ToolId, UiId } from "..
 import { toProjectPath, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
+import { detectRootPackage } from "./headers.js";
 import type { ProjectReader } from "../platform/project.js";
 import { parseJson } from "../platform/json.js";
 
@@ -109,8 +110,9 @@ function scanProject(root: string, reader: ProjectReader): Scan {
 }
 
 /**
- * Detects whether the target is a full WordPress checkout, a `wp-content` project, or neither, and lists
- * plugin and theme directories it could check. Suggestions never select anything on their own.
+ * Detects whether the target is a full WordPress checkout, a `wp-content` project, a single plugin or
+ * theme, or none of them, and lists plugin and theme directories a site could check. Suggestions never
+ * select anything on their own.
  */
 function detectWordPress(snapshot: Snapshot): DiscoveryReport["wordpress"] {
   const hasCore = snapshot.isDirectory("wp-includes") || snapshot.exists("wp-config.php");
@@ -120,7 +122,7 @@ function detectWordPress(snapshot: Snapshot): DiscoveryReport["wordpress"] {
     hasCore && hasContentRoot ? "ambiguous" : hasCore ? "site" : hasContentRoot ? "wp-content" : "none";
 
   if (kind === "none") {
-    return { kind, candidates: [], links: [] };
+    return { kind: detectRootPackage(snapshot) ?? kind, candidates: [], links: [] };
   }
 
   const base = kind === "wp-content" ? "" : "wp-content/";

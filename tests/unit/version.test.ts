@@ -16,6 +16,10 @@ describe("configra --version", () => {
     const result = await runCli(["--version", "--json"], process.cwd());
 
     expect(result.code).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({ version: 1, configra: manifest.version });
+    expect(JSON.parse(result.stdout)).toEqual({
+      version: 1,
+      configra: manifest.version,
+      minimums: { node: "24.15.0", npm: "11.0.0", php: "7.4.0", composer: "2.7.0", git: "2.0.0" },
+    });
   });
 });

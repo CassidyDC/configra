@@ -4,7 +4,7 @@
  */
 
 /** Project presets. */
-export const presetIds = ["node", "wordpress-site"] as const;
+export const presetIds = ["node", "wordpress-site", "wordpress-plugin", "wordpress-theme"] as const;
 
 export type PresetId = (typeof presetIds)[number];
 

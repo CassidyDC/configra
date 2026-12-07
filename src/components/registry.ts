@@ -7,7 +7,9 @@ import { type LanguageId, type PresetId, type StandardId, type ToolId } from "..
 import { languages } from "./languages/index.js";
 import { nodeProject } from "./projects/node.js";
 import type { ProjectDefinition } from "./projects/types.js";
+import { wordpressPluginProject } from "./projects/wordpress-plugin.js";
 import { wordpressSiteProject } from "./projects/wordpress-site.js";
+import { wordpressThemeProject } from "./projects/wordpress-theme.js";
 import { editorconfigTool } from "./tools/editorconfig.js";
 import { eslintTool } from "./tools/eslint.js";
 import { gitattributesTool } from "./tools/gitattributes.js";
@@ -22,10 +24,12 @@ import { stylelintTool } from "./tools/stylelint.js";
 import type { ToolDefinition } from "./tools/types.js";
 import { uis } from "./ui/index.js";
 
-export const projects = {
+export const projects: Record<PresetId, ProjectDefinition> = {
   node: nodeProject,
   "wordpress-site": wordpressSiteProject,
-} satisfies Record<PresetId, ProjectDefinition>;
+  "wordpress-plugin": wordpressPluginProject,
+  "wordpress-theme": wordpressThemeProject,
+};
 
 export { languages, uis };
 

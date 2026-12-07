@@ -171,6 +171,10 @@ export function renderText(document: OutputDocument, style: Style, target: strin
 
     if (discovery.wordpress.kind !== "none") {
       lines.push(`  WordPress           ${discovery.wordpress.kind}`);
+    }
+
+    // Only a site has plugin and theme directories to select.
+    if (!["none", "plugin", "theme"].includes(discovery.wordpress.kind)) {
       lines.push(`  candidates          ${discovery.wordpress.candidates.join(", ") || "(none)"}`);
     }
 

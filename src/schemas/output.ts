@@ -101,7 +101,7 @@ export type Prerequisite = Static<typeof prerequisiteSchema>;
 const discoverySchema = Type.Object(
   {
     wordpress: Type.Object({
-      kind: literals(["site", "wp-content", "ambiguous", "none"]),
+      kind: literals(["site", "wp-content", "ambiguous", "plugin", "theme", "none"], "What the target looks like."),
       candidates: Type.Array(Type.String()),
       links: Type.Array(Type.String(), {
         description: "Plugins and themes that are symbolic links, which Configra doesn't check.",
@@ -185,6 +185,20 @@ export const versionSchema = Type.Object(
   {
     version: Type.Literal(1, { description: "The version document's schema version." }),
     configra: Type.String({ description: "The installed Configra version." }),
+    minimums: Type.Object(
+      {
+        node: Type.String(),
+        npm: Type.String(),
+        php: Type.String(),
+        composer: Type.String(),
+        git: Type.String(),
+      },
+      {
+        additionalProperties: false,
+        description:
+          "The lowest version of each program the generated checks and their installs support, such as 24.15.0. PHP and Composer are needed only for the PHP tools.",
+      },
+    ),
   },
   {
     additionalProperties: false,

@@ -15,6 +15,7 @@ import type {
 } from "../../contracts.js";
 import { languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
 import { defaultTools } from "../../generator/normalize.js";
+import { suggestedPreset, wordpressPackagePaths } from "../../generator/wordpress.js";
 import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../../ids.js";
 import { canceled, type Canceled, type Choice, type Prompter } from "./prompter.js";
 
@@ -61,12 +62,12 @@ interface Step {
 }
 
 /**
- * Returns whether the WordPress PHP checks need a text domain and prefix for each selected directory.
+ * Returns whether the WordPress PHP checks need a text domain and prefix for each selected directory, or
+ * for the plugin or theme at the root.
  */
 export function needsNames(answers: Answers): boolean {
   return (
-    projects[answers.project].usesPackages &&
-    answers.packages.length > 0 &&
+    wordpressPackagePaths(answers).length > 0 &&
     answers.languages.includes("php") &&
     answers.standards.php === "wordpress" &&
     answers.tools.includes("phpcs")
@@ -148,7 +149,7 @@ export const steps: Record<StepId, Step> = {
     label: "Project preset",
     dependents: ["packages", "customize", "names"],
     async ask(answers, discovery, prompter) {
-      const suggested: PresetId = discovery.wordpress.kind === "none" ? "node" : "wordpress-site";
+      const suggested = suggestedPreset(discovery.wordpress.kind);
 
       const project = await prompter.select<PresetId>({
         message: "What kind of project is this?",
@@ -176,14 +177,14 @@ export const steps: Record<StepId, Step> = {
       let found = discovery.wordpress.candidates;
 
       // Ask where the plugins and themes are when the layout is unclear.
-      if (discovery.wordpress.kind === "ambiguous" || discovery.wordpress.kind === "none") {
+      if (discovery.wordpress.kind !== "site" && discovery.wordpress.kind !== "wp-content") {
         const base = await prompter.select<"wp-content/" | "root">({
           message: "Where are the site's plugins and themes?",
           choices: [
             { value: "wp-content/", label: "In wp-content/", hint: "a full WordPress site" },
             { value: "root", label: "At the root", hint: "a wp-content directory" },
           ],
-          initial: discovery.wordpress.kind === "none" ? "root" : "wp-content/",
+          initial: discovery.wordpress.kind === "ambiguous" ? "wp-content/" : "root",
         });
 
         if (base === canceled) {
@@ -241,7 +242,8 @@ export const steps: Record<StepId, Step> = {
 
       let current = answers;
 
-      for (const next of ["languages", "ui", "standards", "tools", "names", "commitMessages"] as const) {
+      // The wizard asks for the text domains and prefixes after this step, so they aren't asked here as well.
+      for (const next of ["languages", "ui", "standards", "tools", "commitMessages"] as const) {
         const result = await steps[next].ask(current, discovery, prompter);
 
         if (result === canceled) {
@@ -357,13 +359,15 @@ export const steps: Record<StepId, Step> = {
         return answers;
       }
 
+      const paths = wordpressPackagePaths(answers);
+      const label = (path: string) => (path === "." ? `this ${projects[answers.project].rootPackage}` : path);
       const names = Object.fromEntries(
-        answers.packages.map((path) => [path, { ...discovery.suggestNames(path), ...answers.wordpress[path] }]),
+        paths.map((path) => [path, { ...discovery.suggestNames(path), ...answers.wordpress[path] }]),
       ) as Record<string, Required<WordPressPackageSettings>>;
 
       prompter.note(
-        answers.packages
-          .map((path) => `${path}\n  text domain: ${names[path]?.textDomain}\n  prefix: ${names[path]?.prefix}`)
+        paths
+          .map((path) => `${label(path)}\n  text domain: ${names[path]?.textDomain}\n  prefix: ${names[path]?.prefix}`)
           .join("\n"),
         "WordPress text domains and prefixes",
       );
@@ -378,11 +382,11 @@ export const steps: Record<StepId, Step> = {
       }
 
       if (!accepted) {
-        for (const path of answers.packages) {
+        for (const path of paths) {
           const current = names[path] as Required<WordPressPackageSettings>;
 
           const textDomain = await prompter.text({
-            message: `Text domain for ${path}`,
+            message: `Text domain for ${label(path)}`,
             initial: current.textDomain,
             validate: (value) =>
               /^[a-z0-9_-]+$/.test(value) ? undefined : "Use lowercase letters, digits, hyphens, and underscores.",
@@ -393,7 +397,7 @@ export const steps: Record<StepId, Step> = {
           }
 
           const prefix = await prompter.text({
-            message: `Prefix for global functions, classes, and hooks in ${path}`,
+            message: `Prefix for global functions, classes, and hooks in ${label(path)}`,
             initial: current.prefix,
             validate: (value) =>
               /^[A-Za-z_][A-Za-z0-9_\\]{2,}$/.test(value)

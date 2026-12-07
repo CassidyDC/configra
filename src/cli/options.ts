@@ -47,8 +47,9 @@ export const commands: CommandDefinition[] = [
     description: [
       "In a terminal with no saved config and no selection flags, init opens the setup wizard.",
       "Otherwise it uses saved selections from --config, the flags, and the preset defaults. Without",
-      "--project it uses the node preset, or stops and suggests --project wordpress-site when the target",
-      "looks like a WordPress site. It stops and points to update when the target already has",
+      "--project it uses the node preset, or stops and suggests the matching WordPress preset when the",
+      "target looks like a WordPress site, plugin, or theme. It stops and points to update when the target",
+      "already has",
       `${configPath}.`,
     ],
     examples: [
@@ -61,6 +62,10 @@ export const commands: CommandDefinition[] = [
         command:
           "configra init --project wordpress-site --package wp-content/plugins/example --package wp-content/themes/example",
         description: "Set up a WordPress site that checks one plugin and one theme",
+      },
+      {
+        command: "configra init --project wordpress-plugin",
+        description: "Set up a plugin's own repository",
       },
     ],
   },
@@ -192,14 +197,14 @@ export const options: OptionSpec[] = [
     type: "boolean",
     commands: workflow,
     description: "Open the setup wizard with saved selections and flags prefilled. Needs a terminal.",
-    conflicts: ["dry-run", "json"],
+    conflicts: ["dry-run", "json", "decision"],
   },
   {
     name: "yes",
     type: "boolean",
     commands: workflow,
     description:
-      "Approve the preview without prompting. Unsettled conflicts still stop the run unless --on-conflict is passed.",
+      "Approve the preview without prompting. Unsettled conflicts still stop the run unless --on-conflict or --decision settles them.",
   },
   {
     name: "on-conflict",
@@ -207,8 +212,19 @@ export const options: OptionSpec[] = [
     placeholder: "<action>",
     commands: workflow,
     description:
-      "Settle every conflict without prompting. retain keeps the existing content and records the decision; replace overwrites it and takes ownership.",
+      "Settle every conflict that has no --decision, without prompting. retain keeps the existing content and records the decision; replace overwrites it and takes ownership.",
     values: ["retain", "replace"],
+  },
+  {
+    name: "decision",
+    type: "string",
+    multiple: true,
+    placeholder: "<id>=<action>",
+    commands: workflow,
+    description:
+      "Settle one conflict by its ID from the JSON output, such as .editorconfig=replace. It outranks --on-conflict, which settles the rest.",
+    values: ["retain", "replace"],
+    conflicts: ["interactive"],
   },
   {
     name: "dry-run",

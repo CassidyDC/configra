@@ -3,7 +3,7 @@
 ![Configra](dev/assets/logos/electric-iris/configra-icon-wordmark.svg#gh-light-mode-only)
 ![Configra](dev/assets/logos/electric-iris/configra-icon-wordmark-dark.svg#gh-dark-mode-only)
 
-Configra generates editable linting, formatting, and Git hook configuration for Node.js projects and WordPress sites. The generated checks run on their own, so a project keeps working without Configra installed.
+Configra generates editable linting, formatting, and Git hook configuration for Node.js projects and WordPress sites, plugins, and themes. The generated checks run on their own, so a project keeps working without Configra installed.
 
 ## Quickstart
 
@@ -23,13 +23,13 @@ Preview any run without writing anything with `--dry-run`, as text or as one JSO
 
 ## What Configra sets up
 
-- **Presets:** Node.js projects and WordPress sites, with the WordPress or community coding standards, TypeScript, and React.
+- **Presets:** Node.js projects and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, and React.
 - **Tools:** EditorConfig, `.gitignore` rules, a `.gitattributes` line-ending rule, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, and PHPStan.
 - **Scripts:** `lint` runs every read-only check, `lint:fix` applies fixes, and `format:check` and `format` run Prettier. Each tool also gets its own script, such as `lint:js`.
 - **Git hooks:** Lefthook checks staged files before each commit, runs PHPStan before each push, and checks commit-message subjects.
 - **Safe updates:** previews, ownership tracking, and conflict handling, so rerunning Configra never overwrites your changes.
 
-The WordPress site preset and the PHP tools also need PHP 7.4 or later and Composer 2.7 or later.
+The WordPress presets and the PHP tools also need PHP 7.4 or later and Composer 2.7 or later.
 
 The generated checks require the line ending from the formatting settings, LF by default. Git for Windows converts text files to CRLF on checkout unless the repository says otherwise, so Configra adds `* text=auto eol=lf` to `.gitattributes`, or `eol=crlf` with the `crlf` setting, and leaves the file's other lines alone. An existing rule for every file that sets line endings differently raises a conflict. After the rule first applies, files committed with other line endings show as modified until you run `git add --renormalize .` and commit the result.
 
@@ -48,7 +48,7 @@ In a terminal, `configra init` with no saved config and no selection flags opens
 
 The wizard asks how to settle each conflict and asks separately before activating Git hooks. When Configra can't continue, the wizard says why. If a different answer or outcome would fix the problem, it offers that change. Otherwise it asks you to exit, fix the problem, and run Configra again, and it exits with code 1 without writing anything. Canceling, such as with Escape or Ctrl+C, leaves the project untouched and exits with code 130. Open the wizard for an existing setup with `configra update --interactive`.
 
-Runs with selection flags or a saved config skip the wizard. In a terminal, they still show the preview, ask how to settle each conflict, and ask before writing. Pass `--yes` to approve without prompting and `--on-conflict retain` or `replace` to settle every conflict. Outside a terminal and with `--json`, a valid run writes without prompting, and unsettled conflicts exit with code 2.
+Runs with selection flags or a saved config skip the wizard. In a terminal, they still show the preview, ask how to settle each conflict, and ask before writing. Pass `--yes` to approve without prompting and `--on-conflict retain` or `replace` to settle every conflict. To settle one conflict, pass `--decision <id>=retain` or `--decision <id>=replace` with its ID from the JSON output, such as `--decision .editorconfig=replace`. Repeat the flag for each conflict. A decision outranks `--on-conflict`, which settles the rest. Outside a terminal and with `--json`, a valid run writes without prompting, and unsettled conflicts exit with code 2.
 
 ### WordPress sites
 
@@ -67,6 +67,20 @@ configra init --project wordpress-site --package wp-content/plugins/example --pa
 - Configra reads `Requires PHP`, `Requires at least`, and `Text Domain` from each selected plugin and theme, suggests a prefix from its directory name, and saves the results in `.configra/config.json`, where you can change them. PHPStan targets the lowest declared PHP version and scans the plugins and themes in whichever content directories exist when it runs, so it can resolve their functions and classes without reporting on them. A generated `.configra/phpstan-scan.php` lists those directories, so the committed files are the same on every checkout. List a directory PHPStan shouldn't scan in `php.scanDirectories.remove`.
 - Composer runs with `--no-scripts`. With an existing `composer.lock`, Configra updates only the packages it manages with `--minimal-changes`, so unrelated locked versions stay put. The WordPress standard needs Composer to allow `dealerdirect/phpcodesniffer-composer-installer`. Configra adds that entry to `config.allow-plugins`, keeps an existing denial, and checks that PHP_CodeSniffer lists the standard after installing. The Composer update that removes the plugin runs with `--no-plugins`, because Composer 2.7 refuses to run while a locked plugin isn't allowed.
 - Configra follows `config.vendor-dir` and `config.bin-dir` in `composer.json` in every generated file, ignores the vendor directory at the root in `.gitignore`, and skips it in every check. Both directories must be inside the project.
+
+### WordPress plugins and themes
+
+`configra init --project wordpress-plugin` and `--project wordpress-theme` set up a plugin or theme that is its own repository, with the tooling at its root:
+
+```sh
+configra init --project wordpress-plugin
+```
+
+- Configra treats the target as a plugin when a PHP file at its root has a `Plugin Name` header, and as a theme when its `style.css` has a `Theme Name` header, unless the target is a site. `init` without `--project` then stops and names the preset, and the wizard starts on it.
+- The checks cover the whole project with the WordPress coding standards for JavaScript, CSS, and PHP, and skip the same directories as in a Node.js project.
+- Configra reads `Requires PHP`, `Requires at least`, and `Text Domain` from the plugin's main file or the theme's `style.css`, and suggests a prefix from the project directory's name. It saves the text domain and prefix in `.configra/config.json` under `wordpress.packages` with the path `.`, so a checkout in a directory with another name generates the same files.
+- PHPStan reads WordPress's functions and classes from the WordPress stubs alone, because the repository doesn't hold the rest of a site. To resolve another plugin's functions, add its stubs or a `scanDirectories` entry to `phpstan.neon.dist`.
+- A plugin or theme that is its own Git repository inside a site checkout is set up the same way: run Configra in its directory. The site's setup can't select it with `--package`, and neither setup reads the other's files.
 
 ### Installing dependencies and activating hooks
 
@@ -102,9 +116,9 @@ The `pre-commit` hook checks only the staged content of each file, and the `comm
 - `configra update --dry-run --exit-code` exits with code 3 when the generated files have drifted from the selections, so CI can catch it. Pin the release in CI, such as `npx @cassidydc/configra@0.1.0 update --dry-run --exit-code`, and update it when you update the project. A new release alone isn't drift: it rewrites the release stamps in `.configra/` only alongside another change. A project last written by a newer release stops with an error, so run that release or a later one.
 - On a fresh checkout that committed only `.configra/config.json`, `configra update --install` regenerates the files, recreates the state, and installs the tools. Use the same Configra release and commit your lockfiles for repeatable results.
 
-Prettier, markdownlint, ESLint, and Stylelint also skip what the project's `.gitignore` matches. PHP_CodeSniffer and PHPStan can't read it, and check only the selected plugin and theme directories. Every generated check skips `node_modules/`, `vendor/`, `build/`, `dist/`, `.configra/`, `.cache/`, `*.min.js`, and `*.min.css`. Change the list with `exclusions.add` and `exclusions.remove` in `.configra/config.json`. An added entry is a directory name such as `generated/`, which matches at any depth, a directory path such as `docs/api/`, which is relative to the project root, or a file-name glob such as `*.gen.js`. Other `.gitignore` forms, such as `**`, `!`, and a leading `/`, are errors. PHP_CodeSniffer and PHPStan can't anchor a pattern to the root, so they skip a directory path at any depth.
+Prettier, markdownlint, ESLint, and Stylelint also skip what the project's `.gitignore` matches. PHP_CodeSniffer and PHPStan can't read it. In a site they check only the selected plugin and theme directories, and elsewhere they check everything the exclusions don't skip. Every generated check skips `node_modules/`, `vendor/`, `build/`, `dist/`, `.configra/`, `.cache/`, `*.min.js`, and `*.min.css`. Change the list with `exclusions.add` and `exclusions.remove` in `.configra/config.json`. An added entry is a directory name such as `generated/`, which matches at any depth, a directory path such as `docs/api/`, which is relative to the project root, or a file-name glob such as `*.gen.js`. Other `.gitignore` forms, such as `**`, `!`, and a leading `/`, are errors. PHP_CodeSniffer and PHPStan can't anchor a pattern to the root, so they skip a directory path at any depth.
 
-In a Node.js project, Configra adds each nested Git repository it finds, such as a submodule, to the `repositories` list in `.configra/config.json`, and every generated check and fix command skips it. Configra never drops an entry, so a checkout without the repository generates the same files. Discovery looks 6 directory levels deep and stops after 20,000 entries, so add a repository it misses to the list by hand, and delete an entry to check that directory again. A WordPress site checks only its selected packages, so it records none.
+In a Node.js project and in a single plugin or theme, Configra adds each nested Git repository it finds, such as a submodule, to the `repositories` list in `.configra/config.json`, and every generated check and fix command skips it. Configra never drops an entry, so a checkout without the repository generates the same files. Discovery looks 6 directory levels deep and stops after 20,000 entries, so add a repository it misses to the list by hand, and delete an entry to check that directory again. A WordPress site checks only its selected packages, so it records none.
 
 ### Calling Configra from another tool
 
@@ -114,6 +128,8 @@ A tool that sets up projects, such as a site generator, can run Configra and rea
 - Resolve the CLI through `@cassidydc/configra/package.json` and its `bin` entry, and run it with `process.execPath`, so no shell or `npx` is involved. The package exports only `package.json` and the three schemas: `@cassidydc/configra/schemas/config.v1.json`, `@cassidydc/configra/schemas/output.v1.json`, and `@cassidydc/configra/schemas/version.v1.json`.
 - Pass `--json`. Stdout then holds one JSON document, and the output of installs and hook activation goes to stderr. Check the document's `version` and the exit code: 0 for success, 1 for an error, 2 for undecided conflicts, 3 for drift with `--exit-code`, and 130 for a canceled run.
 - Read `status`, `conflicts`, `phases`, and each `commands` entry's `approved` value to see what ran and what still needs approval. Diagnostics arrive only inside the document.
+- Settle each conflict by its `id` with `--decision <id>=<action>`, where the action is one of the conflict's `options`. A decision for a conflict the run doesn't raise stops the run with `PLAN_DECISION_UNKNOWN`, and an action the conflict doesn't offer stops it with `PLAN_DECISION_NOT_OFFERED`, both before anything is written, so plan again with `--dry-run --json` instead of reusing decisions made for an earlier state. `--decision` can't be combined with `--interactive`.
+- `configra --version --json` prints the release and, under `minimums`, the lowest Node.js, npm, PHP, Composer, and Git versions the generated checks need, each as a full version such as `24.15.0`, so a caller can check its environment before it runs Configra.
 - A caller may read and rewrite `.configra/config.json` under the published config schema, and `update --config <file>` replaces the saved selections with the file's. `.configra/state.json` is private.
 
 A caller can also hand the terminal to Configra. A flag run in a terminal without `--json` prints the preview, asks how to settle each conflict, and asks for approval. Declining exits with code 130, and `--yes` skips the prompts and exits with code 2 while conflicts are undecided. The run saves each retained decision and writes the replaced content, so a following `update --json` has no undecided conflicts. After such an `init`, the saved config exists, so follow up with `update`. The prompts' wording isn't part of the contract.
@@ -150,7 +166,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `STATE_VERSION_DIFFERS`                   | Another Configra release last wrote the project, and the plan changes it.      |
 | `STATE_VERSION_NEWER`                     | A newer Configra release last wrote the project, so this one stops.            |
 | `INIT_CONFIG_EXISTS`                      | `init` found a saved config. Use `update`.                                     |
-| `INIT_WORDPRESS_DETECTED`                 | `init` without `--project` found a WordPress site.                             |
+| `INIT_WORDPRESS_DETECTED`                 | `init` without `--project` found a WordPress site, plugin, or theme.           |
 | `UPDATE_CONFIG_MISSING`                   | `update` found no saved config. Use `init`.                                    |
 | `SELECTION_UNKNOWN_ID`                    | A preset, language, UI framework, standard, or tool ID isn't supported.        |
 | `SELECTION_INVALID_STANDARD`              | A standard is set for a language that doesn't have it.                         |
@@ -180,6 +196,8 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `PLAN_COMPOSER_DIRECTORY_UNSUPPORTED`     | Composer's vendor or bin directory is outside the project.                     |
 | `PLAN_LINE_ENDINGS_RENORMALIZE`           | The line-ending rule is new, so existing files may need renormalizing.         |
 | `PLAN_PHPSTAN_VERSION_RAISED`             | The PHP target is below the lowest version PHPStan accepts.                    |
+| `PLAN_DECISION_UNKNOWN`                   | A `--decision` names a conflict the run doesn't raise.                         |
+| `PLAN_DECISION_NOT_OFFERED`               | A `--decision` names an action its conflict doesn't offer.                     |
 | `ENTRY_MISSING_REFERENCE`                 | A project entry file doesn't load the file Configra manages for it.            |
 | `ENTRY_ORPHANED`                          | A project entry file stays, but the file it extends is being removed.          |
 | `ENTRY_RENAME_SUGGESTED`                  | An entry file's name doesn't match the project's module type.                  |

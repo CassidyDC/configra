@@ -10,7 +10,8 @@ import type { CommandName, ConflictAction, PresetId } from "../../contracts.js";
 import { projects } from "../../components/registry.js";
 import { discover, wordpressCandidates } from "../../generator/discover.js";
 import { hookPreflight } from "../../generator/preflight.js";
-import { readPackageHeaders, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";
+import { readPackageHeaders } from "../../generator/headers.js";
+import { suggestedPreset, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";
 import { planWorkflow, type PlannedWorkflow, type WorkflowEnvironment } from "../../generator/workflow.js";
 import { presetIds } from "../../ids.js";
 import { Snapshot } from "../../platform/filesystem.js";
@@ -122,8 +123,8 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
     ...discover(snapshot),
     candidatesUnder: (base) => wordpressCandidates(snapshot, base),
     suggestNames: (path) => ({
-      textDomain: readPackageHeaders(snapshot, path).textDomain ?? suggestTextDomain(path),
-      prefix: suggestPrefix(path),
+      textDomain: readPackageHeaders(snapshot, path).textDomain ?? suggestTextDomain(snapshot, path),
+      prefix: suggestPrefix(snapshot, path),
     }),
   };
 
@@ -147,7 +148,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
   }
 
   const fallback: PresetId =
-    (context.args.project as PresetId | undefined) ?? (discovery.wordpress.kind === "none" ? "node" : "wordpress-site");
+    (context.args.project as PresetId | undefined) ?? suggestedPreset(discovery.wordpress.kind);
   let answers = plannedAnswers(first) ?? presetDefaults(presetIds.includes(fallback) ? fallback : "node", discovery);
 
   prompter.intro(command === "init" ? "Set up Configra" : "Change the Configra setup");
