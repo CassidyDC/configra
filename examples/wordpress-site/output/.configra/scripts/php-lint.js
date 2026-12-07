@@ -20,18 +20,19 @@ export const MAX_COMMAND_LENGTH = process.platform === "win32" ? 30_000 : 100_00
 export const MULTI_FILE_VERSION_ID = 80_300;
 
 /**
- * Returns whether a project-relative path matches an exclusion in `.gitignore` syntax.
+ * Returns whether a project-relative path matches an exclusion: a directory path anchored to the root,
+ * such as `/docs/api/`, a directory name such as `build/`, or a file-name glob such as `*.min.php`.
  */
 export function isExcluded(path, excluded) {
   const segments = path.split("/");
 
   return excluded.some((entry) => {
-    if (entry.endsWith("/")) {
-      const directory = entry.slice(0, -1);
+    if (entry.startsWith("/")) {
+      return `${path}/`.startsWith(entry.slice(1));
+    }
 
-      return directory.includes("/")
-        ? `${path}/`.startsWith(`${directory}/`)
-        : segments.slice(0, -1).includes(directory);
+    if (entry.endsWith("/")) {
+      return segments.slice(0, -1).includes(entry.slice(0, -1));
     }
 
     const pattern = new RegExp(`^${entry.replaceAll(/[.+^${}()|[\]\\]/g, "\\$&").replaceAll("*", "[^/]*")}$`);

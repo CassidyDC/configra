@@ -28,4 +28,4 @@ lefthook.yml
 
 coverage/
 
-tests/scenarios/
+/tests/scenarios/

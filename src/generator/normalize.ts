@@ -27,6 +27,7 @@ import {
   uiIds,
   universalTools,
 } from "../components/registry.js";
+import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
 import type { SavedConfig } from "./state/schemas.js";
 
@@ -276,6 +277,25 @@ export function normalizeSelections(
       severity: "error",
       message: `The ${project} preset doesn't check selected directories. Use --project wordpress-site or remove --package.`,
     });
+  }
+
+  for (const entry of saved?.exclusions?.add ?? []) {
+    const problem = exclusionProblem(entry);
+
+    if (problem !== undefined) {
+      diagnostics.push({ code: "SELECTION_INVALID_EXCLUSION", severity: "error", path: entry, message: problem });
+    }
+  }
+
+  for (const entry of saved?.exclusions?.remove ?? []) {
+    if (!defaultExclusions.includes(entry)) {
+      diagnostics.push({
+        code: "SELECTION_UNKNOWN_EXCLUSION",
+        severity: "warning",
+        path: entry,
+        message: `exclusions.remove lists ${JSON.stringify(entry)}, which isn't a default exclusion, so it has no effect. The defaults are ${defaultExclusions.join(", ")}.`,
+      });
+    }
   }
 
   const repositories: string[] = [];

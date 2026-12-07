@@ -58,7 +58,10 @@ export const configSchema = Type.Object(
       Type.Object(
         {
           add: Type.Optional(
-            Type.Array(Type.String(), { description: "Extra exclusions in .gitignore syntax, such as `generated/`." }),
+            Type.Array(Type.String(), {
+              description:
+                "Extra exclusions: a directory name such as `generated/`, which matches at any depth, a directory path such as `docs/api/`, which is relative to the project root, or a file-name glob such as `*.min.js`.",
+            }),
           ),
           remove: Type.Optional(
             Type.Array(Type.String(), { description: "Default exclusions to drop, such as `dist/`." }),

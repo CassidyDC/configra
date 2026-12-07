@@ -7,6 +7,7 @@ import type {
   ResolvedSettings,
   ToolId,
 } from "../../contracts.js";
+import { ignoreGlobs, phpPatterns } from "../exclusions.js";
 
 /**
  * Returns an empty contribution to fill in.
@@ -69,10 +70,10 @@ export function composerDependency(tool: ToolId, name: string, range: string): M
 }
 
 /**
- * Converts `.gitignore`-style directory exclusions to the `*\/name/*` patterns PHP tools match.
+ * Converts the exclusions to the `*` patterns PHP tools match.
  */
 export function phpExclusionPatterns(settings: ResolvedSettings): string[] {
-  return settings.exclusions.filter((entry) => entry.endsWith("/")).map((entry) => `*/${entry}*`);
+  return phpPatterns(settings.exclusions);
 }
 
 /**
@@ -90,10 +91,10 @@ export function isScoped(settings: ResolvedSettings): boolean {
 }
 
 /**
- * Converts `.gitignore`-style exclusions to globs that match at any depth, such as `**\/build/**`.
+ * Converts the exclusions to globs relative to the project root, such as `**\/build/**` and `docs/api/**`.
  */
 export function exclusionGlobs(settings: ResolvedSettings): string[] {
-  return settings.exclusions.map((entry) => (entry.endsWith("/") ? `**/${entry}**` : `**/${entry}`));
+  return ignoreGlobs(settings.exclusions);
 }
 
 /**

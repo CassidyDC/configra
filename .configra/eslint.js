@@ -6,7 +6,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["**/node_modules/**", "**/vendor/**", "**/build/**", "**/dist/**", "**/.configra/**", "**/.cache/**", "**/*.min.js", "**/*.min.css", "**/examples/**", "**/tests/scenarios/**", "**/coverage/**"], "Configra exclusions"),
+  globalIgnores(["**/node_modules/**", "**/vendor/**", "**/build/**", "**/dist/**", "**/.configra/**", "**/.cache/**", "**/*.min.js", "**/*.min.css", "**/examples/**", "tests/scenarios/**", "**/coverage/**"], "Configra exclusions"),
   {
     name: "configra/javascript",
     files: ["**/*.{js,mjs,cjs}"],

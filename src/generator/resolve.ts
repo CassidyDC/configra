@@ -6,22 +6,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { FormatSettings, LanguageId, ModuleType, ResolvedSettings, Selections, StandardId } from "../contracts.js";
 import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
+import { defaultExclusions, repositoryExclusion, userExclusion } from "../components/exclusions.js";
 import { languages, projects } from "../components/registry.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import { hasTypeDependentScripts, readJson, wordpressCandidates } from "./discover.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
-
-/** Directories and files every generated check skips unless the selections remove them. */
-export const defaultExclusions = [
-  "node_modules/",
-  "vendor/",
-  "build/",
-  "dist/",
-  ".configra/",
-  ".cache/",
-  "*.min.js",
-  "*.min.css",
-];
 
 /** Formatting defaults for each standard. The WordPress values match `@wordpress/prettier-config`. */
 export const formattingDefaults: Record<StandardId, FormatSettings> = {
@@ -130,8 +119,8 @@ export function resolveSettings(
 
   const exclusions = [
     ...defaultExclusions.filter((entry) => !selections.exclusions.remove.includes(entry)),
-    ...selections.exclusions.add.filter((entry) => !defaultExclusions.includes(entry)),
-    ...selections.repositories.map((path) => `${path}/`),
+    ...selections.exclusions.add.map(userExclusion),
+    ...selections.repositories.map(repositoryExclusion),
   ].filter((entry, index, all) => all.indexOf(entry) === index);
 
   const project = projects[selections.project];

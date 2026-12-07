@@ -10,11 +10,11 @@
       "kind": "file"
     },
     ".configra/phpcs.xml": {
-      "hash": "22a459e798eb4025d3c50bfcee32c0e2ac7a740c82c4627e38fac4b2232461b6",
+      "hash": "3692a32a3d66fd6a87990bc6dff7bc3241eebd443bf15cd76b274797ac017dc4",
       "kind": "file"
     },
     ".configra/phpstan.neon": {
-      "hash": "9a6b65a112c53ce3bd707ed13179e442fc5003f862ade2aec58a93be41a4608d",
+      "hash": "b2c2e11907b1f0318298dcab7ebe6b2d1145f2927e0218138fc4f46863efc760",
       "kind": "file"
     },
     ".configra/prettier.js": {
@@ -26,7 +26,7 @@
       "kind": "file"
     },
     ".configra/scripts/php-lint.js": {
-      "hash": "409d37ce2e6300bfe7d77785088c171a82a3a4c985b4032084af81aded1a65ee",
+      "hash": "726b9a92ed4a6f3bbe1154f0687773fba2a08380c0fdefe6d4a75e7b058d7b98",
       "kind": "file"
     },
     ".configra/scripts/php-tool.js": {
