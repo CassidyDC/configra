@@ -52,3 +52,31 @@ describe("entry files without a reference", () => {
     expect(update.document.conflicts).toEqual([]);
   });
 });
+
+describe("saved decisions", () => {
+  it("keeps only the decisions whose conflict the run raised", async () => {
+    const root = tempProject();
+
+    expect((await runJson(["init"], root)).code).toBe(0);
+
+    // A stale retain for a file Configra owns and that matches, so no conflict raises it.
+    const config = JSON.parse(read(root, ".configra/config.json")) as Record<string, unknown>;
+
+    writeFileSync(
+      join(root, ".configra/config.json"),
+      JSON.stringify({ ...config, decisions: { ".editorconfig": "retain" } }),
+    );
+
+    expect((await runJson(["update"], root)).code).toBe(0);
+    expect(JSON.parse(read(root, ".configra/config.json"))).not.toHaveProperty("decisions");
+
+    // A later, unrelated conflict on the same path is left for the user to decide.
+    writeFileSync(join(root, ".editorconfig"), "root = true\n");
+
+    const later = await runJson(["update", "--dry-run"], root);
+
+    expect(later.document.conflicts.map((conflict) => [conflict.id, conflict.decision])).toEqual([
+      [".editorconfig", undefined],
+    ]);
+  });
+});
