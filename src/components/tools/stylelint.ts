@@ -87,7 +87,6 @@ export const stylelintTool: ToolDefinition = {
   label: "Stylelint",
   description: "Lints CSS.",
   languages: ["css"],
-  available: true,
   checks: (settings): ResolvedCheck[] => {
     const globs = cssGlobs(settings);
 

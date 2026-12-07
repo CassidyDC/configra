@@ -232,7 +232,6 @@ export const eslintTool: ToolDefinition = {
   label: "ESLint",
   description: "Lints JavaScript and TypeScript, including React when selected.",
   languages: ["javascript", "typescript"],
-  available: true,
   checks: (settings): ResolvedCheck[] => {
     // In a WordPress site, only the selected directories are passed, so ESLint never walks core or other plugins.
     const targets = isScoped(settings) ? scopeGlobs(settings, scriptExtensions(settings)) : ["."];

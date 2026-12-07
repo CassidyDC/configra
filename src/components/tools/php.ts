@@ -297,7 +297,6 @@ export const phpLintTool: ToolDefinition = {
   label: "php -l",
   description: "Checks PHP syntax with the native linter.",
   languages: ["php"],
-  available: true,
   checks: (): ResolvedCheck[] => [
     {
       id: "php-lint",
@@ -333,7 +332,6 @@ export const phpcsTool: ToolDefinition = {
   label: "PHP_CodeSniffer",
   description: "Checks and fixes PHP coding standards.",
   languages: ["php"],
-  available: true,
   checks: (): ResolvedCheck[] => [
     {
       id: "phpcs",
@@ -405,7 +403,6 @@ export const phpstanTool: ToolDefinition = {
   label: "PHPStan",
   description: "Analyses PHP code statically.",
   languages: ["php"],
-  available: true,
   checks: (): ResolvedCheck[] => [
     {
       id: "phpstan",

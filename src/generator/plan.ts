@@ -64,9 +64,6 @@ export interface PlanInput {
   /** Decisions made for individual conflicts, such as from the wizard. */
   decisions?: Record<string, ConflictAction>;
 
-  /** Write only the saved selections. */
-  saveOnly?: boolean;
-
   /**
    * Paths listed in a leftover pending-run marker. Content at these paths that matches the plan is taken
    * into ownership, because the interrupted run wrote it.
@@ -992,163 +989,159 @@ export function createPlan(input: PlanInput): Plan {
     }
   }
 
-  if (!input.saveOnly) {
-    const plannedFiles = new Set(files.map((file) => file.path));
-    const adoptedEntries = new Set<string>();
-    const fieldRemovals: ManifestFieldContribution[] = [];
+  const plannedFiles = new Set(files.map((file) => file.path));
+  const adoptedEntries = new Set<string>();
+  const fieldRemovals: ManifestFieldContribution[] = [];
 
-    // Competing configuration that would shadow or replace Configra's files.
-    const seen = new Set<string>();
+  // Competing configuration that would shadow or replace Configra's files.
+  const seen = new Set<string>();
 
-    for (const competing of contributions.flatMap((contribution) => contribution.competing)) {
-      const key = `${competing.path}#${competing.field?.join(".") ?? ""}`;
+  for (const competing of contributions.flatMap((contribution) => contribution.competing)) {
+    const key = `${competing.path}#${competing.field?.join(".") ?? ""}`;
 
-      if (seen.has(key) || plannedFiles.has(competing.path)) {
+    if (seen.has(key) || plannedFiles.has(competing.path)) {
+      continue;
+    }
+
+    seen.add(key);
+
+    if (competing.field) {
+      if (!hasJsonField(snapshot.read(competing.path), competing.field)) {
         continue;
       }
 
-      seen.add(key);
-
-      if (competing.field) {
-        if (!hasJsonField(snapshot.read(competing.path), competing.field)) {
-          continue;
-        }
-
-        const id = `${competing.path}#${toPointer(competing.field)}`;
-
-        const decision = addConflict(context, {
-          id,
-          path: competing.path,
-          kind: "competing-config",
-          message: `${competing.path} has a "${competing.field.join(".")}" field that ${tools[competing.tool].label} reads instead of Configra's file.`,
-        });
-
-        if (decision === "replace") {
-          fieldRemovals.push({
-            tool: competing.tool,
-            manifest: "package.json",
-            path: competing.field,
-            value: null,
-            reason: "Remove competing configuration",
-            kind: "setting",
-          });
-        } else if (decision === "retain") {
-          context.diagnostics.push(retainedCompetingDiagnostic(competing.tool, id));
-        }
-
-        continue;
-      }
-
-      if (!snapshot.exists(competing.path)) {
-        continue;
-      }
-
-      if (context.previous[competing.path]?.kind === "entry") {
-        adoptedEntries.add(competing.tool);
-        context.files[competing.path] = { kind: "entry" };
-        desiredPaths.add(competing.path);
-        const suggested =
-          files.find((file) => file.tool === competing.tool && file.ownership === "entry")?.path ?? "another name";
-
-        // A `.js` entry file with ESM syntax fails to load once package.json declares CommonJS. Without a
-        // declared type, Node.js detects the syntax and still loads it.
-        context.diagnostics.push({
-          code: "ENTRY_RENAME_SUGGESTED",
-          severity: "warning",
-          path: competing.path,
-          message:
-            settings.moduleType === "commonjs" && competing.path.endsWith(".js")
-              ? `${competing.path} is the project's ${tools[competing.tool].label} entry file, and it uses ESM syntax, so it no longer loads now that package.json declares "type": "commonjs". Rename it to ${suggested}.`
-              : `${competing.path} is the project's ${tools[competing.tool].label} entry file. It still loads, but ${suggested} matches the package's module type. Rename it if you like.`,
-        });
-
-        continue;
-      }
+      const id = `${competing.path}#${toPointer(competing.field)}`;
 
       const decision = addConflict(context, {
-        id: competing.path,
+        id,
         path: competing.path,
         kind: "competing-config",
-        message: `${competing.path} is ${tools[competing.tool].label} configuration that competes with Configra's.`,
+        message: `${competing.path} has a "${competing.field.join(".")}" field that ${tools[competing.tool].label} reads instead of Configra's file.`,
       });
 
       if (decision === "replace") {
-        context.changes.push({
-          path: competing.path,
-          action: "delete",
-          ownership: "file",
+        fieldRemovals.push({
+          tool: competing.tool,
+          manifest: "package.json",
+          path: competing.field,
+          value: null,
           reason: "Remove competing configuration",
-          details: [],
+          kind: "setting",
         });
-        context.writes.push({ path: competing.path, content: null });
       } else if (decision === "retain") {
-        context.diagnostics.push(retainedCompetingDiagnostic(competing.tool, competing.path));
-      }
-    }
-
-    for (const file of files) {
-      desiredPaths.add(file.path);
-      planFile(context, file, adoptedEntries);
-    }
-
-    const linesByPath = new Map<string, { lines: string[]; reasons: string[]; rules: LineRules }>();
-
-    for (const contribution of contributions.flatMap((item) => item.lines)) {
-      const existing = linesByPath.get(contribution.path) ?? { lines: [], reasons: [], rules: { notices: [] } };
-
-      existing.lines.push(...contribution.lines.filter((line) => !existing.lines.includes(line)));
-      existing.reasons.push(contribution.reason);
-
-      if (contribution.contradicts) {
-        existing.rules.contradicts = contribution.contradicts;
+        context.diagnostics.push(retainedCompetingDiagnostic(competing.tool, id));
       }
 
-      if (contribution.notice) {
-        existing.rules.notices?.push(contribution.notice);
-      }
-
-      linesByPath.set(contribution.path, existing);
+      continue;
     }
 
-    for (const [path, { lines, reasons, rules }] of [...linesByPath].sort(([a], [b]) => a.localeCompare(b))) {
-      desiredPaths.add(path);
-      planLines(context, path, lines, reasons.join("; "), rules);
+    if (!snapshot.exists(competing.path)) {
+      continue;
     }
 
-    const packageFields = [
-      ...settingFields(context, settings),
-      ...scripts,
-      ...contributions.flatMap((contribution) => contribution.fields),
-    ].filter((field) => field.manifest === "package.json");
+    if (context.previous[competing.path]?.kind === "entry") {
+      adoptedEntries.add(competing.tool);
+      context.files[competing.path] = { kind: "entry" };
+      desiredPaths.add(competing.path);
+      const suggested =
+        files.find((file) => file.tool === competing.tool && file.ownership === "entry")?.path ?? "another name";
 
-    if (packageFields.length > 0 || context.previous["package.json"] || fieldRemovals.length > 0) {
-      desiredPaths.add("package.json");
-      planManifest(context, "package.json", packageFields);
+      // A `.js` entry file with ESM syntax fails to load once package.json declares CommonJS. Without a
+      // declared type, Node.js detects the syntax and still loads it.
+      context.diagnostics.push({
+        code: "ENTRY_RENAME_SUGGESTED",
+        severity: "warning",
+        path: competing.path,
+        message:
+          settings.moduleType === "commonjs" && competing.path.endsWith(".js")
+            ? `${competing.path} is the project's ${tools[competing.tool].label} entry file, and it uses ESM syntax, so it no longer loads now that package.json declares "type": "commonjs". Rename it to ${suggested}.`
+            : `${competing.path} is the project's ${tools[competing.tool].label} entry file. It still loads, but ${suggested} matches the package's module type. Rename it if you like.`,
+      });
 
-      if (fieldRemovals.length > 0) {
-        applyFieldRemovals(context, fieldRemovals);
-      }
+      continue;
     }
 
-    const composerFields = contributions
-      .flatMap((contribution) => contribution.fields)
-      .filter((field) => field.manifest === "composer.json");
+    const decision = addConflict(context, {
+      id: competing.path,
+      path: competing.path,
+      kind: "competing-config",
+      message: `${competing.path} is ${tools[competing.tool].label} configuration that competes with Configra's.`,
+    });
 
-    if (composerFields.length > 0 || context.previous["composer.json"]) {
-      desiredPaths.add("composer.json");
-      planManifest(context, "composer.json", composerFields);
+    if (decision === "replace") {
+      context.changes.push({
+        path: competing.path,
+        action: "delete",
+        ownership: "file",
+        reason: "Remove competing configuration",
+        details: [],
+      });
+      context.writes.push({ path: competing.path, content: null });
+    } else if (decision === "retain") {
+      context.diagnostics.push(retainedCompetingDiagnostic(competing.tool, competing.path));
     }
-
-    planRemovals(context, desiredPaths);
   }
+
+  for (const file of files) {
+    desiredPaths.add(file.path);
+    planFile(context, file, adoptedEntries);
+  }
+
+  const linesByPath = new Map<string, { lines: string[]; reasons: string[]; rules: LineRules }>();
+
+  for (const contribution of contributions.flatMap((item) => item.lines)) {
+    const existing = linesByPath.get(contribution.path) ?? { lines: [], reasons: [], rules: { notices: [] } };
+
+    existing.lines.push(...contribution.lines.filter((line) => !existing.lines.includes(line)));
+    existing.reasons.push(contribution.reason);
+
+    if (contribution.contradicts) {
+      existing.rules.contradicts = contribution.contradicts;
+    }
+
+    if (contribution.notice) {
+      existing.rules.notices?.push(contribution.notice);
+    }
+
+    linesByPath.set(contribution.path, existing);
+  }
+
+  for (const [path, { lines, reasons, rules }] of [...linesByPath].sort(([a], [b]) => a.localeCompare(b))) {
+    desiredPaths.add(path);
+    planLines(context, path, lines, reasons.join("; "), rules);
+  }
+
+  const packageFields = [
+    ...settingFields(context, settings),
+    ...scripts,
+    ...contributions.flatMap((contribution) => contribution.fields),
+  ].filter((field) => field.manifest === "package.json");
+
+  if (packageFields.length > 0 || context.previous["package.json"] || fieldRemovals.length > 0) {
+    desiredPaths.add("package.json");
+    planManifest(context, "package.json", packageFields);
+
+    if (fieldRemovals.length > 0) {
+      applyFieldRemovals(context, fieldRemovals);
+    }
+  }
+
+  const composerFields = contributions
+    .flatMap((contribution) => contribution.fields)
+    .filter((field) => field.manifest === "composer.json");
+
+  if (composerFields.length > 0 || context.previous["composer.json"]) {
+    desiredPaths.add("composer.json");
+    planManifest(context, "composer.json", composerFields);
+  }
+
+  planRemovals(context, desiredPaths);
 
   // Keep only the decisions whose conflict this run raised, so a stale retain can't settle a later,
   // unrelated conflict with the same ID. A retained deletion raises its conflict on every run, so it stays.
-  if (!input.saveOnly) {
-    const raised = new Set(context.conflicts.map((conflict) => conflict.id));
+  const raised = new Set(context.conflicts.map((conflict) => conflict.id));
 
-    selections.decisions = Object.fromEntries(Object.entries(selections.decisions).filter(([id]) => raised.has(id)));
-  }
+  selections.decisions = Object.fromEntries(Object.entries(selections.decisions).filter(([id]) => raised.has(id)));
 
   const config = toSavedConfig(selections, input.schemaUrl);
   const configText = snapshot.read(configPath);
@@ -1173,16 +1166,15 @@ export function createPlan(input: PlanInput): Plan {
   const pendingComposer = [
     ...new Set([
       ...(input.state?.pendingComposer ?? []),
-      ...(input.saveOnly ? [] : [...Object.keys(dependencies.composer.add), ...dependencies.composer.remove]),
+      ...Object.keys(dependencies.composer.add),
+      ...dependencies.composer.remove,
     ]),
   ].sort();
 
   const stateFor = (configraVersion: string): OwnershipState => ({
     version: 1,
     configraVersion,
-    files: input.saveOnly
-      ? { ...context.previous }
-      : (sortKeys(context.files as unknown as JsonValue) as unknown as OwnershipState["files"]),
+    files: sortKeys(context.files as unknown as JsonValue) as unknown as OwnershipState["files"],
     ...(pendingComposer.length > 0 ? { pendingComposer } : {}),
   });
 
@@ -1193,9 +1185,8 @@ export function createPlan(input: PlanInput): Plan {
   // The release stamps, the config's `$schema` URL and the state's version, change with every release.
   // They're written only alongside another change, so a new release alone doesn't read as drift.
   const stateChanged =
-    !input.saveOnly &&
-    (stateText === undefined ||
-      textHash(stateText) !== textHash(serializeState(stateFor(stateVersion ?? input.configraVersion))));
+    stateText === undefined ||
+    textHash(stateText) !== textHash(serializeState(stateFor(stateVersion ?? input.configraVersion)));
 
   const changed = context.changes.length > 0 || configChanged || stateChanged;
 
@@ -1220,7 +1211,7 @@ export function createPlan(input: PlanInput): Plan {
     context.writes.push({ path: configPath, content: serializeJson(config as unknown as JsonValue, configText) });
   }
 
-  if (!input.saveOnly && changed && (stateText === undefined || textHash(stateText) !== textHash(stateContent))) {
+  if (changed && (stateText === undefined || textHash(stateText) !== textHash(stateContent))) {
     context.changes.push({
       path: statePath,
       action: stateText === undefined ? "create" : "update",

@@ -43,7 +43,6 @@ export const gitignoreTool: ToolDefinition = {
   label: ".gitignore",
   description: "Ignore rules for dependencies, caches, and personal override files.",
   languages: [],
-  available: true,
   checks: () => [],
   render: (settings) => {
     const contribution = emptyContribution();

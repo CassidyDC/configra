@@ -111,7 +111,6 @@ export const markdownlintTool: ToolDefinition = {
   label: "markdownlint",
   description: "Lints Markdown files with markdownlint-cli2.",
   languages: [],
-  available: true,
   checks: (settings) => {
     const globs = scopeGlobs(settings, ["md"]);
 

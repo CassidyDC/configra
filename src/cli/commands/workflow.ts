@@ -10,7 +10,6 @@ import type {
   ConflictAction,
   Diagnostic,
   PlannedCommand,
-  PresetId,
   Selections,
   WordPressPackageSettings,
 } from "../../contracts.js";
@@ -347,7 +346,6 @@ export function planWorkflow(
   }
 
   const discovery = discover(snapshot);
-  let fallback: PresetId = "node";
 
   if (!args.project && !saved) {
     if (discovery.wordpress.kind !== "none") {
@@ -364,8 +362,6 @@ export function planWorkflow(
 
       return result;
     }
-
-    fallback = "node";
   }
 
   const normalized = normalizeSelections(
@@ -379,7 +375,7 @@ export function planWorkflow(
       ...(args.commitMessages !== undefined ? { commitMessages: args.commitMessages } : {}),
     },
     saved,
-    fallback,
+    "node",
   );
 
   document.diagnostics.push(...normalized.diagnostics);

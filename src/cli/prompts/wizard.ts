@@ -142,7 +142,7 @@ function presetDefaults(project: PresetId, discovery: Discovery): Answers {
     languages: selectedLanguages,
     ui: ordered(uiIds, [...preset.ui, ...discovery.ui]),
     standards: Object.fromEntries(selectedLanguages.map((language) => [language, preset.standard])),
-    tools: defaultTools(selectedLanguages).filter((id) => tools[id].available),
+    tools: defaultTools(selectedLanguages),
     commitMessages: "plain",
     wordpress: {},
   };
@@ -353,7 +353,7 @@ async function askStep(
         ...answers,
         languages: selected,
         standards,
-        tools: sameLanguages ? answers.tools : defaultTools(selected).filter((id) => tools[id].available),
+        tools: sameLanguages ? answers.tools : defaultTools(selected),
       };
     }
 
@@ -405,10 +405,9 @@ async function askStep(
         choices: offered.map((id) => ({
           value: id,
           label: tools[id].label,
-          hint: tools[id].available ? tools[id].description : "arrives in a later Configra build",
-          disabled: !tools[id].available,
+          hint: tools[id].description,
         })),
-        initial: answers.tools.filter((id) => offered.includes(id) && tools[id].available),
+        initial: answers.tools.filter((id) => offered.includes(id)),
       });
 
       return selected === canceled ? canceled : { ...answers, tools: ordered(toolIds, selected) };

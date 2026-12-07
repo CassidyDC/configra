@@ -221,14 +221,6 @@ export function normalizeSelections(
         message: `${tool.label} needs ${tool.languages.join(" or ")} in the language list.`,
       });
     }
-
-    if (!tool.available) {
-      diagnostics.push({
-        code: "SELECTION_TOOL_UNAVAILABLE",
-        severity: "error",
-        message: `${tool.label} (${id}) isn't available in this Configra build yet. Remove it from the tool list.`,
-      });
-    }
   }
 
   if (ui.length > 0 && !languages.some((language) => language === "javascript" || language === "typescript")) {
