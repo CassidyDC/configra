@@ -6,7 +6,8 @@
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { devellaSelections, devellaSite, runJson, tempProject } from "../helpers.js";
+import { devellaSelections, devellaSite } from "../fixtures/wordpress.js";
+import { runJson, tempProject } from "../helpers.js";
 
 /**
  * Reads the saved selections.

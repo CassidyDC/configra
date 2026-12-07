@@ -15,15 +15,8 @@ import type { ApplyHooks } from "../../src/generator/apply.js";
 import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output/document.js";
 import { createStyle, renderText } from "../../src/cli/output/text.js";
-import {
-  devellaPackages,
-  devellaSelections,
-  devellaSite,
-  fakeRunner,
-  parseDocument,
-  tempProject,
-  writeFiles,
-} from "../helpers.js";
+import { devellaPackages, devellaSelections, devellaSite, pluginFile, siteWith } from "../fixtures/wordpress.js";
+import { fakeRunner, parseDocument, tempProject, writeFiles } from "../helpers.js";
 
 const scenariosRoot = fileURLToPath(new URL("../scenarios/", import.meta.url));
 const update = process.env.UPDATE_EXAMPLES === "1";
@@ -165,10 +158,7 @@ const scenarios: Scenario[] = [
   {
     name: "preset-switch",
     description: "Switching a site from the node preset to wordpress-site with one selected plugin.",
-    files: {
-      "wp-config.php": "<?php\n",
-      "wp-content/plugins/shop/shop.php": "<?php\n/**\n * Plugin Name: Shop\n * Requires PHP: 8.1\n */\n",
-    },
+    files: siteWith({ "wp-content/plugins/shop/shop.php": pluginFile("Shop", " * Requires PHP: 8.1\n") }),
     setup: [nodeInit],
     run: { argv: ["update", "--project", "wordpress-site", "--package", "wp-content/plugins/shop"] },
   },
