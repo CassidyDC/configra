@@ -2,7 +2,7 @@
   "configraVersion": "0.1.0",
   "files": {
     ".configra/eslint.mjs": {
-      "hash": "97c192c59b6291262821b562641645e5c3941b92e93c93dd835d40ba1c154380",
+      "hash": "2aff8d17b336977bd8f2a85bf87a02eb4d1ea68cdaee590498165ecf9e74a9a5",
       "kind": "file"
     },
     ".configra/markdownlint-cli2.mjs": {

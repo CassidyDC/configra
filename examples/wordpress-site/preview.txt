@@ -62,12 +62,12 @@ Changes
             + engines.node >=24.15
             + scripts.lint:md markdownlint-cli2 "wp-content/plugins/example/**/*.md" "wp-content/themes/example/**/*.md"
             + scripts.lint:js eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern "wp-content/plugins/example/**/*.{js,mjs,cjs}" "wp-content/themes/example/**/*.{js,mjs,cjs}"
-            + scripts.lint:css stylelint --allow-empty-input "wp-content/plugins/example/**/*.css" "wp-content/themes/example/**/*.css"
+            + scripts.lint:css stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore "wp-content/plugins/example/**/*.css" "wp-content/themes/example/**/*.css"
             + scripts.lint:php-syntax node .configra/scripts/php-lint.mjs
             + scripts.lint:phpcs node .configra/scripts/php-tool.mjs phpcs
             + scripts.lint:phpstan node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
             + scripts.lint npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan
-            + scripts.lint:fix markdownlint-cli2 --fix "wp-content/plugins/example/**/*.md" "wp-content/themes/example/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/example/**/*.{js,mjs,cjs}" "wp-content/themes/example/**/*.{js,mjs,cjs}" && stylelint --allow-empty-input --fix "wp-content/plugins/example/**/*.css" "wp-content/themes/example/**/*.css" && node .configra/scripts/php-tool.mjs phpcbf
+            + scripts.lint:fix markdownlint-cli2 --fix "wp-content/plugins/example/**/*.md" "wp-content/themes/example/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/example/**/*.{js,mjs,cjs}" "wp-content/themes/example/**/*.{js,mjs,cjs}" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix "wp-content/plugins/example/**/*.css" "wp-content/themes/example/**/*.css" && node .configra/scripts/php-tool.mjs phpcbf
             + scripts.format:check prettier --check --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/example/**/*" "wp-content/themes/example/**/*"
             + scripts.format prettier --write --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/example/**/*" "wp-content/themes/example/**/*"
             + devDependencies.prettier ^3.10.1
@@ -87,12 +87,12 @@ Changes
 Scripts (run from the project root)
   lint:md          markdownlint-cli2 "wp-content/plugins/example/**/*.md" "wp-content/themes/example/**/*.md"
   lint:js          eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern "wp-content/plugins/example/**/*.{js,mjs,cjs}" "wp-content/themes/example/**/*.{js,mjs,cjs}"
-  lint:css         stylelint --allow-empty-input "wp-content/plugins/example/**/*.css" "wp-content/themes/example/**/*.css"
+  lint:css         stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore "wp-content/plugins/example/**/*.css" "wp-content/themes/example/**/*.css"
   lint:php-syntax  node .configra/scripts/php-lint.mjs
   lint:phpcs       node .configra/scripts/php-tool.mjs phpcs
   lint:phpstan     node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
   lint             npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan
-  lint:fix         markdownlint-cli2 --fix "wp-content/plugins/example/**/*.md" "wp-content/themes/example/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/example/**/*.{js,mjs,cjs}" "wp-content/themes/example/**/*.{js,mjs,cjs}" && stylelint --allow-empty-input --fix "wp-content/plugins/example/**/*.css" "wp-content/themes/example/**/*.css" && node .configra/scripts/php-tool.mjs phpcbf  (writes files)
+  lint:fix         markdownlint-cli2 --fix "wp-content/plugins/example/**/*.md" "wp-content/themes/example/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/example/**/*.{js,mjs,cjs}" "wp-content/themes/example/**/*.{js,mjs,cjs}" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix "wp-content/plugins/example/**/*.css" "wp-content/themes/example/**/*.css" && node .configra/scripts/php-tool.mjs phpcbf  (writes files)
   format:check     prettier --check --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/example/**/*" "wp-content/themes/example/**/*"
   format           prettier --write --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/example/**/*" "wp-content/themes/example/**/*"  (writes files)
 
@@ -100,7 +100,7 @@ Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
   pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
-  pre-commit  stylelint      npx --no -- stylelint --allow-empty-input -- {staged_files}
+  pre-commit  stylelint      npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-commit  php-lint       node .configra/scripts/php-lint.mjs -- {staged_files}
   pre-commit  phpcs          node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
   pre-push    phpstan        node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress

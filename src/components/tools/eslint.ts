@@ -38,6 +38,23 @@ function scriptStandard(settings: ResolvedSettings): StandardId {
   return standards.javascript ?? standards.typescript ?? "community";
 }
 
+/** Node.js imports both renderers need to read the project's `.gitignore`. */
+const gitignoreImports = ['import { existsSync } from "node:fs";', 'import { fileURLToPath } from "node:url";'];
+
+/** Locates the project's `.gitignore` from `.configra/`. */
+const gitignoreConstant = 'const gitignore = fileURLToPath(new URL("../.gitignore", import.meta.url));';
+
+/**
+ * Returns the ignore blocks: Configra's exclusions, then the project's `.gitignore` when it exists, as
+ * Prettier and markdownlint already honor it.
+ */
+function ignoreBlocks(settings: ResolvedSettings): string[] {
+  return [
+    `  globalIgnores(${jsArray(exclusionGlobs(settings))}, "Configra exclusions"),`,
+    '  ...(existsSync(gitignore) ? [includeIgnoreFile(gitignore, "Project .gitignore")] : []),',
+  ];
+}
+
 /**
  * Every extension ESLint checks.
  */
@@ -53,8 +70,12 @@ function renderCommunity(settings: ResolvedSettings, entryFile: string): string 
   const ts = settings.extensions.typescript ?? [];
   const react = settings.selections.ui.includes("react");
   const globals = `globals.${settings.globals}`;
-  const imports = ['import js from "@eslint/js";', 'import { defineConfig, globalIgnores } from "eslint/config";'];
-  const blocks = [`  globalIgnores(${jsArray(exclusionGlobs(settings))}, "Configra exclusions"),`];
+  const imports = [
+    ...gitignoreImports,
+    'import js from "@eslint/js";',
+    'import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";',
+  ];
+  const blocks = ignoreBlocks(settings);
 
   imports.push('import globals from "globals";');
 
@@ -106,6 +127,8 @@ function renderCommunity(settings: ResolvedSettings, entryFile: string): string 
     "",
     ...imports,
     "",
+    gitignoreConstant,
+    "",
     "export default defineConfig([",
     ...blocks,
     "]);",
@@ -138,7 +161,7 @@ function renderWordPress(settings: ResolvedSettings, entryFile: string): string 
   const files = jsArray(scopeGlobs(settings, scriptExtensions(settings)));
 
   const blocks = [
-    `  globalIgnores(${jsArray(exclusionGlobs(settings))}, "Configra exclusions"),`,
+    ...ignoreBlocks(settings),
     [
       "  {",
       '    name: "configra/wordpress",',
@@ -164,8 +187,11 @@ function renderWordPress(settings: ResolvedSettings, entryFile: string): string 
   return [
     `// ${managedHeader(entryFile)}`,
     "",
+    ...gitignoreImports,
     'import wordpress from "@wordpress/eslint-plugin";',
-    'import { defineConfig, globalIgnores } from "eslint/config";',
+    'import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";',
+    "",
+    gitignoreConstant,
     "",
     "export default defineConfig([",
     ...blocks,

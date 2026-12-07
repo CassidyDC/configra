@@ -91,16 +91,20 @@ export const stylelintTool: ToolDefinition = {
   checks: (settings): ResolvedCheck[] => {
     const globs = cssGlobs(settings);
 
+    // Skip what the project's .gitignore matches, as Prettier, markdownlint, and ESLint do, and keep reading
+    // .stylelintignore, which an explicit ignore path would otherwise replace. Missing files are skipped.
+    const ignore = ["--ignore-path", ".gitignore", "--ignore-path", ".stylelintignore"];
+
     return [
       {
         id: "stylelint",
         tool: "stylelint",
         script: "lint:css",
-        command: { executable: "stylelint", args: ["--allow-empty-input", ...globs] },
-        fixCommand: { executable: "stylelint", args: ["--allow-empty-input", "--fix", ...globs] },
+        command: { executable: "stylelint", args: ["--allow-empty-input", ...ignore, ...globs] },
+        fixCommand: { executable: "stylelint", args: ["--allow-empty-input", ...ignore, "--fix", ...globs] },
         hook: "pre-commit",
         extensions: settings.extensions.css ?? [],
-        stagedArgs: ["--allow-empty-input"],
+        stagedArgs: ["--allow-empty-input", ...ignore],
         usesStagedFiles: true,
         aggregate: "lint",
       },

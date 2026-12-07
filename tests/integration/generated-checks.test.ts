@@ -107,6 +107,26 @@ describe.concurrent("a generated project passes its own checks", () => {
     expect(npmRun(root, "lint").status).not.toBe(0);
   });
 
+  it("skipping files the project's .gitignore matches", { timeout: 120_000 }, async () => {
+    const { caller, root } = cachedProject({
+      "README.md": "# Project\n\nA sample project.\n",
+      ".gitignore": "out/\n",
+      "out/bundle.js": "const  unused = {a:1}\n",
+    });
+
+    await generateAndCheck(caller, root, { version: 1, project: "node" });
+  });
+
+  it("without a .gitignore", { timeout: 120_000 }, async () => {
+    const { caller, root } = cachedProject({ "README.md": "# Project\n\nA sample project.\n" });
+
+    await generateAndCheck(caller, root, {
+      version: 1,
+      project: "node",
+      tools: ["editorconfig", "prettier", "markdownlint", "eslint"],
+    });
+  });
+
   it("without checking or fixing a nested Git repository", { timeout: 120_000 }, async () => {
     const childFiles = {
       "child/index.js": "const  messy = {a:1}\nconsole.log(messy)\n",

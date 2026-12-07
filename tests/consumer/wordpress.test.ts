@@ -5,7 +5,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
@@ -139,6 +139,20 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
       expect(exec(root, "npm", "run", script).status, script).not.toBe(0);
       rmSync(join(root, path));
     }
+
+    // Every JavaScript and CSS check skips what the project's .gitignore matches.
+    write(root, ".gitignore", `${readFileSync(join(root, ".gitignore"), "utf8")}/${theme}/out/\n`);
+    mkdirSync(join(root, theme, "out"));
+    write(root, `${theme}/out/bad.css`, "a {\n\tcolour: red;\n}\n");
+    write(root, `${theme}/out/bad.js`, "const unused = 1;\n");
+
+    for (const script of ["lint:css", "lint:js"]) {
+      const result = exec(root, "npm", "run", script);
+
+      expect(result.status, `${script}: ${result.output}`).toBe(0);
+    }
+
+    rmSync(join(root, theme, "out"), { recursive: true });
 
     // PHP_CodeSniffer 3, which the WordPress standard uses, reports success after fixing what it can,
     // even when problems it can't fix remain.

@@ -288,7 +288,7 @@
         {
           "kind": "set-field",
           "target": "/scripts/lint:css",
-          "value": "stylelint --allow-empty-input \"wp-content/plugins/acme-shop/**/*.css\" \"wp-content/themes/acme-theme/**/*.css\""
+          "value": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"wp-content/plugins/acme-shop/**/*.css\" \"wp-content/themes/acme-theme/**/*.css\""
         },
         {
           "kind": "set-field",
@@ -313,7 +313,7 @@
         {
           "kind": "set-field",
           "target": "/scripts/lint:fix",
-          "value": "markdownlint-cli2 --fix \"wp-content/plugins/acme-shop/**/*.md\" \"wp-content/themes/acme-theme/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}\" \"wp-content/themes/acme-theme/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --fix \"wp-content/plugins/acme-shop/**/*.css\" \"wp-content/themes/acme-theme/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf"
+          "value": "markdownlint-cli2 --fix \"wp-content/plugins/acme-shop/**/*.md\" \"wp-content/themes/acme-theme/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}\" \"wp-content/themes/acme-theme/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"wp-content/plugins/acme-shop/**/*.css\" \"wp-content/themes/acme-theme/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf"
         },
         {
           "kind": "set-field",
@@ -441,7 +441,7 @@
     },
     {
       "name": "lint:css",
-      "command": "stylelint --allow-empty-input \"wp-content/plugins/acme-shop/**/*.css\" \"wp-content/themes/acme-theme/**/*.css\"",
+      "command": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"wp-content/plugins/acme-shop/**/*.css\" \"wp-content/themes/acme-theme/**/*.css\"",
       "writes": false
     },
     {
@@ -466,7 +466,7 @@
     },
     {
       "name": "lint:fix",
-      "command": "markdownlint-cli2 --fix \"wp-content/plugins/acme-shop/**/*.md\" \"wp-content/themes/acme-theme/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}\" \"wp-content/themes/acme-theme/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --fix \"wp-content/plugins/acme-shop/**/*.css\" \"wp-content/themes/acme-theme/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+      "command": "markdownlint-cli2 --fix \"wp-content/plugins/acme-shop/**/*.md\" \"wp-content/themes/acme-theme/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}\" \"wp-content/themes/acme-theme/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"wp-content/plugins/acme-shop/**/*.css\" \"wp-content/themes/acme-theme/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
       "writes": true
     },
     {
@@ -499,7 +499,7 @@
     {
       "hook": "pre-commit",
       "name": "stylelint",
-      "run": "npx --no -- stylelint --allow-empty-input -- {staged_files}"
+      "run": "npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}"
     },
     {
       "hook": "pre-commit",
