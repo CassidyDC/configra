@@ -12,6 +12,7 @@ import type { ProjectReader } from "../platform/project.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
 import { hasTypeDependentScripts, readJson } from "./discover.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
+import { parseJson } from "../platform/json.js";
 
 /** Formatting defaults for each standard. The WordPress values match `@wordpress/prettier-config`. */
 export const formattingDefaults: Record<StandardId, FormatSettings> = {
@@ -48,7 +49,7 @@ function enclosingModuleType(root: string, reader: ProjectReader): ModuleType | 
       const text = reader.readFile(join(current, "package.json"));
 
       if (text !== undefined) {
-        const manifest = JSON.parse(text) as { type?: unknown };
+        const manifest = parseJson(text) as { type?: unknown };
 
         return manifest.type === "module" || manifest.type === "commonjs" ? manifest.type : undefined;
       }

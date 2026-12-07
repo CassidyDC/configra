@@ -8,6 +8,7 @@ import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/to
 import { packageName, statePath } from "../../constants.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
 import type { PlanInput } from "./context.js";
+import { parseJson } from "../../platform/json.js";
 
 /**
  * Returns the diagnostics for a state file a newer release wrote, a PHP target older than PHPStan
@@ -55,7 +56,7 @@ export function planChecks(input: PlanInput, selections: Selections): Diagnostic
   let manifest: unknown;
 
   try {
-    manifest = JSON.parse(composerManifest);
+    manifest = parseJson(composerManifest);
   } catch {
     manifest = undefined;
   }

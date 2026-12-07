@@ -12,6 +12,7 @@ import { jsonEqual } from "../edits.js";
 import { toSavedConfig } from "../normalize.js";
 import { serializeConfig, serializeState } from "../serialize.js";
 import { resultOf, startPlanning, type PlanContext, type PlanResult } from "./context.js";
+import { parseJson } from "../../platform/json.js";
 
 /**
  * Returns a JSON object without one key, for comparisons that ignore it.
@@ -51,7 +52,7 @@ export function planSelections(
 
   if (configText !== undefined) {
     try {
-      const saved = JSON.parse(configText) as JsonValue;
+      const saved = parseJson(configText) as JsonValue;
 
       configChanged = !jsonEqual(withoutKey(saved, "$schema"), withoutKey(config, "$schema"));
       configStampChanged = !jsonEqual(saved, config);

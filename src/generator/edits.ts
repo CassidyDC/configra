@@ -4,6 +4,7 @@
  */
 
 import type { JsonObject, JsonValue } from "../contracts.js";
+import { byteOrderMark } from "../platform/json.js";
 
 /**
  * Encodes a key path as a JSON Pointer such as `/devDependencies/@eslint~1js`.
@@ -121,14 +122,15 @@ function detectIndent(text: string): string {
 }
 
 /**
- * Serializes JSON with the original document's indentation, line endings, and final newline.
+ * Serializes JSON with the original document's indentation, line endings, final newline, and byte-order mark.
  */
 export function serializeJson(value: JsonValue, original?: string, newIndent = "  "): string {
   const indent = original ? detectIndent(original) : newIndent;
   const eol = original?.includes("\r\n") ? "\r\n" : "\n";
+  const mark = original?.startsWith(byteOrderMark) ? byteOrderMark : "";
   const text = JSON.stringify(value, null, indent);
 
-  return `${eol === "\n" ? text : text.replaceAll("\n", eol)}${eol}`;
+  return `${mark}${eol === "\n" ? text : text.replaceAll("\n", eol)}${eol}`;
 }
 
 /**

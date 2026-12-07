@@ -15,7 +15,7 @@ import { join } from "node:path";
  */
 function composerConfig(root) {
   try {
-    return JSON.parse(readFileSync(join(root, "composer.json"), "utf8")).config ?? {};
+    return JSON.parse(readFileSync(join(root, "composer.json"), "utf8").replace(/^\uFEFF/, "")).config ?? {};
   } catch {
     // Composer's defaults apply without a readable composer.json.
     return {};
