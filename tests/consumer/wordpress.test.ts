@@ -139,6 +139,15 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
       rmSync(join(root, path));
     }
 
+    // PHP_CodeSniffer 3, which the WordPress standard uses, reports success after fixing what it can,
+    // even when problems it can't fix remain.
+    write(root, `${plugin}/unfixable.php`, "<?php\nfunction no_prefix() { echo $_GET['x']; }\n");
+
+    const fixed = exec(root, "node", ".configra/scripts/php-tool.js", "phpcbf");
+
+    expect(fixed.status, fixed.output).toBe(0);
+    rmSync(join(root, `${plugin}/unfixable.php`));
+
     // A fresh clone without Configra runs the same checks after installing the declared tools, which
     // also proves the generated .gitignore keeps every file the checks need. The clone converts line
     // endings as Git for Windows does by default, so the generated .gitattributes rule must keep LF.
@@ -235,6 +244,14 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
 
       expect(result.status, `${script}: ${result.output}`).toBe(0);
     }
+
+    // PHP_CodeSniffer 4, which the community standard uses, fails a fix that leaves problems it can't fix.
+    write(root, `${plugin}/src/bad_name.php`, "<?php\n\nclass bad_name\n{\n}\n");
+
+    const fixed = exec(root, "node", ".configra/scripts/php-tool.js", "phpcbf");
+
+    expect(fixed.status, fixed.output).not.toBe(0);
+    rmSync(join(root, `${plugin}/src/bad_name.php`));
 
     write(root, `${plugin}/src/bad.php`, "<?php\nfunction badName( ){ return 1 ;}\n");
     expect(exec(root, "npm", "run", "lint:phpcs").status).not.toBe(0);

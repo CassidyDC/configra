@@ -11,26 +11,51 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
+ * Reads Composer's `config` section from composer.json.
+ */
+function composerConfig(root) {
+  try {
+    return JSON.parse(readFileSync(join(root, "composer.json"), "utf8")).config ?? {};
+  } catch {
+    // Composer's defaults apply without a readable composer.json.
+    return {};
+  }
+}
+
+/**
  * Returns Composer's bin directory, honoring `config.bin-dir` and `config.vendor-dir`.
  */
 export function binDirectory(root = process.cwd()) {
-  let config = {};
-
-  try {
-    config = JSON.parse(readFileSync(join(root, "composer.json"), "utf8")).config ?? {};
-  } catch {
-    // Composer's defaults apply without a readable composer.json.
-  }
+  const config = composerConfig(root);
 
   return config["bin-dir"] ?? join(config["vendor-dir"] ?? "vendor", "bin");
 }
 
 /**
- * Maps a tool's exit code to the check's result. PHP_CodeSniffer 3's phpcbf exits with 1 after fixing
- * every fixable problem, and PHPStan exits with 1 when the configured paths contain no PHP files.
+ * Returns the installed PHP_CodeSniffer major version from Composer's records, or undefined when they
+ * don't list it.
  */
-export function exitCode(tool, status, output) {
-  if (tool === "phpcbf" && status === 1) {
+export function phpcsMajor(root = process.cwd()) {
+  try {
+    const vendor = composerConfig(root)["vendor-dir"] ?? "vendor";
+    const installed = JSON.parse(readFileSync(join(root, vendor, "composer", "installed.json"), "utf8"));
+    const entry = (installed.packages ?? []).find((item) => item.name === "squizlabs/php_codesniffer");
+    const major = Number.parseInt(String(entry?.version ?? "").replace(/^v/, ""), 10);
+
+    return Number.isNaN(major) ? undefined : major;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Maps a tool's exit code to the check's result. PHP_CodeSniffer 3's phpcbf exits with 1 after fixing
+ * every fixable problem. From 4.0, its exit codes are combined flags, and only 0 means nothing is left to
+ * fix, so a run that leaves problems fails like ESLint's and Stylelint's fixes. PHPStan exits with 1 when
+ * the configured paths contain no PHP files.
+ */
+export function exitCode(tool, status, output, major = 3) {
+  if (tool === "phpcbf" && status === 1 && major < 4) {
     return 0;
   }
 
@@ -91,7 +116,7 @@ export function runTool(tool, args) {
     process.stderr.write(result.stderr);
   }
 
-  return exitCode(tool, result.status, output);
+  return exitCode(tool, result.status, output, tool === "phpcbf" ? (phpcsMajor() ?? 3) : undefined);
 }
 
 /**
