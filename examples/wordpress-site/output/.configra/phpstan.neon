@@ -18,5 +18,7 @@ parameters:
 			- '*/dist/*'
 			- '*/.configra/*'
 			- '*/.cache/*'
+			- '*/*.min.js'
+			- '*/*.min.css'
 	scanDirectories:
 		- ../wp-content/plugins/unselected

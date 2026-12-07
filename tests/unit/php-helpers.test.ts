@@ -44,7 +44,7 @@ function fakePhp(versionId: number): string {
 
 describe("php-lint helper", () => {
   it("matches exclusions in .gitignore syntax", () => {
-    const excluded = ["vendor/", "dev/archive/", "*.min.php"];
+    const excluded = ["vendor/", "/dev/archive/", "*.min.php"];
 
     expect(isExcluded("wp-content/plugins/shop/vendor/autoload.php", excluded)).toBe(true);
     expect(isExcluded("dev/archive/old.php", excluded)).toBe(true);

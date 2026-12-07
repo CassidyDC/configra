@@ -48,4 +48,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Drop a saved decision once its conflict no longer comes up, so a stale `retain` can't settle a later, unrelated conflict.
 - Run the generated PHP helper scripts when their path goes through a symbolic link, and make every helper script exit with an error on a Node.js release below 24.15 instead of exiting unrun.
 - End the options before the staged files in every pre-commit command, so a staged file named like an option, such as `--fix.js`, is checked as a file. The PHP helper scripts pass such names to PHP as paths.
+- Validate `exclusions.add` and accept only a directory name, a directory path, or a file-name glob, and warn about an `exclusions.remove` entry that isn't a default. A directory path is now relative to the project root in every tool that can anchor it.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

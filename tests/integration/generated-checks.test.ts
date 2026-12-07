@@ -86,6 +86,28 @@ describe.concurrent("a generated project passes its own checks", () => {
     await generateAndCheck(caller, root, { version: 1, project: "node", formatting: { endOfLine: "crlf" } });
   });
 
+  it("skipping each exclusion form, with a directory path anchored to the root", { timeout: 120_000 }, async () => {
+    const bad = "const  unused = {a:1}\n";
+    const { caller, root } = cachedProject({
+      "README.md": "# Project\n\nA sample project.\n",
+      "docs/api/bad.js": bad,
+      "src/generated/bad.js": bad,
+      "src/bad.gen.js": bad,
+    });
+
+    await generateAndCheck(caller, root, {
+      version: 1,
+      project: "node",
+      exclusions: { add: ["docs/api/", "generated/", "*.gen.js"] },
+    });
+
+    writeFileSync(join(root, "src/index.js"), "export const value = 1;\n");
+    mkdirSync(join(root, "lib/docs/api"), { recursive: true });
+    writeFileSync(join(root, "lib/docs/api/bad.js"), "const unused = 1;\n");
+
+    expect(npmRun(root, "lint").status).not.toBe(0);
+  });
+
   it("without checking or fixing a nested Git repository", { timeout: 120_000 }, async () => {
     const childFiles = {
       "child/index.js": "const  messy = {a:1}\nconsole.log(messy)\n",
