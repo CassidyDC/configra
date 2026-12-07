@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
 import { planWorkflow } from "../../src/cli/commands/workflow.js";
+import { createStyle, renderText } from "../../src/cli/output.js";
 import { readVersion } from "../../src/cli/version.js";
-import { fakeRunner, tempProject, writeFiles } from "../helpers.js";
+import { fakeRunner, runJson, tempProject, writeFiles } from "../helpers.js";
 
 const examplesRoot = fileURLToPath(new URL("../../examples/", import.meta.url));
 const update = process.env.UPDATE_EXAMPLES === "1";
@@ -77,6 +78,7 @@ function renderExample(example: (typeof examples)[number]): Map<string, string> 
 
   files.set("selections.json", `${JSON.stringify(example.selections, null, 2)}\n`);
   files.set("plan.json", `${JSON.stringify(document, null, 2)}\n`);
+  files.set("preview.txt", renderText(document, createStyle(false), "project"));
 
   for (const write of result.plan?.writes ?? []) {
     if (write.content !== null) {
@@ -128,5 +130,21 @@ describe("published examples", () => {
         `${example.name}/${path} is out of date; run npm run examples:update`,
       ).toBe(content);
     }
+  });
+
+  it.each(examples)("$name plans no changes on a second run after apply", async (example) => {
+    const root = tempProject(example.files ?? {});
+
+    for (const [path, content] of renderExample(example)) {
+      if (path.startsWith("output/")) {
+        writeFiles(root, { [path.slice("output/".length)]: content });
+      }
+    }
+
+    const second = await runJson(["update", "--dry-run"], root);
+
+    expect(second.document.changes).toEqual([]);
+    expect(second.document.conflicts).toEqual([]);
+    expect(second.document.status).toBe("ok");
   });
 });
