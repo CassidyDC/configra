@@ -1,0 +1,406 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/eslint.mjs": {
+      "hash": "22443ce3df9883b3cc7a9b09d3366eb91d9facd2e8ad9fd3927d591a69aaa841",
+      "kind": "file"
+    },
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "574e79acafd18c994c3f108cc5c1692b3d5ab14340da5701c71408c689726bf2",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "f4cf2f79a590300220473b0870c4019a1a1a4941eec7623a6207399f49248236",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "578cb336e2c1b68fd6a279b9a63a65efa5c55898a7d8b3ecd7c56e05bc5c32e2",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "lefthook-local.yml"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "/apps/web/",
+        "/packages/api/",
+        "/services/billing/",
+        "package-lock.json",
+        "composer.lock",
+        "lefthook.yml"
+      ]
+    },
+    "apps/web/.configra/eslint.mjs": {
+      "hash": "a0dfe0be847fdd16a88e6c735e5972c919c8aae73204a32be301c5c6a8dbe336",
+      "kind": "file"
+    },
+    "apps/web/.configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    "apps/web/.configra/prettier.mjs": {
+      "hash": "f8330f2daaec15f527522aeca5d6299c43c3c5daa445f28a0293e297b05266d6",
+      "kind": "file"
+    },
+    "apps/web/.configra/stylelint.mjs": {
+      "hash": "9262ef3a10e841a0940e4ee0039998788871ef76cbb0e7d5d45e3e74be231ef8",
+      "kind": "file"
+    },
+    "apps/web/.editorconfig": {
+      "hash": "578cb336e2c1b68fd6a279b9a63a65efa5c55898a7d8b3ecd7c56e05bc5c32e2",
+      "kind": "file"
+    },
+    "apps/web/.gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/"
+      ]
+    },
+    "apps/web/.markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    "apps/web/.prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "composer.lock"
+      ]
+    },
+    "apps/web/eslint.config.js": {
+      "kind": "entry"
+    },
+    "apps/web/package.json": {
+      "fields": {
+        "/devDependencies/@eslint-react~1eslint-plugin": "^5.30.6",
+        "/devDependencies/@eslint~1js": "^10.0.1",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/eslint-plugin-react-hooks": "^7.1.1",
+        "/devDependencies/globals": "^17.14.0",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/devDependencies/stylelint": "^18.1.0",
+        "/devDependencies/stylelint-config-standard": "^41.1.0",
+        "/devDependencies/typescript": "~6.0.3",
+        "/devDependencies/typescript-eslint": "^8.73.0",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:js && npm run lint:css",
+        "/scripts/lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\"",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\"",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\""
+      },
+      "kind": "fields"
+    },
+    "apps/web/prettier.config.js": {
+      "kind": "entry"
+    },
+    "apps/web/stylelint.config.js": {
+      "kind": "entry"
+    },
+    "eslint.config.mjs": {
+      "kind": "entry"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "e52b638dc4f09e2d69738167a1a8429cf20cb863797c8e463b24a9668d88b0d8",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/@eslint~1js": "^10.0.1",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/globals": "^17.14.0",
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern . && npm --prefix apps/web run format && npm --prefix packages/api run format && npm --prefix services/billing run format",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern . && npm --prefix apps/web run format:check && npm --prefix packages/api run format:check && npm --prefix services/billing run format:check",
+        "/scripts/lint": "npm run lint:local && npm --prefix apps/web run lint && npm --prefix packages/api run lint && npm --prefix services/billing run lint",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && npm --prefix apps/web run lint:fix && npm --prefix packages/api run lint:fix && npm --prefix services/billing run lint:fix",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:local": "npm run lint:md && npm run lint:js",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\""
+      },
+      "kind": "fields"
+    },
+    "packages/api/.configra/eslint.mjs": {
+      "hash": "faf98612b3d9b19794ea38df9b8b2bc1a4bb3e07e3d28c982e8b30aa52910449",
+      "kind": "file"
+    },
+    "packages/api/.configra/markdownlint-cli2.mjs": {
+      "hash": "31544aba5f91ff624ad6bf6ab3e75020ce6727bdf695278f615f024451245f0b",
+      "kind": "file"
+    },
+    "packages/api/.configra/prettier.mjs": {
+      "hash": "a9ada6c1178cadb9c3abcb39e80b084488110168cd8f7b74b0221cfc026913eb",
+      "kind": "file"
+    },
+    "packages/api/.editorconfig": {
+      "hash": "e4ea93be914208c704ac9b7c6d02407dcd7b047bc299554eeebeae19595737fc",
+      "kind": "file"
+    },
+    "packages/api/.gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/"
+      ]
+    },
+    "packages/api/.markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    "packages/api/.prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "/tools/gen/",
+        "package-lock.json",
+        "composer.lock"
+      ]
+    },
+    "packages/api/eslint.config.mjs": {
+      "kind": "entry"
+    },
+    "packages/api/package.json": {
+      "fields": {
+        "/devDependencies/@eslint~1js": "^10.0.1",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/globals": "^17.14.0",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern . && npm --prefix tools/gen run format",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern . && npm --prefix tools/gen run format:check",
+        "/scripts/lint": "npm run lint:local && npm --prefix tools/gen run lint",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && npm --prefix tools/gen run lint:fix",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:local": "npm run lint:md && npm run lint:js",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\""
+      },
+      "kind": "fields"
+    },
+    "packages/api/prettier.config.mjs": {
+      "kind": "entry"
+    },
+    "packages/api/tools/gen/.configra/eslint.mjs": {
+      "hash": "d95d1eb01ad1061f2202831520fb5bc2932c6fa8b9994241e24e3838e6070c9b",
+      "kind": "file"
+    },
+    "packages/api/tools/gen/.configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    "packages/api/tools/gen/.configra/prettier.mjs": {
+      "hash": "a9ada6c1178cadb9c3abcb39e80b084488110168cd8f7b74b0221cfc026913eb",
+      "kind": "file"
+    },
+    "packages/api/tools/gen/.editorconfig": {
+      "hash": "e4ea93be914208c704ac9b7c6d02407dcd7b047bc299554eeebeae19595737fc",
+      "kind": "file"
+    },
+    "packages/api/tools/gen/.gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/"
+      ]
+    },
+    "packages/api/tools/gen/.markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    "packages/api/tools/gen/.prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "composer.lock"
+      ]
+    },
+    "packages/api/tools/gen/eslint.config.mjs": {
+      "kind": "entry"
+    },
+    "packages/api/tools/gen/package.json": {
+      "fields": {
+        "/devDependencies/@eslint~1js": "^10.0.1",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/globals": "^17.14.0",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:js",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix .",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\""
+      },
+      "kind": "fields"
+    },
+    "packages/api/tools/gen/prettier.config.mjs": {
+      "kind": "entry"
+    },
+    "prettier.config.mjs": {
+      "kind": "entry"
+    },
+    "services/billing/.configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    "services/billing/.configra/phpcs.xml": {
+      "hash": "b21de3273b1749dc83ccb76d04845521070ff9df892529b4ea93ddad313eb3d3",
+      "kind": "file"
+    },
+    "services/billing/.configra/phpstan.neon": {
+      "hash": "c9b3b084ea25d6487db7f0b2ec3fbfbc478426e24bfbf91a9626f03c0c8dc9b3",
+      "kind": "file"
+    },
+    "services/billing/.configra/prettier.mjs": {
+      "hash": "f8330f2daaec15f527522aeca5d6299c43c3c5daa445f28a0293e297b05266d6",
+      "kind": "file"
+    },
+    "services/billing/.configra/scripts/php-lint.mjs": {
+      "hash": "a362dfa375683afd83140a68679a2f3a51b1d3caf6976eb0233bb2e626a944bf",
+      "kind": "file"
+    },
+    "services/billing/.configra/scripts/php-tool.mjs": {
+      "hash": "9bc39ddebaab97f7228fa38af4f6f8a3308d4975ffd56717e36d2c2f629cb3c5",
+      "kind": "file"
+    },
+    "services/billing/.editorconfig": {
+      "hash": "578cb336e2c1b68fd6a279b9a63a65efa5c55898a7d8b3ecd7c56e05bc5c32e2",
+      "kind": "file"
+    },
+    "services/billing/.gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "/vendor/",
+        "/phpcs.xml",
+        "/phpstan.neon"
+      ]
+    },
+    "services/billing/.markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    "services/billing/.prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "composer.lock"
+      ]
+    },
+    "services/billing/composer.json": {
+      "fields": {
+        "/require-dev/phpstan~1phpstan": "^2.3.7",
+        "/require-dev/squizlabs~1php_codesniffer": "^4.0.4"
+      },
+      "kind": "fields"
+    },
+    "services/billing/package.json": {
+      "fields": {
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && node .configra/scripts/php-tool.mjs phpcbf",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",
+        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.mjs phpcs",
+        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+      },
+      "kind": "fields"
+    },
+    "services/billing/phpcs.xml.dist": {
+      "kind": "entry"
+    },
+    "services/billing/phpstan.neon.dist": {
+      "kind": "entry"
+    },
+    "services/billing/prettier.config.js": {
+      "kind": "entry"
+    }
+  },
+  "packages": {
+    "apps/web": {},
+    "packages/api": {},
+    "packages/api/tools/gen": {},
+    "services/billing": {
+      "pendingComposer": [
+        "phpstan/phpstan",
+        "squizlabs/php_codesniffer"
+      ]
+    }
+  },
+  "version": 1
+}

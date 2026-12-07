@@ -72,6 +72,10 @@ export const commands: CommandDefinition[] = [
           "configra init --project wordpress-site --layout nested --package wp-content/plugins/example --package wp-content/themes/example",
         description: "Set up a site whose plugin and theme each carry their own setup",
       },
+      {
+        command: "configra init --project node --layout nested --package apps/web --package services/billing",
+        description: "Set up a project whose app and service each carry their own setup",
+      },
     ],
   },
   {
@@ -147,7 +151,7 @@ export const options: OptionSpec[] = [
     placeholder: "<path>",
     commands: workflow,
     description:
-      "Select a plugin or theme directory, relative to the target, or with --layout nested any project directory. Repeat for more.",
+      "Select a plugin or theme directory, relative to the target, or with --layout nested any project directory. Repeat for more. Pass --package= to clear the list.",
   },
   {
     name: "layout",

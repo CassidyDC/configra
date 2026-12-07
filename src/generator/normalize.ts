@@ -278,7 +278,7 @@ export function normalizeSelections(
     diagnostics.push({
       code: "SELECTION_PACKAGES_UNSUPPORTED",
       severity: "error",
-      message: `The ${project} preset checks the whole project in the single layout, so it takes no selected directories. Use --layout nested to give each one its own tooling, use --project wordpress-site, or remove --package.`,
+      message: `The ${project} preset checks the whole project in the single layout, so it takes no selected directories. Use --layout nested to give each one its own tooling, or clear them with --package=.`,
     });
   }
 

@@ -3,23 +3,18 @@
  * that inherits the site's settings, with the root running every package's checks and routing staged files.
  */
 
-import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { ProcessRunner } from "../../src/platform/process.js";
 import { fullSite, pluginFile } from "../fixtures/wordpress.js";
-import { accept, fakeRunner, runJson, runTerminal, tempProject, writeFiles } from "../helpers.js";
+import { accept, directoryRunner, runJson, runTerminal, tempProject, writeFiles } from "../helpers.js";
+import { recordStagedRun } from "../hooks.js";
 
 const shop = "wp-content/plugins/shop";
 const brand = "wp-content/themes/brand";
 const loader = "wp-content/mu-plugins/loader.php";
 const nested = ["init", "--project", "wordpress-site", "--layout", "nested"];
 const packages = ["--package", shop, "--package", brand, "--package", loader];
-const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
-const isWindows = process.platform === "win32";
-const lefthookBin = join(repoRoot, "node_modules", ".bin", isWindows ? "lefthook.cmd" : "lefthook");
 
 /**
  * Reads a project file.
@@ -51,23 +46,6 @@ function selectionsFile(root: string, selections: Record<string, unknown>): stri
   writeFileSync(path, JSON.stringify({ version: 1, project: "wordpress-site", ...selections }));
 
   return path;
-}
-
-/**
- * Records each streamed command with the directory it ran in, relative to the project.
- */
-function directoryRunner(root: string): ProcessRunner & { calls: string[] } {
-  const calls: string[] = [];
-
-  return {
-    calls,
-    run: fakeRunner.run,
-    stream: (executable, args, cwd) => {
-      calls.push(`${relative(root, cwd).replaceAll("\\", "/") || "."}: ${[executable, ...args].join(" ")}`);
-
-      return { status: 0 };
-    },
-  };
 }
 
 describe("nested WordPress sites", () => {
@@ -353,59 +331,15 @@ describe("nested layout hooks", () => {
     expect(lefthook).toMatch(/\n {4}eslint:\n {6}glob:\n {8}- "\*\.\{js,mjs,cjs\}"\n {6}exclude:\n/);
     expect(lefthook).toContain(`        - "${shop}/**"\n        - "${brand}/**"\n      run: npx --no -- eslint`);
 
-    // Run the generated hook with real Lefthook, with each tool replaced by a script that records the
-    // directory it ran in and the files it was given.
-    const record = join(root, "..", "record.mjs").replaceAll("\\", "/");
-    const log = join(root, "..", "record.log");
-
-    writeFileSync(
-      record,
-      [
-        'import { appendFileSync } from "node:fs";',
-        "const [log, tool, ...files] = process.argv.slice(2);",
-        "appendFileSync(log, `${JSON.stringify({ tool, cwd: process.cwd(), files })}\\n`);",
-        "",
-      ].join("\n"),
-    );
-
-    const stubbed = lefthook.replaceAll(
-      /^( +run: ).*?(prettier|markdownlint-cli2|eslint|stylelint|php-lint|phpcs|phpstan|commit-msg)\b.*?(\{staged_files\}|\{1\})?$/gm,
-      (_line, indent: string, tool: string, files?: string) =>
-        `${indent}node "${record}" "${log.replaceAll("\\", "/")}" ${tool} ${files ?? ""}`,
-    );
-
-    writeFileSync(join(root, "lefthook.yml"), stubbed);
-
-    const git = (...args: string[]) => {
-      const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-
-      expect(result.status, result.stderr).toBe(0);
-    };
-
-    git("init", "-q");
-    git("config", "core.autocrlf", "false");
-    git("add", "--", "root.js", loader, `${shop}/src/index.js`, `${shop}/build/index.js`, `${shop}/shop.php`);
-    git("add", "--", `${brand}/style.css`, "wp-content/plugins/other/other.js");
-
-    const run = spawnSync(isWindows ? `"${lefthookBin}"` : lefthookBin, ["run", "pre-commit"], {
-      cwd: root,
-      encoding: "utf8",
-      shell: isWindows,
-    });
-
-    expect(run.status, run.stdout + run.stderr).toBe(0);
-
-    const seen = new Map<string, string[]>();
-
-    for (const line of readFileSync(log, "utf8").trim().split("\n")) {
-      const entry = JSON.parse(line) as { tool: string; cwd: string; files: string[] };
-      const directory = relative(realpathSync(root), realpathSync(entry.cwd)).replaceAll("\\", "/") || ".";
-
-      seen.set(
-        `${directory}: ${entry.tool}`,
-        entry.files.map((file) => file.replaceAll("\\", "/").replace(/^\.\//, "")).sort(),
-      );
-    }
+    const seen = recordStagedRun(root, [
+      "root.js",
+      loader,
+      `${shop}/src/index.js`,
+      `${shop}/build/index.js`,
+      `${shop}/shop.php`,
+      `${brand}/style.css`,
+      "wp-content/plugins/other/other.js",
+    ]);
 
     // Each package's tools get its own files, relative to its directory, and skip its excluded build/.
     expect(seen.get(`${shop}: eslint`)).toEqual(["src/index.js"]);

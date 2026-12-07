@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { Value } from "typebox/value";
 import { afterEach, expect } from "vitest";
 import { run } from "../src/cli/main.js";
@@ -88,6 +88,23 @@ export function recordingRunner(statuses: number[] = []): ProcessRunner & { call
       calls.push([executable, ...args].join(" "));
 
       return { status: statuses.shift() ?? 0 };
+    },
+  };
+}
+
+/**
+ * Records each streamed command with the directory it ran in, relative to the project.
+ */
+export function directoryRunner(root: string): ProcessRunner & { calls: string[] } {
+  const calls: string[] = [];
+
+  return {
+    calls,
+    run: fakeRunner.run,
+    stream: (executable, args, cwd) => {
+      calls.push(`${relative(root, cwd).replaceAll("\\", "/") || "."}: ${[executable, ...args].join(" ")}`);
+
+      return { status: 0 };
     },
   };
 }

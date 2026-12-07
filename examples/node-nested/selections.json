@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "project": "node",
+  "layout": "nested",
+  "packages": [
+    "apps/web",
+    "packages/api",
+    "packages/api/tools/gen",
+    "services/billing"
+  ],
+  "overrides": {
+    "apps/web": {
+      "languages": [
+        "typescript",
+        "css"
+      ],
+      "ui": [
+        "react"
+      ]
+    },
+    "packages/api": {
+      "formatting": {
+        "lineWidth": 100
+      }
+    },
+    "services/billing": {
+      "languages": [
+        "php"
+      ],
+      "php": {
+        "targetVersion": "8.3"
+      }
+    }
+  }
+}

@@ -40,10 +40,12 @@ describe("parseCliArgs", () => {
   });
 
   it("treats an empty list value as an explicit empty list", () => {
-    const result = parseCliArgs(["update", "--ui="]);
+    const result = parseCliArgs(["update", "--ui=", "--package="]);
 
     expect(result.ok).toBe(true);
     expect(result.args.ui).toEqual([]);
+    expect(result.args.packages).toEqual([]);
+    expect(parseCliArgs(["update", "--package=", "--package", "a"]).args.packages).toEqual(["a"]);
   });
 
   it("rejects unknown options and commands with stable codes", () => {

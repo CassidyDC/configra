@@ -2,7 +2,7 @@ import { join } from "node:path";
 import semver from "semver";
 import { minimums } from "../constants.js";
 import type { DiscoveryReport, LanguageId, Prerequisite, ToolId, UiId } from "../contracts.js";
-import { toProjectPath, type Snapshot } from "../platform/filesystem.js";
+import { toProjectPath, unsupportedPathCharacter, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
 import { detectRootPackage } from "./headers.js";
@@ -43,6 +43,9 @@ const languageByExtension: Record<string, LanguageId> = {
 
 const typeDependentExtensions = new Set(["js", "jsx", "ts", "tsx"]);
 
+/** The files that mark a directory as a package of its own, which the nested layout can set up. */
+const manifestNames = new Set(["package.json", "composer.json"]);
+
 /**
  * What a bounded project scan found.
  */
@@ -54,6 +57,9 @@ interface Scan {
 
   /** Project-relative paths of scripts whose module system follows `package.json#type`. */
   typeDependent: string[];
+
+  /** Project-relative paths of the directories below the root that hold a manifest of their own. */
+  manifests: string[];
 }
 
 /**
@@ -63,6 +69,7 @@ function scanProject(root: string, reader: ProjectReader): Scan {
   const found = new Set<string>();
   const typeDependent: string[] = [];
   const repositories: string[] = [];
+  const manifests = new Set<string>();
   const queue: Array<{ path: string; depth: number }> = [{ path: root, depth: 0 }];
   let seen = 0;
 
@@ -92,6 +99,10 @@ function scanProject(root: string, reader: ProjectReader): Scan {
         continue;
       }
 
+      if (manifestNames.has(entry.name) && current.depth > 0) {
+        manifests.add(toProjectPath(root, current.path));
+      }
+
       if (entry.name.endsWith(".d.ts") || /\.min\.(js|css)$/.test(entry.name)) {
         continue;
       }
@@ -106,7 +117,12 @@ function scanProject(root: string, reader: ProjectReader): Scan {
     }
   }
 
-  return { extensions: found, typeDependent, repositories: repositories.sort() };
+  return {
+    extensions: found,
+    typeDependent,
+    repositories: repositories.sort(),
+    manifests: [...manifests].filter((path) => unsupportedPathCharacter(path) === undefined).sort(),
+  };
 }
 
 /**
@@ -268,6 +284,7 @@ export function discover(snapshot: Snapshot): Omit<DiscoveryReport, "prerequisit
 
   return {
     wordpress: detectWordPress(snapshot),
+    packages: projectScan(snapshot).manifests,
     repositories: projectScan(snapshot).repositories,
     languages: order.filter((language) => languages.includes(language)),
     ui,

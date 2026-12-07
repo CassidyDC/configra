@@ -13,7 +13,7 @@ import { answerSteps, askAgain, steps, type Answers, type Discovery, type StepId
  */
 const errorMessages: Partial<Record<DiagnosticCode, (answers: Answers) => string>> = {
   SELECTION_PACKAGES_UNSUPPORTED: (answers) =>
-    `The ${projects[answers.project].label} preset doesn't check selected directories. Choose the WordPress site preset or clear "${steps.packages.label}".`,
+    `The ${projects[answers.project].label} preset checks the whole project from the root unless each selected directory gets its own setup. Choose the WordPress site preset, or change "${steps.nested.label}".`,
 };
 
 /**
@@ -71,7 +71,9 @@ export async function askAfterErrors(
   const choice = await prompter.select<StepId | "review" | "exit">({
     message: [...reasons, `${fix[0]?.toUpperCase()}${fix.slice(1)} to fix this, or ${exit}.`].join("\n"),
     choices: [
-      ...(byAnswer ? answerSteps(answers).map((id) => ({ value: id, label: `Change: ${steps[id].label}` })) : []),
+      ...(byAnswer
+        ? answerSteps(answers, discovery).map((id) => ({ value: id, label: `Change: ${steps[id].label}` }))
+        : []),
       ...(byAction ? [{ value: "review" as const, label: "Choose a different action" }] : []),
       { value: "exit", label: "Exit", hint: `fix the problem, then run \`${rerun}\` again` },
     ],

@@ -225,7 +225,8 @@ function validatePackages(
     const entry = snapshot.entry(path);
 
     // Only a site checks a single file, such as a must-use plugin. A nested package is a directory.
-    const isMuPluginFile = entry.kind === "file" && isPackageFile(path) && projects[selections.project].usesPackages;
+    const site = projects[selections.project].usesPackages;
+    const isMuPluginFile = entry.kind === "file" && isPackageFile(path) && site;
 
     if (entry.kind === "symlink") {
       diagnostics.push({
@@ -239,7 +240,7 @@ function validatePackages(
         code: "SELECTION_PACKAGE_NOT_FOUND",
         severity: "error",
         path,
-        message: `${path} isn't a directory or a single-file must-use plugin in the project.`,
+        message: `${path} isn't a directory${site ? " or a single-file must-use plugin" : ""} in the project.`,
       });
     } else if (entry.kind === "directory" && isGitBoundary(join(snapshot.root, path), snapshot.reader)) {
       diagnostics.push({
@@ -392,14 +393,23 @@ function removedToolingNotes(
     .map((path) => {
       const { project: _project, ...overrides } = selections.overrides[path] ?? {};
       const settings = Object.keys(overrides);
+      const selected = selections.packages.includes(path);
 
-      const checkedBy = !selections.packages.includes(path)
-        ? "It's no longer selected, so nothing checks it."
-        : `The project's tooling now checks it with the project's settings.${
-            settings.length > 0
-              ? ` Its own ${settings.join(", ")} settings stay saved, so --layout nested restores them.`
-              : ""
-          }`;
+      // The nearest package that still has its own tooling takes the directory in, and otherwise the project does.
+      const container = [...nested]
+        .filter((other) => path.startsWith(`${other}/`))
+        .sort((a, b) => b.length - a.length)[0];
+
+      const checkedBy =
+        container !== undefined
+          ? `The tooling of ${container} now checks it with that directory's settings.`
+          : !selected && projects[selections.project].usesPackages
+            ? "It's no longer selected, so nothing checks it."
+            : `The project's tooling now checks it with the project's settings.${
+                selected && settings.length > 0
+                  ? ` Its own ${settings.join(", ")} settings stay saved, so --layout nested restores them.`
+                  : ""
+              }`;
 
       return {
         code: "PLAN_PACKAGE_TOOLING_REMOVED" as const,
@@ -729,7 +739,8 @@ export function planWorkflow(
 
   report.diagnostics.push(...graph.diagnostics);
 
-  // Each nested package saves its preset with the project, so a later run doesn't detect it again.
+  // Each nested package saves its preset with the project, so a later run doesn't detect it again, and a
+  // plugin or theme saves its text domain and prefix there, as a site's selected directories do.
   const selections: Selections = {
     ...detected.selections,
     overrides: {
@@ -740,6 +751,13 @@ export function planWorkflow(
           { ...detected.selections.overrides[node.id], project: node.selections.project },
         ]),
       ),
+    },
+    wordpress: {
+      ...detected.selections.wordpress,
+      packages: {
+        ...detected.selections.wordpress.packages,
+        ...Object.fromEntries(graph.packages.flatMap((node) => (node.names ? [[node.id, node.names]] : []))),
+      },
     },
   };
 
