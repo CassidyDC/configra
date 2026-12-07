@@ -1,6 +1,6 @@
 # Build Configra as a new public npm CLI
 
-> **Archived on 2026-11-29.** Milestones 1–6 are complete. The remaining release work, the test and release gates, and the recurring checks moved to [rebuild-plan.md](../generated/rebuild-plan.md), which is now the working plan. This file stays as the record of the first release's product behavior, which the restructure must preserve. Don't update it.
+> **Archived on 2026-11-29.** Milestones 1–6 are complete. The remaining release work, the test and release gates, and the recurring checks moved to [rebuild-plan.md](rebuild-plan.md), which is now the working plan. This file stays as the record of the first release's product behavior, which the restructure must preserve. Don't update it.
 
 ## First release
 
@@ -304,7 +304,7 @@ Check off each milestone when its verification passes. Milestones 2–5 build th
 6. [x] **WordPress site.** Build Composer installation and the PHP and CSS tools. Cover a full site checkout and a `wp-content` project, each with a selected plugin and theme beside unselected ones. Verify that only selected directories are checked, safe cleanup when deselecting a directory, replay, clean npm and Composer installs, staged routing through the hooks, and PHPStan in the `pre-push` hook. Verify batched and per-file PHP linting, including batches split for long file lists, and CSS checks.
 7. [ ] **First release.** Run the launch gates, delete the archived code, and publish.
    - 2026-11-23: The launch gates pass, the version is `0.1.0`, the tarball's file list is checked, and the documented quickstart passed from the packed tarball in a real terminal with real commits. `.github/workflows/release.yml` publishes a GitHub release's tested tarball with trusted publishing. Remaining: delete `dev/docs/references/previous-code/`, date the `0.1.0` changelog section, add the trusted publisher on npmjs.com, and publish a `v0.1.0` release.
-   - 2026-11-29: Before publishing, complete the internal restructure in [rebuild-plan.md](generated/rebuild-plan.md), which deletes the archived code in its milestone A, and rerun the launch gates. Squash-merge `refactor` into `main` after publishing.
+   - 2026-11-29: Before publishing, complete the internal restructure in [rebuild-plan.md](rebuild-plan.md), which deletes the archived code in its milestone A, and rerun the launch gates. Squash-merge `refactor` into `main` after publishing.
 
 Later work continues in [next-release-plan.md](../generated/next-release-plan.md#milestones-and-verification).
 
