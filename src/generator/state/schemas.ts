@@ -145,10 +145,7 @@ export const configSchema = Type.Object(
 
 export type SavedConfig = Static<typeof configSchema>;
 
-const fileEntry = Type.Object(
-  { kind: Type.Literal("file"), hash: Type.String(), mode: Type.Optional(Type.Integer()) },
-  { additionalProperties: false },
-);
+const fileEntry = Type.Object({ kind: Type.Literal("file"), hash: Type.String() }, { additionalProperties: false });
 
 const entryFileEntry = Type.Object({ kind: Type.Literal("entry") }, { additionalProperties: false });
 

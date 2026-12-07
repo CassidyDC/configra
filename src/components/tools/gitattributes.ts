@@ -61,7 +61,6 @@ export const gitattributesTool: ToolDefinition = {
   label: ".gitattributes",
   description: "A line-ending rule, so every checkout uses the line endings the formatting settings require.",
   languages: [],
-  available: true,
   checks: () => [],
   render: (settings) => {
     const contribution = emptyContribution();

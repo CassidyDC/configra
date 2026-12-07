@@ -116,7 +116,6 @@ export const prettierTool: ToolDefinition = {
   label: "Prettier",
   description: "Formats JavaScript, TypeScript, CSS, JSON, Markdown, YAML, and the other file types it supports.",
   languages: [],
-  available: true,
   checks: (settings) => {
     const targets = formatTargets(settings);
     const options = targets

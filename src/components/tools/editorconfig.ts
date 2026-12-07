@@ -41,7 +41,6 @@ export const editorconfigTool: ToolDefinition = {
   label: "EditorConfig",
   description: "Shared editor settings for indentation, line endings, and whitespace.",
   languages: [],
-  available: true,
   checks: () => [],
   render: (settings) => {
     const contribution = emptyContribution();

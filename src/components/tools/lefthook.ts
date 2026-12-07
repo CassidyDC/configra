@@ -155,7 +155,6 @@ export const lefthookTool: ToolDefinition = {
   label: "Lefthook",
   description: "Git hooks that run read-only checks on staged files and validate commit messages.",
   languages: [],
-  available: true,
   checks: () => [],
   render: (settings, checks) => {
     const contribution = emptyContribution();
