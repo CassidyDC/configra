@@ -28,7 +28,7 @@ describe("nested Git repositories", () => {
     expect(result.code).toBe(0);
     expect(savedConfig(root).repositories).toEqual(["child"]);
     expect(readFileSync(join(root, ".prettierignore"), "utf8")).toContain("child/");
-    expect(readFileSync(join(root, ".configra/eslint.js"), "utf8")).toContain("child/");
+    expect(readFileSync(join(root, ".configra/eslint.mjs"), "utf8")).toContain("child/");
   });
 
   it("plans no drift in a checkout that doesn't hold the repository", async () => {

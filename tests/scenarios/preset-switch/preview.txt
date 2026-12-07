@@ -11,7 +11,7 @@ Selections
 
 Changes
   update  .configra/config.json  Saved selections
-  update  .configra/eslint.js    ESLint rules for the community standard
+  update  .configra/eslint.mjs   ESLint rules for the community standard
   update  .configra/state.json   Ownership state for Configra's files, lines, and fields
   update  lefthook.yml           Git hooks for the selected checks
   update  package.json           Update 5 scripts
@@ -33,7 +33,7 @@ Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
   pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
-  commit-msg  commit-message node .configra/scripts/commit-msg.js --mode plain {1}
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}
 
 Commands
   npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)

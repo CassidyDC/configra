@@ -7,59 +7,17 @@
   "dryRun": true,
   "changes": [
     {
-      "path": ".configra/eslint.js",
-      "action": "delete",
-      "ownership": "file",
-      "reason": "No longer needed by the selected tools",
-      "details": []
-    },
-    {
       "path": ".configra/eslint.mjs",
-      "action": "create",
+      "action": "update",
       "ownership": "file",
       "reason": "ESLint rules for the community standard",
       "details": []
     },
     {
-      "path": ".configra/markdownlint-cli2.js",
-      "action": "delete",
-      "ownership": "file",
-      "reason": "No longer needed by the selected tools",
-      "details": []
-    },
-    {
-      "path": ".configra/markdownlint-cli2.mjs",
-      "action": "create",
-      "ownership": "file",
-      "reason": "markdownlint rules and exclusions",
-      "details": []
-    },
-    {
-      "path": ".configra/prettier.js",
-      "action": "delete",
-      "ownership": "file",
-      "reason": "No longer needed by the selected tools",
-      "details": []
-    },
-    {
       "path": ".configra/prettier.mjs",
-      "action": "create",
+      "action": "update",
       "ownership": "file",
       "reason": "Prettier options derived from the formatting settings",
-      "details": []
-    },
-    {
-      "path": ".configra/scripts/commit-msg.js",
-      "action": "delete",
-      "ownership": "file",
-      "reason": "No longer needed by the selected tools",
-      "details": []
-    },
-    {
-      "path": ".configra/scripts/commit-msg.mjs",
-      "action": "create",
-      "ownership": "file",
-      "reason": "Commit-message check for plain subjects",
       "details": []
     },
     {
@@ -67,13 +25,6 @@
       "action": "update",
       "ownership": "state",
       "reason": "Ownership state for Configra's files, lines, and fields",
-      "details": []
-    },
-    {
-      "path": "lefthook.yml",
-      "action": "update",
-      "ownership": "file",
-      "reason": "Git hooks for the selected checks",
       "details": []
     }
   ],
@@ -148,19 +99,13 @@
       "code": "ENTRY_RENAME_SUGGESTED",
       "severity": "warning",
       "path": "prettier.config.js",
-      "message": "prettier.config.js is the project's Prettier entry file, but the package's module type now suggests prettier.config.mjs. Rename it when convenient."
+      "message": "prettier.config.js is the project's Prettier entry file, and it uses ESM syntax, so it no longer loads now that package.json declares \"type\": \"commonjs\". Rename it to prettier.config.mjs."
     },
     {
       "code": "ENTRY_RENAME_SUGGESTED",
       "severity": "warning",
       "path": "eslint.config.js",
-      "message": "eslint.config.js is the project's ESLint entry file, but the package's module type now suggests eslint.config.mjs. Rename it when convenient."
-    },
-    {
-      "code": "ENTRY_MISSING_REFERENCE",
-      "severity": "warning",
-      "path": ".markdownlint-cli2.mjs",
-      "message": ".markdownlint-cli2.mjs no longer loads .configra/markdownlint-cli2.mjs, so Configra's markdownlint settings don't apply. Import it again to use them."
+      "message": "eslint.config.js is the project's ESLint entry file, and it uses ESM syntax, so it no longer loads now that package.json declares \"type\": \"commonjs\". Rename it to eslint.config.mjs."
     }
   ],
   "selections": {

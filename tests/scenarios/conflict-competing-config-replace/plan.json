@@ -14,28 +14,28 @@
       "details": []
     },
     {
-      "path": ".configra/eslint.js",
+      "path": ".configra/eslint.mjs",
       "action": "create",
       "ownership": "file",
       "reason": "ESLint rules for the community standard",
       "details": []
     },
     {
-      "path": ".configra/markdownlint-cli2.js",
+      "path": ".configra/markdownlint-cli2.mjs",
       "action": "create",
       "ownership": "file",
       "reason": "markdownlint rules and exclusions",
       "details": []
     },
     {
-      "path": ".configra/prettier.js",
+      "path": ".configra/prettier.mjs",
       "action": "create",
       "ownership": "file",
       "reason": "Prettier options derived from the formatting settings",
       "details": []
     },
     {
-      "path": ".configra/scripts/commit-msg.js",
+      "path": ".configra/scripts/commit-msg.mjs",
       "action": "create",
       "ownership": "file",
       "reason": "Commit-message check for plain subjects",
@@ -95,7 +95,7 @@
       "path": ".markdownlint-cli2.mjs",
       "action": "create",
       "ownership": "entry",
-      "reason": "Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.js",
+      "reason": "Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs",
       "details": []
     },
     {
@@ -161,7 +161,7 @@
       "path": "eslint.config.js",
       "action": "create",
       "ownership": "entry",
-      "reason": "Project ESLint entry file that loads .configra/eslint.js",
+      "reason": "Project ESLint entry file that loads .configra/eslint.mjs",
       "details": []
     },
     {
@@ -265,7 +265,7 @@
       "path": "prettier.config.js",
       "action": "create",
       "ownership": "entry",
-      "reason": "Project Prettier entry file that loads .configra/prettier.js",
+      "reason": "Project Prettier entry file that loads .configra/prettier.mjs",
       "details": []
     }
   ],
@@ -350,7 +350,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.js --mode plain {1}"
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
     }
   ],
   "commands": [

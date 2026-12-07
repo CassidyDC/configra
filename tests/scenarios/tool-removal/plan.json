@@ -14,7 +14,7 @@
       "details": []
     },
     {
-      "path": ".configra/eslint.js",
+      "path": ".configra/eslint.mjs",
       "action": "delete",
       "ownership": "file",
       "reason": "No longer needed by the selected tools",
@@ -143,7 +143,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.js --mode plain {1}"
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
     }
   ],
   "commands": [

@@ -17,12 +17,12 @@ import type { ToolDefinition } from "./types.js";
 /**
  * The generated batched `php -l` helper.
  */
-const phpLintScript = (settings: ResolvedSettings) => configraFile(settings, "scripts/php-lint");
+const phpLintScript = configraFile("scripts/php-lint");
 
 /**
  * The generated helper that runs Composer-installed tools.
  */
-const phpToolScript = (settings: ResolvedSettings) => configraFile(settings, "scripts/php-tool");
+const phpToolScript = configraFile("scripts/php-tool");
 const installerPlugin = "dealerdirect/phpcodesniffer-composer-installer";
 
 /**
@@ -58,12 +58,12 @@ function phpVersionId(version: string): number {
 /**
  * The generated helper that runs a Composer-installed tool.
  */
-function phpToolFile(settings: ResolvedSettings): ReturnType<typeof emptyContribution>["files"][number] {
+function phpToolFile(): ReturnType<typeof emptyContribution>["files"][number] {
   return {
     tool: "phpcs",
-    path: phpToolScript(settings),
+    path: phpToolScript,
     ownership: "file",
-    content: scriptAsset("php-tool.mjs", phpToolScript(settings)),
+    content: scriptAsset("php-tool.mjs", phpToolScript),
     reason: "Runs Composer-installed PHP tools the same way on every platform",
     executable: true,
   };
@@ -73,7 +73,7 @@ function phpToolFile(settings: ResolvedSettings): ReturnType<typeof emptyContrib
  * Renders the batched `php -l` helper with the selected paths and exclusions.
  */
 function renderPhpLintScript(settings: ResolvedSettings): string {
-  const template = scriptAsset("php-lint.mjs", phpLintScript(settings));
+  const template = scriptAsset("php-lint.mjs", phpLintScript);
   const values = `const settings = { paths: ${JSON.stringify(settings.phpPaths)}, excluded: ${JSON.stringify(settings.exclusions)} };`;
 
   return template.replace(/(\/\/ configra:settings\n)[^\n]*\n/, `$1${values}\n`);
@@ -231,15 +231,15 @@ export const phpLintTool: ToolDefinition = {
   description: "Checks PHP syntax with the native linter.",
   languages: ["php"],
   available: true,
-  checks: (settings): ResolvedCheck[] => [
+  checks: (): ResolvedCheck[] => [
     {
       id: "php-lint",
       tool: "php-lint",
       script: "lint:php-syntax",
-      command: { executable: "node", args: [phpLintScript(settings)] },
+      command: { executable: "node", args: [phpLintScript] },
       hook: "pre-commit",
       extensions: ["php"],
-      stagedArgs: [phpLintScript(settings)],
+      stagedArgs: [phpLintScript],
       usesStagedFiles: true,
       direct: true,
       aggregate: "lint",
@@ -250,7 +250,7 @@ export const phpLintTool: ToolDefinition = {
 
     contribution.files.push({
       tool: "php-lint",
-      path: phpLintScript(settings),
+      path: phpLintScript,
       ownership: "file",
       content: renderPhpLintScript(settings),
       reason: "Batched PHP syntax check for the selected paths",
@@ -267,16 +267,16 @@ export const phpcsTool: ToolDefinition = {
   description: "Checks and fixes PHP coding standards.",
   languages: ["php"],
   available: true,
-  checks: (settings): ResolvedCheck[] => [
+  checks: (): ResolvedCheck[] => [
     {
       id: "phpcs",
       tool: "phpcs",
       script: "lint:phpcs",
-      command: { executable: "node", args: [phpToolScript(settings), "phpcs"] },
-      fixCommand: { executable: "node", args: [phpToolScript(settings), "phpcbf"] },
+      command: { executable: "node", args: [phpToolScript, "phpcs"] },
+      fixCommand: { executable: "node", args: [phpToolScript, "phpcbf"] },
       hook: "pre-commit",
       extensions: ["php"],
-      stagedArgs: [phpToolScript(settings), "phpcs"],
+      stagedArgs: [phpToolScript, "phpcs"],
       usesStagedFiles: true,
       direct: true,
       aggregate: "lint",
@@ -302,7 +302,7 @@ export const phpcsTool: ToolDefinition = {
         reason: "Project PHP_CodeSniffer entry file that references .configra/phpcs.xml",
         reference: "./.configra/phpcs.xml",
       },
-      phpToolFile(settings),
+      phpToolFile(),
     );
 
     const packages =
@@ -339,14 +339,14 @@ export const phpstanTool: ToolDefinition = {
   description: "Analyses PHP code statically.",
   languages: ["php"],
   available: true,
-  checks: (settings): ResolvedCheck[] => [
+  checks: (): ResolvedCheck[] => [
     {
       id: "phpstan",
       tool: "phpstan",
       script: "lint:phpstan",
       command: {
         executable: "node",
-        args: [phpToolScript(settings), "phpstan", "analyse", "--memory-limit=1G", "--no-progress"],
+        args: [phpToolScript, "phpstan", "analyse", "--memory-limit=1G", "--no-progress"],
       },
       hook: "pre-push",
       extensions: ["php"],
@@ -375,7 +375,7 @@ export const phpstanTool: ToolDefinition = {
         reason: "Project PHPStan entry file that includes .configra/phpstan.neon",
         reference: ".configra/phpstan.neon",
       },
-      { ...phpToolFile(settings), tool: "phpstan" },
+      { ...phpToolFile(), tool: "phpstan" },
     );
 
     const packages =

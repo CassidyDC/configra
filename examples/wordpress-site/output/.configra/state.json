@@ -1,11 +1,11 @@
 {
   "configraVersion": "0.1.0",
   "files": {
-    ".configra/eslint.js": {
+    ".configra/eslint.mjs": {
       "hash": "85ce237c4d94738d98aca5f0236143456177bad90a3733bd23b8e2a18b6a0fd5",
       "kind": "file"
     },
-    ".configra/markdownlint-cli2.js": {
+    ".configra/markdownlint-cli2.mjs": {
       "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
       "kind": "file"
     },
@@ -17,23 +17,23 @@
       "hash": "b2c2e11907b1f0318298dcab7ebe6b2d1145f2927e0218138fc4f46863efc760",
       "kind": "file"
     },
-    ".configra/prettier.js": {
+    ".configra/prettier.mjs": {
       "hash": "ccb506ca8c51633f8943471b9712ee63312a15fc604b1b76c11ed80932f17a5c",
       "kind": "file"
     },
-    ".configra/scripts/commit-msg.js": {
-      "hash": "552f77e2bbb28e356e05b290c3568cad139cf0ccc352b7644e92ad6c7ddc40c2",
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "49c59645e7d67582ab5a8a80aef343f5df47c4c830a26dc24f71924a1e1f33c1",
       "kind": "file"
     },
-    ".configra/scripts/php-lint.js": {
-      "hash": "726b9a92ed4a6f3bbe1154f0687773fba2a08380c0fdefe6d4a75e7b058d7b98",
+    ".configra/scripts/php-lint.mjs": {
+      "hash": "1251c712c4d778530bdcd0b571779ad5b803d341c7f9b88e3c1082579831dde6",
       "kind": "file"
     },
-    ".configra/scripts/php-tool.js": {
-      "hash": "881c38bbaf2db366ca85baac4087aadb391561ba4b23e0558be851ce87ce2f88",
+    ".configra/scripts/php-tool.mjs": {
+      "hash": "c1f93b21c06c75f4b7ea9c8e9c3576e5ebfc05207170c52133ad8adefe3792c9",
       "kind": "file"
     },
-    ".configra/stylelint.js": {
+    ".configra/stylelint.mjs": {
       "hash": "f0bdf2e4bf0db0db02496a9cac595e10ef9b3bd8269a8a96ff25763cc5cb24bf",
       "kind": "file"
     },
@@ -96,7 +96,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "93dc962e8a2d2a245588178d62a7c88ec226a9c34413c8b9cc555cda849d6638",
+      "hash": "9e51c05f2a98a9fd502973d5d2226fa30899667bd75a5c117f76e52c52e064c0",
       "kind": "file"
     },
     "package.json": {
@@ -114,12 +114,12 @@
         "/scripts/format:check": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/example/**/*\" \"wp-content/themes/example/**/*\"",
         "/scripts/lint": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
         "/scripts/lint:css": "stylelint --allow-empty-input \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\"",
-        "/scripts/lint:fix": "markdownlint-cli2 --fix \"wp-content/plugins/example/**/*.md\" \"wp-content/themes/example/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/example/**/*.{js,mjs,cjs}\" \"wp-content/themes/example/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --fix \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\" && node .configra/scripts/php-tool.js phpcbf",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"wp-content/plugins/example/**/*.md\" \"wp-content/themes/example/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/example/**/*.{js,mjs,cjs}\" \"wp-content/themes/example/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --fix \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
         "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"wp-content/plugins/example/**/*.{js,mjs,cjs}\" \"wp-content/themes/example/**/*.{js,mjs,cjs}\"",
         "/scripts/lint:md": "markdownlint-cli2 \"wp-content/plugins/example/**/*.md\" \"wp-content/themes/example/**/*.md\"",
-        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.js",
-        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.js phpcs",
-        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.js phpstan analyse --memory-limit=1G --no-progress"
+        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",
+        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.mjs phpcs",
+        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
       },
       "kind": "fields"
     },

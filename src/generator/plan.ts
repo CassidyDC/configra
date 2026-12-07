@@ -993,11 +993,19 @@ export function createPlan(input: PlanInput): Plan {
         adoptedEntries.add(competing.tool);
         context.files[competing.path] = { kind: "entry" };
         desiredPaths.add(competing.path);
+        const suggested =
+          files.find((file) => file.tool === competing.tool && file.ownership === "entry")?.path ?? "another name";
+
+        // A `.js` entry file with ESM syntax fails to load once package.json declares CommonJS. Without a
+        // declared type, Node.js detects the syntax and still loads it.
         context.diagnostics.push({
           code: "ENTRY_RENAME_SUGGESTED",
           severity: "warning",
           path: competing.path,
-          message: `${competing.path} is the project's ${tools[competing.tool].label} entry file, but the package's module type now suggests ${files.find((file) => file.tool === competing.tool && file.ownership === "entry")?.path ?? "another name"}. Rename it when convenient.`,
+          message:
+            settings.moduleType === "commonjs" && competing.path.endsWith(".js")
+              ? `${competing.path} is the project's ${tools[competing.tool].label} entry file, and it uses ESM syntax, so it no longer loads now that package.json declares "type": "commonjs". Rename it to ${suggested}.`
+              : `${competing.path} is the project's ${tools[competing.tool].label} entry file. It still loads, but ${suggested} matches the package's module type. Rename it if you like.`,
         });
 
         continue;

@@ -231,8 +231,8 @@ export const eslintTool: ToolDefinition = {
   },
   render: (settings) => {
     const contribution = emptyContribution();
-    const managed = configraFile(settings, "eslint");
-    const entryFile = `eslint.config${settings.configExtension}`;
+    const managed = configraFile("eslint");
+    const entryFile = `eslint.config${settings.entryExtension}`;
     const standard = scriptStandard(settings);
     const typescript = (settings.extensions.typescript ?? []).length > 0;
     const react = settings.selections.ui.includes("react");

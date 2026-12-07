@@ -288,8 +288,11 @@ export interface ResolvedSettings {
   /** The `type` the root `package.json` declares after the plan, if any. */
   moduleType: ModuleType | undefined;
 
-  /** The extension for generated JavaScript files: `.js` in ESM packages, `.mjs` otherwise. */
-  configExtension: ".js" | ".mjs";
+  /**
+   * The extension for the project's JavaScript entry files: `.js` in ESM packages, `.mjs` otherwise.
+   * Configra's own files in `.configra/` are always `.mjs`, so a module type change never renames them.
+   */
+  entryExtension: ".js" | ".mjs";
   formatting: FormatSettings;
   formattingStandard: StandardId;
 

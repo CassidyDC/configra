@@ -9,21 +9,21 @@ Selections
   commit messages  plain
 
 Changes
-  create  .configra/config.json            Saved selections
-  create  .configra/eslint.js              ESLint rules for the community standard
-  create  .configra/markdownlint-cli2.js   markdownlint rules and exclusions
-  create  .configra/prettier.js            Prettier options derived from the formatting settings
-  create  .configra/scripts/commit-msg.js  Commit-message check for plain subjects
-  create  .configra/state.json             Ownership state for Configra's files, lines, and fields
-  create  .gitattributes                   Check out text files with LF line endings on every platform
+  create  .configra/config.json             Saved selections
+  create  .configra/eslint.mjs              ESLint rules for the community standard
+  create  .configra/markdownlint-cli2.mjs   markdownlint rules and exclusions
+  create  .configra/prettier.mjs            Prettier options derived from the formatting settings
+  create  .configra/scripts/commit-msg.mjs  Commit-message check for plain subjects
+  create  .configra/state.json              Ownership state for Configra's files, lines, and fields
+  create  .gitattributes                    Check out text files with LF line endings on every platform
             + * text=auto eol=lf
-  create  .gitignore                       Ignore dependencies, tool caches, and personal override files
+  create  .gitignore                        Ignore dependencies, tool caches, and personal override files
             + node_modules/
             + .configra/tmp/
             + .cache/
             + lefthook-local.yml
-  create  .markdownlint-cli2.mjs           Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.js
-  create  .prettierignore                  Keep excluded directories, minified files, and lockfiles out of formatting
+  create  .markdownlint-cli2.mjs            Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
+  create  .prettierignore                   Keep excluded directories, minified files, and lockfiles out of formatting
             + node_modules/
             + vendor/
             + build/
@@ -35,10 +35,10 @@ Changes
             + package-lock.json
             + composer.lock
             + lefthook.yml
-  create  eslint.config.js                 Project ESLint entry file that loads .configra/eslint.js
-  create  lefthook-project.yml             Project hook settings that override lefthook.yml
-  create  lefthook.yml                     Git hooks for the selected checks
-  create  package.json                     Update 6 dependency declarations and 6 scripts
+  create  eslint.config.js                  Project ESLint entry file that loads .configra/eslint.mjs
+  create  lefthook-project.yml              Project hook settings that override lefthook.yml
+  create  lefthook.yml                      Git hooks for the selected checks
+  create  package.json                      Update 6 dependency declarations and 6 scripts
             + private true
             + type module
             + engines.node >=24.15
@@ -54,7 +54,7 @@ Changes
             + devDependencies.@eslint/js ^10.0.1
             + devDependencies.globals ^17.14.0
             + devDependencies.lefthook ^2.2.2
-  create  prettier.config.js               Project Prettier entry file that loads .configra/prettier.js
+  create  prettier.config.js                Project Prettier entry file that loads .configra/prettier.mjs
 
 Conflicts
   .editorconfig -> retain
@@ -72,7 +72,7 @@ Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
   pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
-  commit-msg  commit-message node .configra/scripts/commit-msg.js --mode plain {1}
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}
 
 Commands
   npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)
