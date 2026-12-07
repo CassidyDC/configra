@@ -11,7 +11,6 @@ import type {
   FileContribution,
   JsonObject,
   JsonValue,
-  LinesContribution,
   ManifestFieldContribution,
   PlannedChange,
   ResolvedCheck,
@@ -24,17 +23,7 @@ import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/to
 import { renderCommand } from "../../components/tools/shared.js";
 import { textHash, type Snapshot } from "../../platform/filesystem.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
-import {
-  deleteAt,
-  editLines,
-  fromPointer,
-  getAt,
-  jsonEqual,
-  serializeJson,
-  setAt,
-  splitLines,
-  toPointer,
-} from "../edits.js";
+import { deleteAt, fromPointer, getAt, jsonEqual, serializeJson, setAt, toPointer } from "../edits.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
 import { configPath, minimums, nodeEngineRange, packageName, statePath } from "../../constants.js";
 
@@ -51,6 +40,7 @@ import {
   type Plan,
   type PlanInput,
 } from "./context.js";
+import { planLines, type LineRules } from "./lines.js";
 import { planSelections } from "./selections.js";
 
 export type { FileWrite, Plan, PlanInput };
@@ -223,120 +213,6 @@ function planFile(context: Context, file: FileContribution, adoptedEntries: Set<
       ...(entry.mode ? { mode: entry.mode } : {}),
     });
     own();
-  }
-}
-
-/**
- * How the lines of one line-based file treat the project's other lines.
- */
-interface LineRules {
-  /** Describes an existing project line that contradicts Configra's lines, as for `.gitattributes`. */
-  contradicts?: LinesContribution["contradicts"];
-
-  /** Notes reported when the plan adds lines. */
-  notices?: Diagnostic[];
-}
-
-/**
- * Plans the lines Configra adds to one line-based file.
- */
-function planLines(context: Context, path: string, desired: string[], reason: string, rules: LineRules = {}): void {
-  if (unwritable(context, path)) {
-    return;
-  }
-
-  const current = context.input.snapshot.read(path);
-  const currentLines = splitLines(current ?? "");
-  const previous = context.previous[path];
-  const owned = previous?.kind === "lines" ? previous.lines : [];
-  const add: string[] = [];
-  const keep: string[] = [];
-  const replaced: string[] = [];
-  let blocked = false;
-
-  // A project line that contradicts Configra's lines keeps them out until it's replaced.
-  for (const line of currentLines) {
-    const message = desired.includes(line) || owned.includes(line) ? undefined : rules.contradicts?.(line);
-
-    if (message === undefined) {
-      continue;
-    }
-
-    const decision = addConflict(context, { id: `${path}#${line}`, path, kind: "unowned-content", message });
-
-    if (decision === "replace") {
-      replaced.push(line);
-    } else {
-      blocked = true;
-    }
-  }
-
-  for (const line of blocked ? [] : desired) {
-    if (currentLines.includes(line)) {
-      if (owned.includes(line) || isPending(context, path)) {
-        keep.push(line);
-      }
-
-      continue;
-    }
-
-    if (owned.includes(line) || savedRetain(context, `${path}#${line}`)) {
-      const decision = addConflict(context, {
-        id: `${path}#${line}`,
-        path,
-        kind: "deleted-owned",
-        message: `Configra added "${line}" to ${path}, and it has since been removed.`,
-      });
-
-      if (decision !== "replace") {
-        continue;
-      }
-    }
-
-    add.push(line);
-  }
-
-  const remove = [
-    ...owned.filter((line) => (blocked || !desired.includes(line)) && currentLines.includes(line)),
-    ...replaced,
-  ];
-
-  if (add.length > 0) {
-    context.diagnostics.push(...(rules.notices ?? []));
-  }
-
-  if (add.length > 0 || remove.length > 0) {
-    const details: ChangeDetail[] = [
-      ...add.map((line) => ({ kind: "add-line" as const, target: line })),
-      ...remove.map((line) => ({ kind: "remove-line" as const, target: line })),
-    ];
-
-    const content = editLines(current, add, remove);
-
-    if (
-      content === "" &&
-      current !== undefined &&
-      splitLines(current).every((line) => remove.includes(line) || line.trim() === "")
-    ) {
-      context.changes.push({ path, action: "delete", ownership: "lines", reason: "Remove Configra's lines", details });
-      context.writes.push({ path, content: null });
-    } else {
-      context.changes.push({
-        path,
-        action: current === undefined ? "create" : "update",
-        ownership: "lines",
-        reason,
-        details,
-      });
-      context.writes.push({ path, content });
-    }
-  }
-
-  // Record lines in the planned order, wherever they sit in the file, so the next run sees no change.
-  const nowOwned = desired.filter((line) => keep.includes(line) || add.includes(line));
-
-  if (nowOwned.length > 0) {
-    context.files[path] = { kind: "lines", lines: nowOwned };
   }
 }
 
@@ -639,7 +515,7 @@ function planRemovals(context: Context, desiredPaths: Set<string>): void {
     }
 
     if (entry.kind === "lines") {
-      planLines(context, path, [], "");
+      absorb(context, planLines(context, path, [], ""));
     }
 
     if (entry.kind === "fields") {
@@ -950,7 +826,7 @@ export function createPlan(input: PlanInput): Plan {
 
   for (const [path, { lines, reasons, rules }] of [...linesByPath].sort(([a], [b]) => a.localeCompare(b))) {
     desiredPaths.add(path);
-    planLines(context, path, lines, reasons.join("; "), rules);
+    absorb(context, planLines(context, path, lines, reasons.join("; "), rules));
   }
 
   const packageFields = [
