@@ -47,4 +47,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Keep a retained deletion on every later run: a deleted file, line, or field with a saved `retain` decision raises the same settled conflict instead of being recreated. `update --dry-run --exit-code` exits with code 0 when the only differences are settled conflicts, which stay in the JSON document with their decisions.
 - Drop a saved decision once its conflict no longer comes up, so a stale `retain` can't settle a later, unrelated conflict.
 - Run the generated PHP helper scripts when their path goes through a symbolic link, and make every helper script exit with an error on a Node.js release below 24.15 instead of exiting unrun.
+- End the options before the staged files in every pre-commit command, so a staged file named like an option, such as `--fix.js`, is checked as a file. The PHP helper scripts pass such names to PHP as paths.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

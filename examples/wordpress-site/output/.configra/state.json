@@ -26,11 +26,11 @@
       "kind": "file"
     },
     ".configra/scripts/php-lint.js": {
-      "hash": "ff91c31111854f9f9cd9ba2a71528a3c96dd8f679ffa22df5c20723117ed3a7b",
+      "hash": "409d37ce2e6300bfe7d77785088c171a82a3a4c985b4032084af81aded1a65ee",
       "kind": "file"
     },
     ".configra/scripts/php-tool.js": {
-      "hash": "26677a7039b9a4a7d29f7c59a6a594f5fdb7674ebf0fa6e9e1a84ce90d8bd20c",
+      "hash": "08e1709565578635af679e34a246695db7b951ec474a88c5dfff904105890189",
       "kind": "file"
     },
     ".configra/stylelint.js": {
@@ -96,7 +96,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "bf9ccfbca50e225e7e3f1ca44a966a34c7c95b5bfaa6e87695f6e6376e79ce65",
+      "hash": "93dc962e8a2d2a245588178d62a7c88ec226a9c34413c8b9cc555cda849d6638",
       "kind": "file"
     },
     "package.json": {

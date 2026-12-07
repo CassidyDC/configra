@@ -42,6 +42,23 @@ export function exitCode(tool, status, output) {
 }
 
 /**
+ * Returns the tool's arguments. Everything after `--` is a file, and a file whose name starts with "-" gets
+ * a "./" prefix, because the PHP tools would read it as an option.
+ */
+export function toolArgs(args) {
+  const separator = args.indexOf("--");
+
+  if (separator === -1) {
+    return args;
+  }
+
+  return [
+    ...args.slice(0, separator),
+    ...args.slice(separator + 1).map((file) => (file.startsWith("-") ? `./${file}` : file)),
+  ];
+}
+
+/**
  * Runs the tool and returns the exit code.
  */
 export function runTool(tool, args) {
@@ -56,7 +73,7 @@ export function runTool(tool, args) {
   // PHPStan's output is captured so an empty set of files can be recognized; the others stream.
   const capture = tool === "phpstan";
 
-  const result = spawnSync("php", [binary, ...args], {
+  const result = spawnSync("php", [binary, ...toolArgs(args)], {
     encoding: "utf8",
     stdio: capture ? ["inherit", "pipe", "pipe"] : "inherit",
   });

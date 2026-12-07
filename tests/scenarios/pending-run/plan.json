@@ -172,17 +172,17 @@
     {
       "hook": "pre-commit",
       "name": "prettier",
-      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern {staged_files}"
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
     },
     {
       "hook": "pre-commit",
       "name": "markdownlint",
-      "run": "npx --no -- markdownlint-cli2 {staged_files}"
+      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
     },
     {
       "hook": "pre-commit",
       "name": "eslint",
-      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored {staged_files}"
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
     },
     {
       "hook": "commit-msg",

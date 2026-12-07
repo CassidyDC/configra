@@ -34,10 +34,11 @@ const competingFiles = [
 
 /**
  * Renders one hook command. `npx --no` runs the project's installed binary without downloading anything,
- * and checks npm doesn't provide run as written.
+ * and checks npm doesn't provide run as written. `--` ends the options before the staged files, so a file
+ * named like an option, such as `--fix.js`, is checked as a file.
  */
 function renderHookCommand(settings: ResolvedSettings, check: ResolvedCheck): string[] {
-  const args = check.usesStagedFiles ? [...(check.stagedArgs ?? []), "{staged_files}"] : check.command.args;
+  const args = check.usesStagedFiles ? [...(check.stagedArgs ?? []), "--", "{staged_files}"] : check.command.args;
   const run = [...(check.direct ? [] : ["npx", "--no", "--"]), check.command.executable, ...args].map((arg) =>
     arg === "{staged_files}" ? arg : quoteArg(arg),
   );

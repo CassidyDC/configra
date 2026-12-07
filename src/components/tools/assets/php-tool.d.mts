@@ -7,3 +7,5 @@ export function exitCode(tool: string, status: number | null, output: string): n
 export function runTool(tool: string, args: string[]): number;
 
 export function nodeSupported(version: string): boolean;
+
+export function toolArgs(args: string[]): string[];

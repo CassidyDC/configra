@@ -30,9 +30,9 @@ Scripts (run from the project root)
   format        prettier --write --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/shop/**/*"  (writes files)
 
 Git hooks
-  pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
-  pre-commit  markdownlint   npx --no -- markdownlint-cli2 {staged_files}
-  pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored {staged_files}
+  pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+  pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   commit-msg  commit-message node .configra/scripts/commit-msg.js --mode plain {1}
 
 Commands
