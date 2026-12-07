@@ -231,10 +231,10 @@ const scenarios: Scenario[] = [
   },
   {
     name: "devella-site-no-packages",
-    description: "The site Devella creates before it has packages of its own.",
+    description:
+      "The site Devella creates before it has packages of its own. The PHP tools stay saved but aren't set up.",
     files: devellaSite(),
     run: { argv: ["init"], config: devellaSelections(false) },
-    error: "SELECTION_PHP_NEEDS_PACKAGE",
   },
 ];
 

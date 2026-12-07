@@ -42,7 +42,7 @@ export const configSchema = Type.Object(
     tools: Type.Optional(
       Type.Array(literals(toolIds), {
         description:
-          "Selected tools. Replaces the default list: editorconfig, gitignore, gitattributes, prettier, markdownlint, and lefthook, plus the tools for the selected languages.",
+          "Selected tools. Replaces the default list: editorconfig, gitignore, gitattributes, prettier, markdownlint, and lefthook, plus the tools for the selected languages. A tool with nothing to check, such as a PHP tool before a WordPress site selects a plugin or theme, stays here but isn't set up.",
       }),
     ),
     commitMessages: Type.Optional(

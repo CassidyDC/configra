@@ -272,6 +272,15 @@ describe("setup wizard", () => {
     expect(existsSync(join(root, ".configra/state.json"))).toBe(true);
   });
 
+  it("exits to let the user fix the problem and run Configra again", async () => {
+    const root = tempProject({ "package.json": '{\n  "name": "app"\n}\n', "yarn.lock": "" });
+    const run = await runTerminal(["init"], root, [accept, accept, "install", "exit"]);
+
+    expect(run.code).toBe(1);
+    expect(run.notes.at(-1)).toBe("Configra wrote nothing.");
+    expect(readdirSync(root)).not.toContain(".configra");
+  });
+
   it("installs and activates hooks only with approval", async () => {
     const root = tempProject();
 

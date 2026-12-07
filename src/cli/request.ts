@@ -17,7 +17,7 @@ export function workflowRequest(args: ParsedArgs): WorkflowRequest {
     ...(args.languages !== undefined ? { languages: args.languages } : {}),
     ...(args.ui !== undefined ? { ui: args.ui } : {}),
     ...(args.standards !== undefined ? { standards: args.standards } : {}),
-    ...(args.tools !== undefined ? { tools: args.tools } : {}),
+    ...(args.tools !== undefined ? { tools: args.tools, toolsPassed: args.toolsPassed !== false } : {}),
     ...(args.commitMessages !== undefined ? { commitMessages: args.commitMessages } : {}),
     ...(args.onConflict !== undefined ? { onConflict: args.onConflict } : {}),
     dryRun: args.dryRun,

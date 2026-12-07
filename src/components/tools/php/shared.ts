@@ -19,6 +19,15 @@ export function phpStandard(settings: ResolvedSettings): StandardId {
 }
 
 /**
+ * Says why a PHP tool has nothing to check: in a WordPress site, it checks only selected plugins and themes.
+ */
+export function idleWithoutPackages(settings: ResolvedSettings): string | undefined {
+  return settings.phpPaths.length === 0
+    ? "it checks only selected plugins and themes, and none is selected"
+    : undefined;
+}
+
+/**
  * Converts a project path to one relative to `.configra/`, where the managed PHP configs live.
  */
 export function fromConfigra(path: string): string {

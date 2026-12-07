@@ -2,6 +2,7 @@ import type { ResolvedCheck, ResolvedSettings } from "../../contracts.js";
 import {
   emptyContribution,
   exclusionGlobs,
+  idleWithoutDirectories,
   jsArray,
   configraFile,
   managedHeader,
@@ -87,6 +88,7 @@ export const stylelintTool: ToolDefinition = {
   label: "Stylelint",
   description: "Lints CSS.",
   languages: ["css"],
+  idle: (settings) => idleWithoutDirectories(settings, settings.extensions.css ?? []),
   checks: (settings): ResolvedCheck[] => {
     const globs = cssGlobs(settings);
 

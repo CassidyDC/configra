@@ -73,7 +73,7 @@ export function hookSummary(
       run: (renderHookCommand(settings, check).at(-1) as string).replace(/^\s*run: /, ""),
     }));
 
-  if (settings.selections.tools.includes("lefthook") && settings.selections.commitMessages !== "off") {
+  if (settings.tools.includes("lefthook") && settings.selections.commitMessages !== "off") {
     hooks.push({
       hook: "commit-msg",
       name: "commit-message",
@@ -81,7 +81,7 @@ export function hookSummary(
     });
   }
 
-  return settings.selections.tools.includes("lefthook") ? hooks : [];
+  return settings.tools.includes("lefthook") ? hooks : [];
 }
 
 /**

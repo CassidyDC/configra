@@ -205,6 +205,12 @@ export interface Contribution {
  */
 export interface ResolvedSettings {
   selections: Selections;
+
+  /** The selected tools that have something to check, which the plan sets up. */
+  tools: ToolId[];
+
+  /** The selected tools that have nothing to check, with the reason, which the plan leaves out. */
+  idle: Array<{ tool: ToolId; reason: string }>;
   globals: "node" | "browser";
 
   /** The `type` the root `package.json` declares after the plan, if any. */

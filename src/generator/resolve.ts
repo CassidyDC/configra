@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import type { FormatSettings, LanguageId, ModuleType, ResolvedSettings, Selections, StandardId } from "../contracts.js";
 import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
 import { defaultExclusions, repositoryExclusion, userExclusion } from "../components/exclusions.js";
-import { languages, projects } from "../components/registry.js";
+import { languages, projects, tools } from "../components/registry.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import type { ProjectReader } from "../platform/project.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
@@ -158,8 +158,10 @@ export function resolveSettings(
     .flatMap((base) => ["plugins", "mu-plugins", "themes"].map((directory) => `${base}${directory}`))
     .sort();
 
-  return {
+  const settings: ResolvedSettings = {
     selections,
+    tools: selections.tools,
+    idle: [],
     globals: project.globals,
     moduleType,
     entryExtension: moduleType === "module" ? ".js" : ".mjs",
@@ -195,4 +197,13 @@ export function resolveSettings(
       return range;
     },
   };
+
+  // A tool with nothing to check, such as PHP checks before a site selects a plugin, stays selected but isn't set up.
+  const idle = selections.tools.flatMap((id) => {
+    const reason = tools[id].idle?.(settings);
+
+    return reason === undefined ? [] : [{ tool: id, reason }];
+  });
+
+  return { ...settings, tools: selections.tools.filter((id) => !idle.some((entry) => entry.tool === id)), idle };
 }

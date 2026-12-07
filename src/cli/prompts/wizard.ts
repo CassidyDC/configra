@@ -83,6 +83,9 @@ function answersToArgs(args: ParsedArgs, answers: Answers): ParsedArgs {
       return standard ? [`${language}=${standard}`] : [];
     }),
     tools: answers.tools,
+
+    // A tool the wizard keeps that has nothing to check is a warning in the preview, not an error.
+    toolsPassed: false,
     commitMessages: answers.commitMessages,
     hasSelectionFlags: true,
     dryRun: false,

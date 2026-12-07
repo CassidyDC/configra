@@ -30,8 +30,8 @@ export function createPlan(input: PlanInput): Plan {
   const { settings, snapshot } = input;
   const selections = { ...settings.selections, decisions: { ...settings.selections.decisions } };
   const context = startPlanning({ input, selections, previous: input.state?.files ?? {} });
-  const checks = selections.tools.flatMap((id) => tools[id].checks(settings));
-  const contributions: Contribution[] = selections.tools.map((id) => tools[id].render(settings, checks));
+  const checks = settings.tools.flatMap((id) => tools[id].checks(settings));
+  const contributions: Contribution[] = settings.tools.map((id) => tools[id].render(settings, checks));
 
   // Tools can share a helper, such as the PHP tool runner, so each path is planned once.
   const files = [
@@ -41,7 +41,7 @@ export function createPlan(input: PlanInput): Plan {
   const desiredPaths = new Set<string>();
   const { fields: scripts, summary } = scriptFields(checks);
 
-  context.diagnostics.push(...planChecks(input, selections));
+  context.diagnostics.push(...planChecks(input));
   context.diagnostics.push(...contributions.flatMap((contribution) => contribution.diagnostics));
 
   const competing = planCompeting(context, contributions, files);
@@ -116,6 +116,7 @@ export function createPlan(input: PlanInput): Plan {
 
   return {
     selections,
+    tools: settings.tools,
     config,
     changes: context.changes.sort(byPath),
     conflicts: context.conflicts.sort((a, b) => a.id.localeCompare(b.id)),

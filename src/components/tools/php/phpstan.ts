@@ -6,7 +6,7 @@ import { configPath } from "../../../constants.js";
 import type { ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
 import { composerDependency, emptyContribution, indentUnit, phpExclusionPatterns } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
-import { fromConfigra, phpStandard, phpToolFile, phpToolScript } from "./shared.js";
+import { fromConfigra, idleWithoutPackages, phpStandard, phpToolFile, phpToolScript } from "./shared.js";
 
 /**
  * Converts a version such as `8.1` to PHPStan's version ID, such as 80100.
@@ -134,6 +134,7 @@ export const phpstanTool: ToolDefinition = {
   label: "PHPStan",
   description: "Analyses PHP code statically.",
   languages: ["php"],
+  idle: idleWithoutPackages,
   checks: (): ResolvedCheck[] => [
     {
       id: "phpstan",

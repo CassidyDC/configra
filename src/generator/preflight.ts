@@ -130,11 +130,11 @@ export function hookPreflight(
   plan: Plan,
   install: boolean,
   runner: ProcessRunner,
-  git = checkPrerequisites(plan.selections, runner, root).find((prerequisite) => prerequisite.name === "git"),
+  git = checkPrerequisites(plan.tools, runner, root).find((prerequisite) => prerequisite.name === "git"),
 ): Diagnostic[] {
   const fail = (code: DiagnosticCode, message: string | Wording): Diagnostic[] => [error(code, message)];
 
-  if (!plan.selections.tools.includes("lefthook")) {
+  if (!plan.tools.includes("lefthook")) {
     return fail("HOOKS_NOT_SELECTED", "--install-hooks needs the lefthook tool. Add lefthook to --tools.");
   }
 

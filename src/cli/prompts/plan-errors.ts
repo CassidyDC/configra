@@ -3,7 +3,7 @@
  */
 
 import type { DiagnosticCode } from "../../contracts.js";
-import { projects, tools } from "../../components/registry.js";
+import { projects } from "../../components/registry.js";
 import type { PlannedWorkflow } from "../../generator/workflow.js";
 import { canceled, type Canceled, type Prompter } from "./prompter.js";
 import { answerSteps, askAgain, steps, type Answers, type Discovery, type StepId } from "./steps.js";
@@ -14,11 +14,6 @@ import { answerSteps, askAgain, steps, type Answers, type Discovery, type StepId
 const errorMessages: Partial<Record<DiagnosticCode, (answers: Answers) => string>> = {
   SELECTION_PACKAGES_UNSUPPORTED: (answers) =>
     `The ${projects[answers.project].label} preset doesn't check selected directories. Choose the WordPress site preset or clear "${steps.packages.label}".`,
-  SELECTION_PHP_NEEDS_PACKAGE: (answers) => {
-    const phpTools = answers.tools.filter((id) => id === "php-lint" || id === "phpcs" || id === "phpstan");
-
-    return `${phpTools.map((id) => tools[id].label).join(", ")} check only selected plugin and theme directories. Select one under "${steps.packages.label}", or remove the PHP tools under "${steps.tools.label}".`;
-  },
 };
 
 /**
