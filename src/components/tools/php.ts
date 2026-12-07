@@ -55,6 +55,16 @@ function phpVersionId(version: string): number {
   return major * 10_000 + minor * 100;
 }
 
+/** The lowest PHP version PHPStan 2 analyses for. A lower `phpVersion` stops it with a configuration error. */
+export const phpstanMinimumVersion = "7.1";
+
+/**
+ * Returns the PHP version PHPStan targets: the checked code's target, raised to PHPStan's lowest version.
+ */
+export function phpstanTargetVersion(target: string): string {
+  return phpVersionId(target) < phpVersionId(phpstanMinimumVersion) ? phpstanMinimumVersion : target;
+}
+
 /**
  * The generated helper that runs a Composer-installed tool.
  */
@@ -199,7 +209,7 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
   lines.push(
     "parameters:",
     `${unit}level: ${settings.selections.php.phpstanLevel ?? 5}`,
-    `${unit}phpVersion: ${phpVersionId(settings.phpTargetVersion)}`,
+    `${unit}phpVersion: ${phpVersionId(phpstanTargetVersion(settings.phpTargetVersion))}`,
     `${unit}tmpDir: ../.cache/phpstan`,
     `${unit}paths:`,
     ...list(settings.phpPaths.map(fromConfigra), 2),

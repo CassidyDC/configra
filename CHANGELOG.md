@@ -52,4 +52,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Read `phpcbf` exit codes by the installed PHP_CodeSniffer major version: on 4.x, which the community standard uses, `lint:fix` now fails while problems remain.
 - Follow `config.vendor-dir` and `config.bin-dir` from `composer.json` in `.gitignore`, the PHPStan config, the exclusions, and the check after a Composer install, and stop with `PLAN_COMPOSER_DIRECTORY_UNSUPPORTED` when either points outside the project.
 - Write every new file with the configured `formatting.endOfLine`, keep an existing file's line endings, and set PHP_CodeSniffer's line-ending sniff to CRLF when the setting asks for it.
+- Raise PHPStan's `phpVersion` to 7.1, the lowest version it accepts, when the selected code declares an older PHP requirement, and report `PLAN_PHPSTAN_VERSION_RAISED` with the declared version.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.
