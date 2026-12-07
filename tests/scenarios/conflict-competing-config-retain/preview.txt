@@ -39,7 +39,7 @@ Changes
   create  eslint.config.js                  Project ESLint entry file that loads .configra/eslint.mjs
   create  lefthook-project.yml              Project hook settings that override lefthook.yml
   create  lefthook.yml                      Git hooks for the selected checks
-  create  package.json                      Update 6 dependency declarations and 6 scripts
+  create  package.json                      Add 6 dependency declarations and 6 scripts
             + private true
             + type module
             + engines.node >=24.15
@@ -59,7 +59,7 @@ Changes
 
 Conflicts
   .prettierrc -> retain
-    .prettierrc is Prettier configuration that competes with Configra's.
+    .prettierrc is Prettier configuration that competes with Configra's. Replacing it deletes the file, and Configra keeps no copy.
 
 Scripts (run from the project root)
   lint:md       markdownlint-cli2 "**/*.md"

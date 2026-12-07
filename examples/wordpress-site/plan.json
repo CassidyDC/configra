@@ -208,7 +208,7 @@
       "path": "composer.json",
       "action": "create",
       "ownership": "fields",
-      "reason": "Update 5 dependency declarations",
+      "reason": "Add 5 dependency declarations",
       "details": [
         {
           "kind": "set-field",
@@ -267,7 +267,7 @@
       "path": "package.json",
       "action": "create",
       "ownership": "fields",
-      "reason": "Update 9 dependency declarations and 10 scripts",
+      "reason": "Add 9 dependency declarations and 10 scripts",
       "details": [
         {
           "kind": "set-field",

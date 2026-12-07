@@ -66,4 +66,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Turn commit-message checks off by default when the lefthook tool isn't selected, instead of saving `plain` and warning that no hook checks it.
 - Give the reason when removing owned lines from a file the project keeps, which previewed with no reason.
 - Read JSON files that start with a byte-order mark, as npm and Composer do, and keep the mark when rewriting `package.json`, `composer.json`, or the saved config.
+- Say in a competing-configuration conflict and its prompt that replacing deletes the file or removes the field without keeping a copy, and give a `package.json` Configra creates the reason "Add" instead of "Update".
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

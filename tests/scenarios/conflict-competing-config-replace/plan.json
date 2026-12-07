@@ -182,7 +182,7 @@
       "path": "package.json",
       "action": "create",
       "ownership": "fields",
-      "reason": "Update 6 dependency declarations and 6 scripts",
+      "reason": "Add 6 dependency declarations and 6 scripts",
       "details": [
         {
           "kind": "set-field",
@@ -274,7 +274,7 @@
       "id": ".prettierrc",
       "path": ".prettierrc",
       "kind": "competing-config",
-      "message": ".prettierrc is Prettier configuration that competes with Configra's.",
+      "message": ".prettierrc is Prettier configuration that competes with Configra's. Replacing it deletes the file, and Configra keeps no copy.",
       "options": [
         "retain",
         "replace"

@@ -39,6 +39,14 @@ describe("planning a manifest", () => {
     expect(plan.state.files["package.json"]?.kind).toBe("fields");
   });
 
+  it("says it adds the fields to a manifest it creates", () => {
+    const plan = createPlan(inputFor({ "src/index.js": "export {};\n" }));
+    const change = plan.changes.find((item) => item.path === "package.json");
+
+    expect(change?.action).toBe("create");
+    expect(change?.reason).toMatch(/^Add \d+ dependency declarations and \d+ scripts$/);
+  });
+
   it("keeps a compatible range and raises a conflict for one outside the tested range", () => {
     const range = createPlan(inputFor(files)).dependencies.npm.add.prettier ?? "";
     const compatible = createPlan(
