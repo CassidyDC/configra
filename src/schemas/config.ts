@@ -45,7 +45,12 @@ export const configSchema = Type.Object(
           "Selected tools. Replaces the default list: editorconfig, gitignore, gitattributes, prettier, markdownlint, and lefthook, plus the tools for the selected languages.",
       }),
     ),
-    commitMessages: Type.Optional(literals(commitMessageModes, "How the commit-msg hook checks subjects.")),
+    commitMessages: Type.Optional(
+      literals(
+        commitMessageModes,
+        "How the commit-msg hook checks subjects. Defaults to plain, or to off without the lefthook tool.",
+      ),
+    ),
     exclusions: Type.Optional(
       Type.Object(
         {

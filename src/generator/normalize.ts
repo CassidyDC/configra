@@ -130,7 +130,9 @@ export function normalizeSelections(
     "tool",
     diagnostics,
   );
-  const commitValue = input.commitMessages ?? saved?.commitMessages ?? "plain";
+  // Commit-message checks run through Lefthook, so they're off by default without it.
+  const commitValue =
+    input.commitMessages ?? saved?.commitMessages ?? (toolList.includes("lefthook") ? "plain" : "off");
 
   if (!commitMessageModes.includes(commitValue as CommitMessageMode)) {
     diagnostics.push({
