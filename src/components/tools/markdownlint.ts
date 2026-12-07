@@ -55,7 +55,7 @@ const competingFiles = [
 ];
 
 /**
- * Renders `.configra/markdownlint-cli2.js`, or `.mjs` outside ESM packages.
+ * Renders `.configra/markdownlint-cli2.mjs`.
  */
 function renderConfigraFile(settings: ResolvedSettings): string {
   const rules = ["    default: true,\n"];
