@@ -35,10 +35,7 @@ import {
   splitLines,
   toPointer,
 } from "../edits.js";
-import { toSavedConfig } from "../normalize.js";
-import { serializeConfig, serializeState } from "../serialize.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
-import type { OwnershipState } from "../../schemas/state.js";
 import { configPath, minimums, nodeEngineRange, packageName, statePath } from "../../constants.js";
 
 import {
@@ -47,12 +44,14 @@ import {
   matchLineEndings,
   parseManifest,
   savedRetain,
+  absorb,
   unwritable,
   type Context,
   type FileWrite,
   type Plan,
   type PlanInput,
 } from "./context.js";
+import { planSelections } from "./selections.js";
 
 export type { FileWrite, Plan, PlanInput };
 export type { DependencyChanges, ScriptSummary };
@@ -980,28 +979,6 @@ export function createPlan(input: PlanInput): Plan {
 
   planRemovals(context, desiredPaths);
 
-  // Keep only the decisions whose conflict this run raised, so a stale retain can't settle a later,
-  // unrelated conflict with the same ID. A retained deletion raises its conflict on every run, so it stays.
-  const raised = new Set(context.conflicts.map((conflict) => conflict.id));
-
-  selections.decisions = Object.fromEntries(Object.entries(selections.decisions).filter(([id]) => raised.has(id)));
-
-  const config = toSavedConfig(selections, input.schemaUrl);
-  const configText = snapshot.read(configPath);
-  let configChanged = true;
-  let configStampChanged = false;
-
-  if (configText !== undefined) {
-    try {
-      const saved = JSON.parse(configText) as JsonValue;
-
-      configChanged = !jsonEqual(withoutKey(saved, "$schema"), withoutKey(config, "$schema"));
-      configStampChanged = !jsonEqual(saved, config);
-    } catch {
-      configChanged = true;
-    }
-  }
-
   const dependencies = dependencyChanges(context.changes);
 
   // Keep every Composer package whose declaration changed until a Composer install reconciles composer.lock,
@@ -1014,57 +991,9 @@ export function createPlan(input: PlanInput): Plan {
     ]),
   ].sort();
 
-  const stateFor = (configraVersion: string): OwnershipState => ({
-    version: 1,
-    configraVersion,
-    files: context.files,
-    ...(pendingComposer.length > 0 ? { pendingComposer } : {}),
-  });
+  const { result: saved, config, state } = planSelections(context, context, pendingComposer);
 
-  const state = stateFor(input.configraVersion);
-  const stateText = snapshot.read(statePath);
-  const stateContent = serializeState(state);
-
-  // The release stamps, the config's `$schema` URL and the state's version, change with every release.
-  // They're written only alongside another change, so a new release alone doesn't read as drift.
-  const stateChanged =
-    stateText === undefined ||
-    textHash(stateText) !== textHash(serializeState(stateFor(stateVersion ?? input.configraVersion)));
-
-  const changed = context.changes.length > 0 || configChanged || stateChanged;
-
-  if (changed && stateVersion !== undefined && stateVersion !== input.configraVersion) {
-    context.diagnostics.push({
-      code: "STATE_VERSION_DIFFERS",
-      severity: "warning",
-      path: statePath,
-      message: `Configra ${stateVersion} last wrote this project; this is ${input.configraVersion}. Review range and file changes in the preview.`,
-    });
-  }
-
-  if (configChanged || (changed && configStampChanged)) {
-    context.changes.push({
-      path: configPath,
-      action: configText === undefined ? "create" : "update",
-      ownership: "selections",
-      reason: "Saved selections",
-      details: [],
-    });
-
-    context.writes.push({ path: configPath, content: serializeConfig(config, configText) });
-  }
-
-  if (changed && (stateText === undefined || textHash(stateText) !== textHash(stateContent))) {
-    context.changes.push({
-      path: statePath,
-      action: stateText === undefined ? "create" : "update",
-      ownership: "state",
-      reason: "Ownership state for Configra's files, lines, and fields",
-      details: [],
-    });
-
-    context.writes.push({ path: statePath, content: stateContent });
-  }
+  absorb(context, saved);
 
   const byPath = (a: { path: string }, b: { path: string }) => a.path.localeCompare(b.path);
 
@@ -1103,17 +1032,6 @@ function withNewFileLineEndings(
       ? { ...write, content: write.content.replaceAll(/\r?\n/g, "\r\n") }
       : write,
   );
-}
-
-/**
- * Returns a JSON object without one key, for comparisons that ignore it.
- */
-function withoutKey(value: JsonValue, key: string): JsonValue {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return value;
-  }
-
-  return Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
 }
 
 /**
