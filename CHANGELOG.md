@@ -64,4 +64,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Correct a package path's case only on a filesystem that ignores case, so a differently cased path on a case-sensitive filesystem is reported as missing instead of matched.
 - Run the Composer update that removes the WordPress standard's installer plugin with `--no-plugins`, so Composer 2.7 doesn't stop because `config.allow-plugins` no longer lists it.
 - Turn commit-message checks off by default when the lefthook tool isn't selected, instead of saving `plain` and warning that no hook checks it.
+- Give the reason when removing owned lines from a file the project keeps, which previewed with no reason.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

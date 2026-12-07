@@ -10,6 +10,9 @@ import { emptyDependencies, mergeDependencies } from "./dependencies.js";
 import { planLines } from "./lines.js";
 import { planManifest, type ManifestPlan } from "./manifest.js";
 
+/** Why the plan removes something Configra owned. */
+const noLongerNeeded = "No longer needed by the selected tools";
+
 /**
  * Plans removal of the files, lines, and fields Configra owned that the selections no longer need, with
  * the dependency declarations removed with them.
@@ -61,14 +64,14 @@ export function planRemovals(base: PlanContext, desiredPaths: ReadonlySet<string
         path,
         action: "delete",
         ownership: "file",
-        reason: "No longer needed by the selected tools",
+        reason: noLongerNeeded,
         details: [],
       });
       context.writes.push({ path, content: null });
     }
 
     if (entry.kind === "lines") {
-      absorb(context, planLines(context, path, [], ""));
+      absorb(context, planLines(context, path, [], noLongerNeeded));
     }
 
     if (entry.kind === "fields") {
