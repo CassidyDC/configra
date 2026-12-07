@@ -122,7 +122,7 @@
         },
         {
           "kind": "add-line",
-          "target": "vendor/"
+          "target": "/vendor/"
         },
         {
           "kind": "add-line",

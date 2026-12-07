@@ -171,6 +171,33 @@ describe("WordPress site checks", () => {
   });
 });
 
+describe(".gitignore in a WordPress site", () => {
+  it("ignores only the root vendor directory, where Composer installs", async () => {
+    const root = tempProject({
+      ...fullSite,
+      "wp-content/themes/brand/assets/vendor/slider.js": "export {};\n",
+      "wp-content/plugins/shop/vendor/autoload.php": "<?php\n",
+    });
+    const packages = ["--package", "wp-content/plugins/shop", "--package", "wp-content/themes/brand"];
+
+    expect((await runJson([...site, ...packages], root)).code).toBe(0);
+
+    const git = (...args: string[]) => spawnSync("git", args, { cwd: root, encoding: "utf8" });
+
+    git("init", "--quiet");
+
+    const ignored = git(
+      "check-ignore",
+      "vendor/autoload.php",
+      "wp-content/themes/brand/assets/vendor/slider.js",
+      "wp-content/plugins/shop/vendor/autoload.php",
+    );
+
+    expect(read(root, ".gitignore").split("\n")).toContain("/vendor/");
+    expect(ignored.stdout.trim().split("\n")).toEqual(["vendor/autoload.php"]);
+  });
+});
+
 describe("composer.json", () => {
   const packages = ["--package", "wp-content/plugins/shop"];
 
