@@ -201,6 +201,75 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
     }
   });
 
+  it.each(["wordpress", "community"])(
+    "passes format:check and lint:phpcs in a fresh CRLF clone with the %s PHP standard",
+    async (standard) => {
+      // A file that passes each standard: the WordPress plugin file, or a PSR-12 class.
+      const greeter = [
+        "<?php",
+        "",
+        "namespace Shop;",
+        "",
+        "class Greeter",
+        "{",
+        "    public function greet(): string",
+        "    {",
+        "        return 'Hello';",
+        "    }",
+        "}",
+        "",
+      ].join("\n");
+      const root = tempProject({
+        "wp-config.php": "<?php\n",
+        ...(standard === "wordpress"
+          ? { [`${plugin}/shop.php`]: site[`${plugin}/shop.php`] as string }
+          : { [`${plugin}/src/Greeter.php`]: greeter }),
+      });
+      const selections = join(root, "..", "selections.json");
+
+      writeFileSync(
+        selections,
+        JSON.stringify({
+          version: 1,
+          project: "wordpress-site",
+          packages: [plugin],
+          languages: ["php"],
+          standards: { php: standard },
+          formatting: { endOfLine: "crlf" },
+        }),
+      );
+
+      const document = await configra(root, "init", "--config", selections, "--install");
+
+      expect(document.exitCode, JSON.stringify(document.diagnostics)).toBe(0);
+
+      // The generated .gitattributes checks every text file out with CRLF.
+      const checkout = join(tempProject(), "checkout");
+
+      for (const args of [
+        ["init", "-q"],
+        ["add", "-A"],
+        ["-c", "user.name=T", "-c", "user.email=t@e.com", "commit", "-qm", "Set up"],
+      ]) {
+        expect(git(root, ...args).status).toBe(0);
+      }
+
+      expect(git(root, "clone", "-q", ".", checkout).status).toBe(0);
+      expect(readFileSync(join(checkout, "wp-config.php"), "utf8")).toBe("<?php\r\n");
+
+      for (const [command, ...args] of [
+        ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+        ["composer", "install", "--no-scripts", "--no-interaction"],
+        ["npm", "run", "format:check"],
+        ["npm", "run", "lint:phpcs"],
+      ] as Array<[string, ...string[]]>) {
+        const result = exec(checkout, command, ...args);
+
+        expect(result.status, `${[command, ...args].join(" ")}: ${result.output}`).toBe(0);
+      }
+    },
+  );
+
   it("installs the community CSS and PHP standards", async () => {
     const root = tempProject({
       "wp-config.php": "<?php\n",

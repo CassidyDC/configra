@@ -360,7 +360,7 @@ describe("conflicts with existing content", () => {
     });
     const plan = planFor(["update", "--dry-run"], root);
 
-    expect(contentOf(plan, ".gitattributes")).toBe("* text=auto eol=crlf\n");
+    expect(contentOf(plan, ".gitattributes")).toBe("* text=auto eol=crlf\r\n");
   });
 
   it.each([

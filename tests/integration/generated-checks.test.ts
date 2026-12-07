@@ -79,8 +79,7 @@ describe.concurrent("a generated project passes its own checks", () => {
     await generateAndCheck(caller, root, { version: 1, project: "node", formatting });
   });
 
-  // Expected to fail until defect 21: Configra writes its new files with LF line endings.
-  it.fails("with CRLF line endings", { timeout: 120_000 }, async () => {
+  it("with CRLF line endings", { timeout: 120_000 }, async () => {
     const { caller, root } = cachedProject({ "README.md": "# Project\r\n\r\nA sample project.\r\n" });
 
     await generateAndCheck(caller, root, { version: 1, project: "node", formatting: { endOfLine: "crlf" } });
