@@ -13,6 +13,7 @@ export type StandardId = "community" | "wordpress";
 export type ToolId =
   | "editorconfig"
   | "gitignore"
+  | "gitattributes"
   | "prettier"
   | "markdownlint"
   | "eslint"
@@ -108,9 +109,18 @@ export interface FileContribution {
  */
 export interface LinesContribution {
   tool: ToolId;
-  path: ".gitignore" | ".prettierignore";
+  path: ".gitignore" | ".gitattributes" | ".prettierignore";
   lines: string[];
   reason: string;
+
+  /**
+   * Recognizes an existing project line that contradicts these lines and describes the conflict. Each
+   * such line needs a decision, and Configra adds these lines only once every one of them is replaced.
+   */
+  contradicts?: (line: string) => string | undefined;
+
+  /** A note reported when the plan adds these lines. */
+  notice?: Diagnostic;
 }
 
 /**

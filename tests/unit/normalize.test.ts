@@ -11,7 +11,7 @@ describe("normalizeSelections", () => {
       languages: ["javascript"],
       ui: [],
       standards: { javascript: "community" },
-      tools: ["editorconfig", "gitignore", "prettier", "markdownlint", "eslint", "lefthook"],
+      tools: ["editorconfig", "gitignore", "gitattributes", "prettier", "markdownlint", "eslint", "lefthook"],
       commitMessages: "plain",
     });
   });
@@ -81,6 +81,7 @@ describe("normalizeSelections", () => {
     expect(defaultTools(["css", "php"])).toEqual([
       "editorconfig",
       "gitignore",
+      "gitattributes",
       "prettier",
       "markdownlint",
       "stylelint",

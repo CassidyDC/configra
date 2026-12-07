@@ -56,6 +56,18 @@
       "details": []
     },
     {
+      "path": ".gitattributes",
+      "action": "create",
+      "ownership": "lines",
+      "reason": "Check out text files with LF line endings on every platform",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "* text=auto eol=lf"
+        }
+      ]
+    },
+    {
       "path": ".gitignore",
       "action": "create",
       "ownership": "lines",
@@ -349,7 +361,14 @@
       "approved": false
     }
   ],
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "PLAN_LINE_ENDINGS_RENORMALIZE",
+      "severity": "info",
+      "path": ".gitattributes",
+      "message": "Files committed with other line endings show as modified once the .gitattributes rule applies. Run `git add --renormalize .` and commit the result to settle them."
+    }
+  ],
   "selections": {
     "version": 1,
     "project": "node",
@@ -363,6 +382,7 @@
     "tools": [
       "editorconfig",
       "gitignore",
+      "gitattributes",
       "prettier",
       "markdownlint",
       "eslint",

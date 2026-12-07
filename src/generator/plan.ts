@@ -13,6 +13,7 @@ import type {
   FileContribution,
   JsonObject,
   JsonValue,
+  LinesContribution,
   ManifestFieldContribution,
   PlannedChange,
   ResolvedCheck,
@@ -333,17 +334,47 @@ function planFile(context: Context, file: FileContribution, adoptedEntries: Set<
 }
 
 /**
+ * How the lines of one line-based file treat the project's other lines.
+ */
+interface LineRules {
+  /** Describes an existing project line that contradicts Configra's lines, as for `.gitattributes`. */
+  contradicts?: LinesContribution["contradicts"];
+
+  /** Notes reported when the plan adds lines. */
+  notices?: Diagnostic[];
+}
+
+/**
  * Plans the lines Configra adds to one line-based file.
  */
-function planLines(context: Context, path: string, desired: string[], reason: string): void {
+function planLines(context: Context, path: string, desired: string[], reason: string, rules: LineRules = {}): void {
   const current = context.input.snapshot.read(path);
   const currentLines = splitLines(current ?? "");
   const previous = context.previous[path];
   const owned = previous?.kind === "lines" ? previous.lines : [];
   const add: string[] = [];
   const keep: string[] = [];
+  const replaced: string[] = [];
+  let blocked = false;
 
-  for (const line of desired) {
+  // A project line that contradicts Configra's lines keeps them out until it's replaced.
+  for (const line of currentLines) {
+    const message = desired.includes(line) || owned.includes(line) ? undefined : rules.contradicts?.(line);
+
+    if (message === undefined) {
+      continue;
+    }
+
+    const decision = addConflict(context, { id: `${path}#${line}`, path, kind: "unowned-content", message });
+
+    if (decision === "replace") {
+      replaced.push(line);
+    } else {
+      blocked = true;
+    }
+  }
+
+  for (const line of blocked ? [] : desired) {
     if (currentLines.includes(line)) {
       if (owned.includes(line) || isPending(context, path)) {
         keep.push(line);
@@ -368,7 +399,14 @@ function planLines(context: Context, path: string, desired: string[], reason: st
     add.push(line);
   }
 
-  const remove = owned.filter((line) => !desired.includes(line) && currentLines.includes(line));
+  const remove = [
+    ...owned.filter((line) => (blocked || !desired.includes(line)) && currentLines.includes(line)),
+    ...replaced,
+  ];
+
+  if (add.length > 0) {
+    context.diagnostics.push(...(rules.notices ?? []));
+  }
 
   if (add.length > 0 || remove.length > 0) {
     const details: ChangeDetail[] = [
@@ -941,19 +979,28 @@ export function createPlan(input: PlanInput): Plan {
       planFile(context, file, adoptedEntries);
     }
 
-    const linesByPath = new Map<string, { lines: string[]; reasons: string[] }>();
+    const linesByPath = new Map<string, { lines: string[]; reasons: string[]; rules: LineRules }>();
 
     for (const contribution of contributions.flatMap((item) => item.lines)) {
-      const existing = linesByPath.get(contribution.path) ?? { lines: [], reasons: [] };
+      const existing = linesByPath.get(contribution.path) ?? { lines: [], reasons: [], rules: { notices: [] } };
 
       existing.lines.push(...contribution.lines.filter((line) => !existing.lines.includes(line)));
       existing.reasons.push(contribution.reason);
+
+      if (contribution.contradicts) {
+        existing.rules.contradicts = contribution.contradicts;
+      }
+
+      if (contribution.notice) {
+        existing.rules.notices?.push(contribution.notice);
+      }
+
       linesByPath.set(contribution.path, existing);
     }
 
-    for (const [path, { lines, reasons }] of [...linesByPath].sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [path, { lines, reasons, rules }] of [...linesByPath].sort(([a], [b]) => a.localeCompare(b))) {
       desiredPaths.add(path);
-      planLines(context, path, lines, reasons.join("; "));
+      planLines(context, path, lines, reasons.join("; "), rules);
     }
 
     const packageFields = [

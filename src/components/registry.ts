@@ -10,6 +10,7 @@ import type { ProjectDefinition } from "./projects/types.js";
 import { wordpressSiteProject } from "./projects/wordpress-site.js";
 import { editorconfigTool } from "./tools/editorconfig.js";
 import { eslintTool } from "./tools/eslint.js";
+import { gitattributesTool } from "./tools/gitattributes.js";
 import { gitignoreTool } from "./tools/gitignore.js";
 import { lefthookTool } from "./tools/lefthook.js";
 import { markdownlintTool } from "./tools/markdownlint.js";
@@ -30,6 +31,7 @@ export { languages, uis };
 export const tools: Record<ToolId, ToolDefinition> = {
   editorconfig: editorconfigTool,
   gitignore: gitignoreTool,
+  gitattributes: gitattributesTool,
   prettier: prettierTool,
   markdownlint: markdownlintTool,
   eslint: eslintTool,
@@ -53,7 +55,14 @@ export const toolIds = Object.keys(tools) as ToolId[];
 export const commitMessageModes = ["plain", "conventional", "off"] as const;
 
 /** Tools every setup gets unless the selection removes them. */
-export const universalTools: ToolId[] = ["editorconfig", "gitignore", "prettier", "markdownlint", "lefthook"];
+export const universalTools: ToolId[] = [
+  "editorconfig",
+  "gitignore",
+  "gitattributes",
+  "prettier",
+  "markdownlint",
+  "lefthook",
+];
 
 /**
  * The supported standard combinations. JavaScript and TypeScript share one ESLint installation, so they

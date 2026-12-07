@@ -70,7 +70,10 @@ export const commands: CommandSpec[] = [
     examples: [
       { command: "configra update --dry-run --exit-code", description: "Fail in CI when generated files have drifted" },
       { command: "configra update --install", description: "Apply saved selections and install dependencies" },
-      { command: "configra update --tools=editorconfig,gitignore,prettier", description: "Replace the tool list" },
+      {
+        command: "configra update --tools=editorconfig,gitignore,gitattributes,prettier",
+        description: "Replace the tool list",
+      },
     ],
   },
 ];
