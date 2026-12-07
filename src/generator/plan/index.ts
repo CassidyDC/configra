@@ -6,7 +6,6 @@
 import semver from "semver";
 import type {
   Contribution,
-  Diagnostic,
   JsonValue,
   ManifestFieldContribution,
   ResolvedCheck,
@@ -18,20 +17,13 @@ import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/to
 import { renderCommand } from "../../components/tools/shared.js";
 import type { Snapshot } from "../../platform/filesystem.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
-import { getAt, toPointer } from "../edits.js";
+import { getAt } from "../edits.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
 import { minimums, nodeEngineRange, packageName, statePath } from "../../constants.js";
 
-import {
-  addConflict,
-  parseManifest,
-  absorb,
-  type Context,
-  type FileWrite,
-  type Plan,
-  type PlanInput,
-} from "./context.js";
+import { parseManifest, absorb, type Context, type FileWrite, type Plan, type PlanInput } from "./context.js";
 import { emptyDependencies, managedNames, mergeDependencies, sortDependencies } from "./dependencies.js";
+import { planCompeting } from "./competing.js";
 import { planEntry } from "./entries.js";
 import { planOwnedFile } from "./files.js";
 import { planLines, type LineRules } from "./lines.js";
@@ -225,97 +217,19 @@ export function createPlan(input: PlanInput): Plan {
     }
   }
 
-  const plannedFiles = new Set(files.map((file) => file.path));
-  const adoptedEntries = new Set<string>();
-  const fieldRemovals: string[][] = [];
+  const competing = planCompeting(context, contributions, files);
 
-  // Competing configuration that would shadow or replace Configra's files.
-  const seen = new Set<string>();
+  absorb(context, competing);
 
-  for (const competing of contributions.flatMap((contribution) => contribution.competing)) {
-    const key = `${competing.path}#${competing.field?.join(".") ?? ""}`;
-
-    if (seen.has(key) || plannedFiles.has(competing.path)) {
-      continue;
-    }
-
-    seen.add(key);
-
-    if (competing.field) {
-      if (!hasJsonField(snapshot.read(competing.path), competing.field)) {
-        continue;
-      }
-
-      const id = `${competing.path}#${toPointer(competing.field)}`;
-
-      const decision = addConflict(context, {
-        id,
-        path: competing.path,
-        kind: "competing-config",
-        message: `${competing.path} has a "${competing.field.join(".")}" field that ${tools[competing.tool].label} reads instead of Configra's file.`,
-      });
-
-      if (decision === "replace") {
-        fieldRemovals.push(competing.field);
-      } else if (decision === "retain") {
-        context.diagnostics.push(retainedCompetingDiagnostic(competing.tool, id));
-      }
-
-      continue;
-    }
-
-    if (!snapshot.exists(competing.path)) {
-      continue;
-    }
-
-    if (context.previous[competing.path]?.kind === "entry") {
-      adoptedEntries.add(competing.tool);
-      context.files[competing.path] = { kind: "entry" };
-      desiredPaths.add(competing.path);
-      const suggested =
-        files.find((file) => file.tool === competing.tool && file.ownership === "entry")?.path ?? "another name";
-
-      // A `.js` entry file with ESM syntax fails to load once package.json declares CommonJS. Without a
-      // declared type, Node.js detects the syntax and still loads it.
-      context.diagnostics.push({
-        code: "ENTRY_RENAME_SUGGESTED",
-        severity: "warning",
-        path: competing.path,
-        message:
-          settings.moduleType === "commonjs" && competing.path.endsWith(".js")
-            ? `${competing.path} is the project's ${tools[competing.tool].label} entry file, and it uses ESM syntax, so it no longer loads now that package.json declares "type": "commonjs". Rename it to ${suggested}.`
-            : `${competing.path} is the project's ${tools[competing.tool].label} entry file. It still loads, but ${suggested} matches the package's module type. Rename it if you like.`,
-      });
-
-      continue;
-    }
-
-    const decision = addConflict(context, {
-      id: competing.path,
-      path: competing.path,
-      kind: "competing-config",
-      message: `${competing.path} is ${tools[competing.tool].label} configuration that competes with Configra's.`,
-    });
-
-    if (decision === "replace") {
-      context.changes.push({
-        path: competing.path,
-        action: "delete",
-        ownership: "file",
-        reason: "Remove competing configuration",
-        details: [],
-      });
-      context.writes.push({ path: competing.path, content: null });
-    } else if (decision === "retain") {
-      context.diagnostics.push(retainedCompetingDiagnostic(competing.tool, competing.path));
-    }
+  for (const path of Object.keys(competing.files)) {
+    desiredPaths.add(path);
   }
 
   for (const file of files) {
     desiredPaths.add(file.path);
     absorb(
       context,
-      file.ownership === "entry" ? planEntry(context, file, adoptedEntries) : planOwnedFile(context, file),
+      file.ownership === "entry" ? planEntry(context, file, competing.adoptedEntries) : planOwnedFile(context, file),
     );
   }
 
@@ -355,9 +269,9 @@ export function createPlan(input: PlanInput): Plan {
     ...contributions.flatMap((contribution) => contribution.fields),
   ].filter((field) => field.manifest === "package.json");
 
-  if (packageFields.length > 0 || context.previous["package.json"] || fieldRemovals.length > 0) {
+  if (packageFields.length > 0 || context.previous["package.json"] || competing.fieldRemovals.length > 0) {
     desiredPaths.add("package.json");
-    takeManifest(planManifest(context, "package.json", packageFields, fieldRemovals));
+    takeManifest(planManifest(context, "package.json", packageFields, competing.fieldRemovals));
   }
 
   const composerFields = contributions
@@ -423,33 +337,6 @@ function withNewFileLineEndings(
       ? { ...write, content: write.content.replaceAll(/\r?\n/g, "\r\n") }
       : write,
   );
-}
-
-/**
- * Returns whether JSON text has a value at a key path. Invalid JSON has no fields.
- */
-function hasJsonField(text: string | undefined, path: readonly string[]): boolean {
-  if (text === undefined) {
-    return false;
-  }
-
-  try {
-    return getAt(JSON.parse(text) as JsonValue, path) !== undefined;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Reports that keeping competing configuration leaves the tool unusable as configured.
- */
-function retainedCompetingDiagnostic(tool: keyof typeof tools, id: string): Diagnostic {
-  return {
-    code: "PLAN_RETAINED_CONFIG_INCOMPATIBLE",
-    severity: "error",
-    path: id,
-    message: `Keeping ${id} means ${tools[tool].label} won't load Configra's settings. Remove ${tool} from the tool list, or replace the existing configuration.`,
-  };
 }
 
 /**
