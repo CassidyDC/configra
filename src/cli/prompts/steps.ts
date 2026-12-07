@@ -49,6 +49,7 @@ export interface Answers {
 export type StepId =
   | "project"
   | "packages"
+  | "nested"
   | "layout"
   | "customize"
   | "languages"
@@ -83,9 +84,16 @@ export function offersLayout(answers: Answers): boolean {
 /**
  * Returns whether the wizard asks a step for these answers.
  */
-export function asksStep(step: StepId, answers: Answers): boolean {
+export function asksStep(step: StepId, answers: Answers, discovery: Discovery): boolean {
+  const { usesPackages } = projects[answers.project];
+
   if (step === "packages") {
-    return projects[answers.project].usesPackages;
+    return usesPackages;
+  }
+
+  // Another project offers its directories that hold a manifest of their own, and any already selected.
+  if (step === "nested") {
+    return !usesPackages && (discovery.packages.length > 0 || answers.packages.length > 0);
   }
 
   return step !== "layout" || offersLayout(answers);
@@ -178,7 +186,7 @@ function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
 export const steps: Record<StepId, Step> = {
   project: {
     label: "Project preset",
-    dependents: ["packages", "layout", "customize", "names"],
+    dependents: ["packages", "nested", "layout", "customize", "names"],
     async ask(answers, discovery, prompter) {
       const suggested = suggestedPreset(discovery.wordpress.kind);
 
@@ -242,6 +250,24 @@ export const steps: Record<StepId, Step> = {
       });
 
       return packages === canceled ? canceled : { ...answers, packages };
+    },
+  },
+  nested: {
+    label: "Directories with their own setup",
+    async ask(answers, discovery, prompter) {
+      const candidates = [...new Set([...discovery.packages, ...answers.packages])].sort();
+
+      const packages = await prompter.multiselect<string>({
+        message:
+          "Which directories should get their own config files, scripts, and installed tools? The root checks the rest, and everything when none is selected.",
+        choices: candidates.map((path) => ({ value: path, label: path })),
+        initial: answers.packages,
+      });
+
+      // Only the nested layout gives a directory of these projects its own setup.
+      return packages === canceled
+        ? canceled
+        : { ...answers, packages, layout: packages.length > 0 ? "nested" : "single" };
     },
   },
   layout: {
@@ -487,11 +513,10 @@ export const steps: Record<StepId, Step> = {
 /**
  * Lists the steps whose answers can change, in the order the wizard asks them.
  */
-export function answerSteps(answers: Answers): StepId[] {
+export function answerSteps(answers: Answers, discovery: Discovery): StepId[] {
   return [
     "project",
-    ...(asksStep("packages", answers) ? (["packages"] as const) : []),
-    ...(asksStep("layout", answers) ? (["layout"] as const) : []),
+    ...(["packages", "nested", "layout"] as const).filter((step) => asksStep(step, answers, discovery)),
     "languages",
     "ui",
     ...(answers.languages.length > 0 ? (["standards"] as const) : []),
@@ -513,7 +538,7 @@ export async function askAgain(
   let current = answers;
 
   for (const next of [step, ...(steps[step].dependents ?? [])]) {
-    if (!asksStep(next, current)) {
+    if (!asksStep(next, current, discovery)) {
       continue;
     }
 
@@ -540,7 +565,7 @@ export async function reviseAnswer(
   const step = await prompter.select<StepId | "back" | "cancel">({
     message: "Which answer do you want to change?",
     choices: [
-      ...answerSteps(answers).map((id) => ({ value: id, label: steps[id].label })),
+      ...answerSteps(answers, discovery).map((id) => ({ value: id, label: steps[id].label })),
       { value: "back", label: "Back to the review", hint: "keep these answers" },
       { value: "cancel", label: "Cancel", hint: "leave the project untouched" },
     ],

@@ -40,6 +40,30 @@ const examples: Array<{
     selections: { version: 1, project: "node", standards: { javascript: "wordpress" } },
   },
   {
+    name: "node-nested",
+    description:
+      "A Node.js project in the nested layout: an app with TypeScript and React, a library with a tool directory inside it, and a PHP service, each with its own tooling.",
+    selections: {
+      version: 1,
+      project: "node",
+      layout: "nested",
+      packages: ["apps/web", "packages/api", "packages/api/tools/gen", "services/billing"],
+      overrides: {
+        "apps/web": { languages: ["typescript", "css"], ui: ["react"] },
+        "packages/api": { formatting: { lineWidth: 100 } },
+        "services/billing": { languages: ["php"], php: { targetVersion: "8.3" } },
+      },
+    },
+    files: {
+      "index.js": "export const root = 1;\n",
+      "apps/web/package.json": '{\n  "name": "web",\n  "private": true,\n  "type": "module"\n}\n',
+      "apps/web/src/title.tsx": "export function Title() {\n  return <h1>Hello</h1>;\n}\n",
+      "packages/api/src/index.js": "export const api = 1;\n",
+      "packages/api/tools/gen/index.js": "export const gen = 1;\n",
+      "services/billing/src/Invoice.php": "<?php\n\ndeclare(strict_types=1);\n",
+    },
+  },
+  {
     name: "wordpress-site",
     description: "A full WordPress site that checks one plugin and one theme beside an unselected plugin.",
     selections: {

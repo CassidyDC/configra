@@ -39,7 +39,7 @@ Each tool gets two files. Configra owns the file in `.configra/`, such as `.conf
 
 ### Setup wizard
 
-In a terminal, `configra init` with no saved config and no selection flags opens the setup wizard. It suggests a preset, languages, and UI from the project's files, and lets you accept the preset's defaults in one step or customize each choice. For a WordPress site with selected directories, it also asks whether their checks live at the site root or in each directory, which is the [nested layout](#nested-layout). After the preview, choose an outcome:
+In a terminal, `configra init` with no saved config and no selection flags opens the setup wizard. It suggests a preset, languages, and UI from the project's files, and lets you accept the preset's defaults in one step or customize each choice. For a WordPress site with selected directories, it also asks whether their checks live at the site root or in each directory, which is the [nested layout](#nested-layout). In another project, it asks which of the directories that hold their own `package.json` or `composer.json` should get their own setup. After the preview, choose an outcome:
 
 - **Generate files** saves `.configra/config.json` and writes the tooling files.
 - **Generate and install** also installs the declared dependencies.
@@ -84,15 +84,34 @@ configra init --project wordpress-plugin
 
 ### Nested layout
 
-`--layout nested` sets up each selected plugin and theme directory of a site as a project of its own. The default `single` layout checks them all from the root with one set of settings.
+`--layout nested` sets up each selected directory as a project of its own, in any preset. The default `single` layout checks everything from the root with one set of settings: a site's selected plugins and themes, or the whole of any other project.
 
 ```sh
 configra init --project wordpress-site --layout nested --package wp-content/plugins/example --package wp-content/themes/example
+configra init --project node --layout nested --package apps/web --package services/billing
 ```
 
-- Each selected directory gets its own `.configra/` folder, entry files, `package.json` scripts, and `composer.json`, with the `wordpress-plugin` or `wordpress-theme` preset. Its checks run from its own directory, so an editor opened on the plugin or theme alone finds its configuration. The site root keeps the saved selections, the ownership state, `lefthook.yml`, and `.gitattributes` for every directory, so always run Configra from the root.
-- A directory inherits the site's languages, UI frameworks, standards, tools, formatting, and exclusions. Its PHP target and minimum WordPress version come from its own header, so directories that support different versions are each checked against their own.
-- Change one directory's settings under `overrides` in `.configra/config.json`, keyed by its path. `standards` and `formatting` merge with the inherited values. `languages`, `ui`, and `tools` replace the inherited lists. `php.targetVersion`, `php.phpstanLevel`, and `wordpress.minimumVersion` replace the detected values. Configra fills in each directory's `project`. A site can use the WordPress standards while one plugin uses the community JavaScript rules:
+- Each selected directory gets its own `.configra/` folder, entry files, `package.json` scripts, and, for the PHP tools, `composer.json`. Its checks run from its own directory, so an editor opened on the directory alone finds its configuration. The root keeps the saved selections, the ownership state, `lefthook.yml`, and `.gitattributes` for every directory, so always run Configra from the root.
+- Select a directory by its path from the root. A selected directory can sit inside another one, such as `packages/api/tools/gen` inside `packages/api`. It then belongs to that directory in every way the others belong to the root. In a project that isn't a site, the wizard offers the directories that hold a `package.json` or `composer.json` of their own, and a dry run lists them under `discovery.packages`.
+- A directory inherits the languages, UI frameworks, standards, tools, formatting, and exclusions of the directory around it, or of the root. A plugin or theme of a site gets the `wordpress-plugin` or `wordpress-theme` preset. In another project, a directory with a plugin or theme header gets that preset and starts from its defaults, and any other directory gets the project's preset. Configra saves each directory's preset as `project` under `overrides`.
+- Change one directory's settings under `overrides` in `.configra/config.json`, keyed by its path. `standards` and `formatting` merge with the inherited values. `languages`, `ui`, and `tools` replace the inherited lists, and a language the directory adds brings its default tools. `php.targetVersion`, `php.phpstanLevel`, and `wordpress.minimumVersion` replace the inherited or detected values. A Node.js project can give one directory TypeScript and React and another PHP:
+
+  ```json
+  {
+    "project": "node",
+    "layout": "nested",
+    "packages": ["apps/web", "services/billing"],
+    "overrides": {
+      "apps/web": { "languages": ["typescript", "css"], "ui": ["react"] },
+      "services/billing": { "languages": ["php"], "php": { "targetVersion": "8.3" } }
+    }
+  }
+  ```
+
+- At the root, `lint`, `lint:fix`, `format:check`, and `format` run the root's own checks and then the script of the same name in each directory directly inside it, once, through `npm --prefix`. A directory that holds selected directories does the same for them, so each one is visited once. `lint:local` runs only the checks of the directory it's in. In a site, the root's own checks cover the root files and any selected single file, such as a must-use plugin. In another project, they cover everything outside the selected directories.
+- The root's `lefthook.yml` routes staged files. Each directory's tools run in that directory on the staged files inside it, and the tools of the directories around it skip them. A directory has no hooks of its own, so the project's Git repository must track it. A directory with its own repository can't be selected, and every check skips it. Run Configra inside it instead.
+- `--install` installs each directory's tools in that directory, so each one has its own `node_modules/`, `vendor/`, and lockfiles. After cloning, install at the root and in each directory.
+- In a site, a directory's PHP target and minimum WordPress version come from its own header, so directories that support different versions are each checked against their own. Each directory's PHPStan analyses that directory and scans the site's other plugins and themes for their functions and classes. A site can use the WordPress standards while one plugin uses the community JavaScript rules:
 
   ```json
   {
@@ -104,11 +123,8 @@ configra init --project wordpress-site --layout nested --package wp-content/plug
   }
   ```
 
-- At the root, `lint`, `lint:fix`, `format:check`, and `format` run the root's own checks and then each directory's script of the same name once, through `npm --prefix`. `lint:local` runs only the root's own checks, which cover the root files and any selected single file, such as a must-use plugin. The same scripts in a directory check that directory alone.
-- The root's `lefthook.yml` routes staged files. Each directory's tools run in that directory on the staged files inside it, and the root's tools skip them. A directory has no hooks of its own, so the site's Git repository must track it. A plugin or theme with its own repository can't be selected, and every check skips it. Run Configra inside it with the `wordpress-plugin` or `wordpress-theme` preset instead.
-- `--install` installs each directory's tools in that directory, so each one has its own `node_modules/`, `vendor/`, and lockfiles. After cloning, install at the root and in each directory.
-- Each directory's PHPStan analyses that directory and scans the site's other plugins and themes for their functions and classes.
-- `--layout single` moves the checks back to the root. Configra removes each directory's tooling files that are unchanged and raises a conflict for each one you've edited. The entry files, manifests, lockfiles, and installed packages in each directory aren't Configra's, so they stay. Delete the entry files, which load files that are gone and would stop the root's checks, and whatever else the plugin or theme doesn't need. The overrides stay saved, though the single layout doesn't apply them, so `--layout nested` restores each directory's settings, and `PLAN_PACKAGE_TOOLING_REMOVED` names each directory that loses its tooling. Deselecting a directory removes its tooling the same way.
+- In a site, `--layout single` moves the checks back to the root, and the overrides stay saved, though the single layout doesn't apply them, so `--layout nested` restores each directory's settings. Another project takes no selected directories in the single layout, so clear them with `--layout single --package=`, which also drops their overrides. Deselecting one directory works the same way in every project.
+- When a directory loses its tooling, Configra removes its tooling files that are unchanged and raises a conflict for each one you've edited. The entry files, manifests, lockfiles, and installed packages in the directory aren't Configra's, so they stay. Delete the entry files, which load files that are gone and would stop the checks that now cover the directory, and whatever else the directory doesn't need. `PLAN_PACKAGE_TOOLING_REMOVED` names each directory that loses its tooling and says which tooling checks it afterwards.
 - The tooling files sit inside the plugin or theme, so keep them out of release archives. For `wp dist-archive`, add them to the directory's `.distignore`, along with `node_modules` and, when the plugin or theme ships no Composer packages of its own, `vendor`:
 
   ```text

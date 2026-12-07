@@ -1,0 +1,59 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "node",
+  "layout": "nested",
+  "packages": [
+    "apps/web",
+    "packages/api",
+    "packages/api/tools/gen",
+    "services/billing"
+  ],
+  "overrides": {
+    "apps/web": {
+      "languages": [
+        "typescript",
+        "css"
+      ],
+      "ui": [
+        "react"
+      ],
+      "project": "node"
+    },
+    "packages/api": {
+      "formatting": {
+        "lineWidth": 100
+      },
+      "project": "node"
+    },
+    "packages/api/tools/gen": {
+      "project": "node"
+    },
+    "services/billing": {
+      "languages": [
+        "php"
+      ],
+      "php": {
+        "targetVersion": "8.3"
+      },
+      "project": "node"
+    }
+  },
+  "languages": [
+    "javascript"
+  ],
+  "ui": [],
+  "standards": {
+    "javascript": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "lefthook"
+  ],
+  "commitMessages": "plain"
+}

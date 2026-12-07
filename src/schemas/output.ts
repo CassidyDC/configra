@@ -107,6 +107,10 @@ const discoverySchema = Type.Object(
         description: "Plugins and themes that are symbolic links, which Configra doesn't check.",
       }),
     }),
+    packages: Type.Array(Type.String(), {
+      description:
+        "Directories below the root that hold a package.json or composer.json of their own, which the nested layout can set up as packages.",
+    }),
     repositories: Type.Array(Type.String()),
     languages: Type.Array(literals(languageIds)),
     ui: Type.Array(literals(uiIds)),

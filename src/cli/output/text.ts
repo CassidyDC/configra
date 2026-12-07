@@ -195,6 +195,10 @@ export function renderText(document: OutputDocument, style: Style, target: strin
       lines.push(`  candidates          ${discovery.wordpress.candidates.join(", ") || "(none)"}`);
     }
 
+    if (discovery.packages.length > 0) {
+      lines.push(`  nested candidates   ${discovery.packages.join(", ")}`);
+    }
+
     if (discovery.packageManagers.length > 0) {
       lines.push(`  package managers    ${discovery.packageManagers.join(", ")}`);
     }

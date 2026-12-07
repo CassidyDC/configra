@@ -157,8 +157,8 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
 
   prompter.intro(command === "init" ? "Set up Configra" : "Change the Configra setup");
 
-  for (const step of ["project", "packages", "layout", "customize", "names"] as const) {
-    if (!asksStep(step, answers)) {
+  for (const step of ["project", "packages", "nested", "layout", "customize", "names"] as const) {
+    if (!asksStep(step, answers, discovery)) {
       continue;
     }
 

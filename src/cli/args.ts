@@ -210,6 +210,9 @@ export function parseCliArgs(argv: readonly string[]): ParseResult {
   const bool = (name: string) => values[name] === true;
   const list = (name: string) => values[name] as string[] | undefined;
 
+  // An empty value clears the saved list, as it does for the comma-separated lists.
+  const packages = list("package")?.filter((path) => path.trim() !== "");
+
   const args: ParsedArgs = {
     command,
     help: bool("help"),
@@ -233,7 +236,7 @@ export function parseCliArgs(argv: readonly string[]): ParseResult {
   assign("cwd", str("cwd"));
   assign("config", str("config"));
   assign("project", str("project"));
-  assign("packages", list("package"));
+  assign("packages", packages);
   assign("layout", str("layout"));
   assign("languages", splitList(str("languages")));
   assign("ui", splitList(str("ui")));

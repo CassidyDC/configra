@@ -13,6 +13,7 @@ import type {
   Selections,
   StandardId,
   ToolId,
+  WordPressPackageSettings,
 } from "../contracts.js";
 import { projects, tools } from "../components/registry.js";
 import { toolIds } from "../ids.js";
@@ -43,6 +44,12 @@ export interface PackageNode {
 
   /** For a plugin or theme of a site, the content directories PHPStan scans, relative to the package. */
   scanParents: string[];
+
+  /**
+   * The text domain and prefix the project saves for it. A package inside a plugin or theme takes that
+   * plugin's or theme's instead, so it has none of its own.
+   */
+  names?: WordPressPackageSettings;
 }
 
 export interface PackageGraph {
@@ -115,7 +122,7 @@ function packageConfig(
   overrides: PackageOverrides,
   versions: { php?: string; wordpress?: string },
   repositories: readonly string[],
-): { config: SavedConfig; rootOnly: ToolId[] } {
+): { config: SavedConfig; rootOnly: ToolId[]; ownNames: boolean } {
   const preset = projects[project];
 
   // A site's selections are made for its plugins and themes. Elsewhere, a package with another preset
@@ -150,7 +157,8 @@ function packageConfig(
   const minimumVersion = overrides.wordpress?.minimumVersion ?? versions.wordpress ?? parent.wordpress.minimumVersion;
 
   // A package inside a plugin or theme is part of it, so it keeps that plugin's or theme's names.
-  const names = root.wordpress.packages[id] ?? (inherits ? parent.wordpress.packages["."] : undefined);
+  const inherited = inherits ? parent.wordpress.packages["."] : undefined;
+  const names = root.wordpress.packages[id] ?? inherited;
   const scanRemoved = parent.php.scanDirectories.remove.map((entry) => posix.relative(relative, entry));
 
   const config: SavedConfig = {
@@ -175,7 +183,11 @@ function packageConfig(
     },
   };
 
-  return { config, rootOnly };
+  return {
+    config,
+    rootOnly,
+    ownNames: preset.rootPackage !== undefined && (root.wordpress.packages[id] !== undefined || !inherited),
+  };
 }
 
 /**
@@ -222,7 +234,16 @@ export function buildGraph(root: Selections, snapshot: Snapshot, repositories: r
 
     const versions = projects[project].rootPackage ? declaredVersions(snapshot, path) : {};
     const nested = repositories.filter((repository) => inside(repository, path));
-    const { config, rootOnly } = packageConfig(root, parent, path, relative, project, overrides, versions, nested);
+    const { config, rootOnly, ownNames } = packageConfig(
+      root,
+      parent,
+      path,
+      relative,
+      project,
+      overrides,
+      versions,
+      nested,
+    );
 
     for (const tool of rootOnly) {
       diagnostics.push({
@@ -256,6 +277,8 @@ export function buildGraph(root: Selections, snapshot: Snapshot, repositories: r
 
     const detected = withWordPressDefaults({ ...normalized.selections, decisions }, snapshot.within(path));
 
+    const names = ownNames ? detected.selections.wordpress.packages["."] : undefined;
+
     diagnostics.push(...detected.diagnostics.map((diagnostic) => ({ ...diagnostic, path })));
     packages.push({
       id: path,
@@ -264,6 +287,7 @@ export function buildGraph(root: Selections, snapshot: Snapshot, repositories: r
       children: [],
       selections: detected.selections,
       scanParents: projects[root.project].usesPackages ? scanParentsOf(path) : [],
+      ...(names ? { names } : {}),
     });
     parentNode?.children.push(relative);
   }
