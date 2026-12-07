@@ -1,7 +1,0 @@
-{
-	"version": 1,
-	"project": "wordpress-site",
-	"layout": "single",
-	"capabilities": ["react", "typescript"],
-	"packages": []
-}

@@ -29,6 +29,6 @@ export default {
     "strong-style": false,
     "ul-indent": false,
   },
-  ignores: ["**/node_modules/**", "**/vendor/**", "**/build/**", "**/dist/**", "**/.configra/**", "**/.cache/**", "**/*.min.js", "**/*.min.css", "**/dev/docs/references/previous-code/**", "**/examples/**", "**/.build/**", "**/coverage/**"],
+  ignores: ["**/node_modules/**", "**/vendor/**", "**/build/**", "**/dist/**", "**/.configra/**", "**/.cache/**", "**/*.min.js", "**/*.min.css", "**/examples/**", "**/coverage/**"],
   gitignore: true,
 };

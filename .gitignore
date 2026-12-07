@@ -6,7 +6,6 @@
 *.tgz
 
 # Caches and reports
-/.build
 /coverage
 
 # Personal overrides

@@ -1,9 +1,0 @@
-**/node_modules/**
-**/vendor/**
-**/.git/**
-**/dist/**
-**/build/**
-**/.phpstan-cache/**
-.configra-state.json
-package-lock.json
-composer.lock
