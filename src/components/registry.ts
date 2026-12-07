@@ -3,7 +3,7 @@
  * parser, validator, and help output all read these definitions.
  */
 
-import type { LanguageId, PresetId, StandardId, ToolId, UiId } from "../contracts.js";
+import { type LanguageId, type PresetId, type StandardId, type ToolId } from "../ids.js";
 import { languages } from "./languages/index.js";
 import { nodeProject } from "./projects/node.js";
 import type { ProjectDefinition } from "./projects/types.js";
@@ -20,15 +20,15 @@ import { stylelintTool } from "./tools/stylelint.js";
 import type { ToolDefinition } from "./tools/types.js";
 import { uis } from "./ui/index.js";
 
-export const projects: Record<PresetId, ProjectDefinition> = {
+export const projects = {
   node: nodeProject,
   "wordpress-site": wordpressSiteProject,
-};
+} satisfies Record<PresetId, ProjectDefinition>;
 
 export { languages, uis };
 
-/** Tools in the order they appear in previews, scripts, and hooks. */
-export const tools: Record<ToolId, ToolDefinition> = {
+/** Tools in the order of `toolIds`. */
+export const tools = {
   editorconfig: editorconfigTool,
   gitignore: gitignoreTool,
   gitattributes: gitattributesTool,
@@ -40,19 +40,7 @@ export const tools: Record<ToolId, ToolDefinition> = {
   phpcs: phpcsTool,
   phpstan: phpstanTool,
   lefthook: lefthookTool,
-};
-
-export const presetIds = Object.keys(projects) as PresetId[];
-
-export const languageIds = Object.keys(languages) as LanguageId[];
-
-export const uiIds = Object.keys(uis) as UiId[];
-
-export const standardIds: StandardId[] = ["community", "wordpress"];
-
-export const toolIds = Object.keys(tools) as ToolId[];
-
-export const commitMessageModes = ["plain", "conventional", "off"] as const;
+} satisfies Record<ToolId, ToolDefinition>;
 
 /** Tools every setup gets unless the selection removes them. */
 export const universalTools: ToolId[] = [

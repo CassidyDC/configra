@@ -1,0 +1,46 @@
+/**
+ * The supported IDs, each list declared once. The unions derive from these lists, and the registries,
+ * schemas, argument parser, and help output read them.
+ */
+
+/** Project presets. */
+export const presetIds = ["node", "wordpress-site"] as const;
+
+export type PresetId = (typeof presetIds)[number];
+
+/** Languages. */
+export const languageIds = ["javascript", "typescript", "css", "php"] as const;
+
+export type LanguageId = (typeof languageIds)[number];
+
+/** UI frameworks. */
+export const uiIds = ["react"] as const;
+
+export type UiId = (typeof uiIds)[number];
+
+/** Coding standards. */
+export const standardIds = ["community", "wordpress"] as const;
+
+export type StandardId = (typeof standardIds)[number];
+
+/** Tools in the order they appear in previews, scripts, and hooks. */
+export const toolIds = [
+  "editorconfig",
+  "gitignore",
+  "gitattributes",
+  "prettier",
+  "markdownlint",
+  "eslint",
+  "stylelint",
+  "php-lint",
+  "phpcs",
+  "phpstan",
+  "lefthook",
+] as const;
+
+export type ToolId = (typeof toolIds)[number];
+
+/** How the commit-msg hook checks subjects. */
+export const commitMessageModes = ["plain", "conventional", "off"] as const;
+
+export type CommitMessageMode = (typeof commitMessageModes)[number];

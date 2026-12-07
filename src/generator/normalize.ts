@@ -15,18 +15,13 @@ import type {
   UiId,
 } from "../contracts.js";
 import {
-  commitMessageModes,
-  languageIds,
-  presetIds,
   projects,
   sharedStandardGroups,
-  standardIds,
   supportedStandardCombinations,
-  toolIds,
   tools,
-  uiIds,
   universalTools,
 } from "../components/registry.js";
+import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
 import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
 import type { SavedConfig } from "./state/schemas.js";
