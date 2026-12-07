@@ -1,11 +1,14 @@
 # Release
-# Publishes the version a GitHub release names to npm with trusted publishing and provenance. It packs one
-# tarball, tests that file in a clean consumer, and publishes the same file.
+# Stages the version a GitHub release names on npm with provenance. It runs the CI gates and the consumer
+# installs, packs one tarball and tests that file in a clean consumer, and stages the same file from a job
+# that only publishes. A maintainer then approves the staged release on npmjs.com with 2FA.
 #
-# Setup: on npmjs.com, add a trusted publisher for this repository with the workflow file release.yml and
-# the environment npm. Then create a GitHub release whose tag is v<version from package.json>.
+# Setup: create the npm environment with a required reviewer. Before the package exists, store a stage-only
+# granular token as the NPM_STAGE_TOKEN secret in that environment. Once it exists, add a trusted publisher
+# for this repository with the workflow file release.yml and the environment npm, and remove the secret.
+# Then create a GitHub release whose tag is v<version from package.json>.
 #
-# Reference: https://docs.npmjs.com/trusted-publishers
+# Reference: https://docs.npmjs.com/staged-publishing
 
 name: Release
 
@@ -22,19 +25,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish to npm
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  consumer:
+    name: Consumer installs
+    uses: ./.github/workflows/consumer.yml
+
+  pack:
+    name: Pack and test the tarball
+    needs:
+      - ci
+      - consumer
     runs-on: ubuntu-latest
-    environment: npm
-    permissions:
-      contents: read
-      id-token: write
+    outputs:
+      tarball: ${{ steps.pack.outputs.tarball }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
           cache: npm
       - name: Check the tag, version, and changelog
         run: |
@@ -50,14 +61,6 @@ jobs:
             exit 1
           fi
       - run: npm ci --ignore-scripts
-      - name: Check that npm supports trusted publishing
-        run: |
-          node -e "process.exit(require('semver').gte(process.argv[1], '11.5.1') ? 0 : 1)" "$(npm --version)" ||
-            { echo "::error::Trusted publishing needs npm 11.5.1 or later; found $(npm --version)."; exit 1; }
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm test
       - run: npm run build
       - name: Pack the release tarball
         id: pack
@@ -66,5 +69,34 @@ jobs:
         run: npm run test:smoke
         env:
           CONFIGRA_TARBALL: ${{ steps.pack.outputs.tarball }}
-      - name: Publish the tested tarball
-        run: npm publish "${{ steps.pack.outputs.tarball }}" --provenance --access public --ignore-scripts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarball
+          path: ${{ steps.pack.outputs.tarball }}
+          if-no-files-found: error
+
+  publish:
+    name: Stage on npm
+    needs: pack
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Install npm 11.15.0 or later, which stages publishes
+        run: |
+          npm install --global --ignore-scripts "npm@>=11.15.0 <12"
+          npm --version
+      - name: Stage the tested tarball
+        run: npm stage publish "${{ needs.pack.outputs.tarball }}" --provenance --access public
+        env:
+          # Empty once the secret is removed, so npm uses trusted publishing.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
