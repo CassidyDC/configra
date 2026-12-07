@@ -50,6 +50,18 @@ export default defineConfig([
     files: ["src/**/*.{ts,mts}"],
     rules: {
       "import-x/no-extraneous-dependencies": ["error", { devDependencies: false }],
+      // Layers import only downward: components/ uses the shared modules at the src/ root, generator/
+      // never imports cli/, and platform/ imports neither generator/ nor cli/.
+      "import-x/no-restricted-paths": [
+        "error",
+        {
+          zones: [
+            { target: "./src/components", from: ["./src/cli", "./src/generator", "./src/platform"] },
+            { target: "./src/generator", from: "./src/cli" },
+            { target: "./src/platform", from: ["./src/cli", "./src/generator", "./src/components"] },
+          ],
+        },
+      ],
     },
   },
 ]);
