@@ -1,10 +1,12 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { Value } from "typebox/value";
 import { afterEach, expect } from "vitest";
 import { run } from "../src/cli/main.js";
 import type { OutputDocument } from "../src/cli/output.js";
 import { canceled, type Canceled, type Prompter } from "../src/cli/prompts/prompter.js";
+import { outputSchema } from "../src/generator/state/schemas.js";
 import { systemRunner, type ProcessRunner } from "../src/platform/process.js";
 
 const created: string[] = [];
@@ -90,6 +92,19 @@ export function recordingRunner(statuses: number[] = []): ProcessRunner & { call
   };
 }
 
+/**
+ * Parses the one JSON document a `--json` run prints and checks it against the published output schema,
+ * so every document the tests produce follows the contract.
+ */
+export function parseDocument(stdout: string): OutputDocument {
+  const document = JSON.parse(stdout) as unknown;
+  const errors = [...Value.Errors(outputSchema, document)].map((error) => `${error.instancePath} ${error.message}`);
+
+  expect(errors, "The JSON document doesn't match the output schema").toEqual([]);
+
+  return document as OutputDocument;
+}
+
 export interface CliRun {
   code: number;
   stdout: string;
@@ -173,6 +188,10 @@ export async function runCli(
     prompter,
   });
 
+  if (argv.includes("--json") && !argv.includes("--help") && !argv.includes("-h")) {
+    parseDocument(stdout);
+  }
+
   return { code, stdout, stderr };
 }
 
@@ -205,5 +224,5 @@ export async function runJson(
 ): Promise<{ code: number; document: OutputDocument; stderr: string }> {
   const result = await runCli([...argv, "--json"], cwd, false, runner);
 
-  return { code: result.code, document: JSON.parse(result.stdout) as OutputDocument, stderr: result.stderr };
+  return { code: result.code, document: parseDocument(result.stdout), stderr: result.stderr };
 }
