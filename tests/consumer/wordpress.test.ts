@@ -249,5 +249,33 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
       "dealerdirect/phpcodesniffer-composer-installer": true,
     });
     expect(exec(root, "npm", "run", "lint:phpcs").status).toBe(0);
+
+    // Repeating the install changes neither lockfile.
+    const locks = () => ["composer.lock", "package-lock.json"].map((path) => readFileSync(join(root, path), "utf8"));
+    const before = locks();
+    const repeated = await configra(root, "update", "--install");
+
+    expect(repeated.exitCode, JSON.stringify(repeated.diagnostics)).toBe(0);
+    expect(repeated.phases?.find((phase) => phase.manager === "composer")?.status).toBe("skipped");
+    expect(locks()).toEqual(before);
+
+    // Removing the PHP tools without --install leaves them locked until a later install reconciles them.
+    const removed = await configra(
+      root,
+      "update",
+      "--languages",
+      "javascript",
+      "--tools",
+      "editorconfig,gitignore,gitattributes,prettier,eslint",
+    );
+
+    expect(removed.exitCode, JSON.stringify(removed.diagnostics)).toBe(0);
+
+    const reconciled = await configra(root, "update", "--install");
+    const after = JSON.parse(readFileSync(join(root, "composer.lock"), "utf8")) as typeof lock;
+
+    expect(reconciled.exitCode, JSON.stringify(reconciled.diagnostics)).toBe(0);
+    expect(after.packages.map((entry) => entry.name)).not.toContain("phpstan/phpstan");
+    expect(after.packages.find((entry) => entry.name === "psr/log")?.version).toBe("1.1.4");
   });
 });

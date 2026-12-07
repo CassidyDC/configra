@@ -115,7 +115,7 @@ export function preflight(
 
     diagnostics.push(...[node, npm].filter((diagnostic) => diagnostic !== undefined));
 
-    if (plan.managedPackages.composer.length > 0 || plan.dependencies.composer.remove.length > 0) {
+    if (plan.managedPackages.composer.length > 0 || (plan.state.pendingComposer ?? []).length > 0) {
       const php = prerequisiteError(find("php"), "Installing the PHP tools");
       const composer = prerequisiteError(find("composer"), "Installing the PHP tools");
 

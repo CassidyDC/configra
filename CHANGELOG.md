@@ -42,4 +42,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Anchor the generated `/phpcs.xml` and `/phpstan.neon` ignore lines to the root, so they no longer ignore the managed `.configra/phpcs.xml` and `.configra/phpstan.neon`.
 - Anchor the generated `vendor/` ignore line to the root, where Composer installs, so a plugin's or theme's own `vendor/` directory stays tracked.
+- Record the Composer packages a run changes in `.configra/state.json` until a Composer install succeeds, so removing the last PHP tool without `--install` still removes it from `composer.lock` later. A repeated `--install` with nothing to reconcile installs from the lock or skips Composer, leaving `composer.lock` untouched.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

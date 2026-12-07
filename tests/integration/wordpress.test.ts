@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { accept, recordingRunner, runJson, runTerminal, tempProject } from "../helpers.js";
+import { accept, recordingRunner, runJson, runTerminal, tempProject, writeFiles } from "../helpers.js";
 
 const plugin = (name: string, headers = "") => `<?php\n/**\n * Plugin Name: ${name}\n${headers} */\n`;
 
@@ -284,6 +284,96 @@ describe("composer.json", () => {
       "phpstan/phpstan",
     );
     expect(JSON.parse(read(root, "composer.json"))["require-dev"] ?? {}).toEqual({});
+  });
+});
+
+describe("pending Composer installs", () => {
+  const packages = ["--package", "wp-content/plugins/shop"];
+  const jsOnly = ["update", "--languages", "javascript", "--tools", "editorconfig,gitignore,prettier,eslint"];
+  const npmCall = "npm install --ignore-scripts --no-audit --no-fund";
+  const flags = "--no-scripts --no-interaction --no-progress";
+
+  /** A site whose composer.json already requires an unrelated, locked package. */
+  const lockedSite = {
+    ...fullSite,
+    "composer.json": '{\n\t"require": {\n\t\t"psr/log": "^1.1"\n\t}\n}\n',
+    "composer.lock": "{}\n",
+  };
+
+  /**
+   * Returns the planned Composer command, or undefined when none is planned.
+   */
+  function composerCommand(document: { commands: Array<{ manager?: string; args: string[] }> }): string | undefined {
+    const command = document.commands.find((item) => item.manager === "composer");
+
+    return command && ["composer", ...command.args].join(" ");
+  }
+
+  /**
+   * Marks the managed Composer packages as installed, as Composer records them.
+   */
+  function markInstalled(root: string, names: string[]): void {
+    writeFiles(root, {
+      "vendor/composer/installed.json": JSON.stringify({ packages: names.map((name) => ({ name })) }),
+    });
+  }
+
+  it("reconciles removed packages on a later install after a generate-only run", async () => {
+    const root = tempProject(lockedSite);
+
+    expect((await runJson([...site, ...packages], root)).code).toBe(0);
+    expect((await runJson(jsOnly, root)).code).toBe(0);
+
+    const later = await runJson(["update", "--install", "--dry-run"], root);
+    const command = composerCommand(later.document);
+
+    expect(command).toContain("composer update");
+    expect(command).toContain("phpstan/phpstan");
+    expect(command).not.toContain("psr/log");
+  });
+
+  it("keeps the pending packages after a failed install", async () => {
+    const root = tempProject(lockedSite);
+
+    expect((await runJson([...site, ...packages], root)).code).toBe(0);
+
+    const failed = await runJson([...jsOnly, "--install"], root, recordingRunner([0, 1]));
+
+    expect(failed.code).toBe(1);
+
+    const later = await runJson(["update", "--install", "--dry-run"], root);
+
+    expect(composerCommand(later.document)).toContain("phpstan/phpstan");
+    expect(composerCommand(later.document)).not.toContain("psr/log");
+  });
+
+  it("skips Composer on a repeated install and installs from the lock when the tools are missing", async () => {
+    const root = tempProject(lockedSite);
+    const first = await runJson([...site, ...packages, "--install"], root, recordingRunner());
+
+    expect(first.code, JSON.stringify(first.document.diagnostics)).toBe(0);
+    markInstalled(
+      root,
+      first.document.dependencies.composer.add ? Object.keys(first.document.dependencies.composer.add) : [],
+    );
+
+    const repeated = recordingRunner();
+    const second = await runJson(["update", "--install"], root, repeated);
+
+    expect(second.code, JSON.stringify(second.document.diagnostics)).toBe(0);
+    expect(repeated.calls).toEqual([npmCall]);
+    expect(second.document.phases?.map((phase) => [phase.phase, phase.manager, phase.status])).toEqual([
+      ["apply", undefined, "skipped"],
+      ["install", "npm", "done"],
+      ["install", "composer", "skipped"],
+    ]);
+
+    rmSync(join(root, "vendor"), { recursive: true });
+
+    const fresh = recordingRunner();
+
+    expect((await runJson(["update", "--install"], root, fresh)).code).toBe(0);
+    expect(fresh.calls).toEqual([npmCall, `composer install ${flags}`]);
   });
 });
 

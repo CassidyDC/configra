@@ -1098,16 +1098,28 @@ export function createPlan(input: PlanInput): Plan {
     context.writes.push({ path: configPath, content: serializeJson(config as unknown as JsonValue, configText) });
   }
 
+  const dependencies = dependencyChanges(context.changes);
+
+  // Keep every Composer package whose declaration changed until a Composer install reconciles composer.lock,
+  // so a generate-only or failed run still updates them on the next install.
+  const pendingComposer = [
+    ...new Set([
+      ...(input.state?.pendingComposer ?? []),
+      ...(input.saveOnly ? [] : [...Object.keys(dependencies.composer.add), ...dependencies.composer.remove]),
+    ]),
+  ].sort();
+
   const state: OwnershipState = {
     version: 1,
     configraVersion: input.configraVersion,
     files: input.saveOnly
       ? { ...context.previous }
       : (sortKeys(context.files as unknown as JsonValue) as unknown as OwnershipState["files"]),
+    ...(pendingComposer.length > 0 ? { pendingComposer } : {}),
   };
 
   const stateText = snapshot.read(statePath);
-  const stateContent = serializeJson(sortKeys(state as unknown as JsonValue) as JsonValue);
+  const stateContent = serializeState(state);
 
   if (!input.saveOnly && (stateText === undefined || textHash(stateText) !== textHash(stateContent))) {
     context.changes.push({
@@ -1121,9 +1133,40 @@ export function createPlan(input: PlanInput): Plan {
     context.writes.push({ path: statePath, content: stateContent });
   }
 
+  const byPath = (a: { path: string }, b: { path: string }) => a.path.localeCompare(b.path);
+
+  return {
+    selections,
+    config,
+    changes: context.changes.sort(byPath),
+    conflicts: context.conflicts.sort((a, b) => a.id.localeCompare(b.id)),
+    diagnostics: context.diagnostics,
+    checks,
+    scripts: summary,
+    dependencies,
+    managedPackages: {
+      npm: managedNames(contributions, "package.json"),
+      composer: managedNames(contributions, "composer.json"),
+    },
+    writes: mergeWrites(context.writes),
+    state,
+  };
+}
+
+/**
+ * Renders ownership state as the text Configra writes to `.configra/state.json`.
+ */
+export function serializeState(state: OwnershipState): string {
+  return serializeJson(sortKeys(state as unknown as JsonValue) as JsonValue);
+}
+
+/**
+ * Collects the dependency declarations the planned manifest changes add, change, or remove.
+ */
+function dependencyChanges(changes: readonly PlannedChange[]): DependencyChanges {
   const dependencies: DependencyChanges = { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] } };
 
-  for (const change of context.changes) {
+  for (const change of changes) {
     const manager = change.path === "package.json" ? "npm" : change.path === "composer.json" ? "composer" : undefined;
 
     if (!manager) {
@@ -1150,24 +1193,7 @@ export function createPlan(input: PlanInput): Plan {
   dependencies.npm.remove.sort();
   dependencies.composer.remove.sort();
 
-  const byPath = (a: { path: string }, b: { path: string }) => a.path.localeCompare(b.path);
-
-  return {
-    selections,
-    config,
-    changes: context.changes.sort(byPath),
-    conflicts: context.conflicts.sort((a, b) => a.id.localeCompare(b.id)),
-    diagnostics: context.diagnostics,
-    checks,
-    scripts: summary,
-    dependencies,
-    managedPackages: {
-      npm: managedNames(contributions, "package.json"),
-      composer: managedNames(contributions, "composer.json"),
-    },
-    writes: mergeWrites(context.writes),
-    state,
-  };
+  return dependencies;
 }
 
 /**

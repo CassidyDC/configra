@@ -159,6 +159,12 @@ export const stateSchema = Type.Object(
     version: Type.Literal(1),
     configraVersion: Type.String(),
     files: Type.Record(Type.String(), Type.Union([fileEntry, entryFileEntry, linesEntry, fieldsEntry])),
+    pendingComposer: Type.Optional(
+      Type.Array(Type.String(), {
+        description:
+          "Composer packages whose composer.json declarations changed since the last successful Composer install, which the next install reconciles in composer.lock.",
+      }),
+    ),
   },
   {
     additionalProperties: false,
