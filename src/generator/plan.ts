@@ -24,6 +24,7 @@ import { tools } from "../components/registry.js";
 import { projectFile as lefthookProjectFile } from "../components/tools/lefthook.js";
 import { renderCommand } from "../components/tools/shared.js";
 import { textHash, type Snapshot } from "../platform/filesystem.js";
+import { composerDirectories } from "../platform/package-managers/composer.js";
 import {
   deleteAt,
   editLines,
@@ -937,6 +938,28 @@ export function createPlan(input: PlanInput): Plan {
   const { fields: scripts, summary } = scriptFields(checks);
 
   context.diagnostics.push(...contributions.flatMap((contribution) => contribution.diagnostics));
+
+  const composerTools = selections.tools.filter((id) => id === "phpcs" || id === "phpstan");
+  const composerManifest = snapshot.read("composer.json");
+
+  if (composerTools.length > 0 && composerManifest !== undefined) {
+    let manifest: unknown;
+
+    try {
+      manifest = JSON.parse(composerManifest);
+    } catch {
+      manifest = undefined;
+    }
+
+    for (const key of composerDirectories(manifest).unsupported) {
+      context.diagnostics.push({
+        code: "PLAN_COMPOSER_DIRECTORY_UNSUPPORTED",
+        severity: "error",
+        path: "composer.json",
+        message: `composer.json sets config.${key} to a directory outside the project, which Configra's PHP setup can't reach. Use a directory inside the project, or remove the PHP tools.`,
+      });
+    }
+  }
 
   if (!input.saveOnly) {
     const plannedFiles = new Set(files.map((file) => file.path));

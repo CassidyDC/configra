@@ -50,4 +50,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - End the options before the staged files in every pre-commit command, so a staged file named like an option, such as `--fix.js`, is checked as a file. The PHP helper scripts pass such names to PHP as paths.
 - Validate `exclusions.add` and accept only a directory name, a directory path, or a file-name glob, and warn about an `exclusions.remove` entry that isn't a default. A directory path is now relative to the project root in every tool that can anchor it.
 - Read `phpcbf` exit codes by the installed PHP_CodeSniffer major version: on 4.x, which the community standard uses, `lint:fix` now fails while problems remain.
+- Follow `config.vendor-dir` and `config.bin-dir` from `composer.json` in `.gitignore`, the PHPStan config, the exclusions, and the check after a Composer install, and stop with `PLAN_COMPOSER_DIRECTORY_UNSUPPORTED` when either points outside the project.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

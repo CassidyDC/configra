@@ -13,9 +13,11 @@ function ignoreLines(settings: ResolvedSettings): string[] {
     lines.push(".cache/");
   }
 
-  // Anchor Composer's vendor directory to the root, so a plugin's or theme's own `vendor/` stays tracked.
+  // Anchor Composer's directories to the root, so a plugin's or theme's own `vendor/` stays tracked.
   if (tools.includes("phpcs") || tools.includes("phpstan")) {
-    lines.push("/vendor/");
+    const { vendor, bin } = settings.composerDirectories;
+
+    lines.push(`/${vendor}/`, ...(bin.startsWith(`${vendor}/`) ? [] : [`/${bin}/`]));
   }
 
   if (tools.includes("lefthook")) {

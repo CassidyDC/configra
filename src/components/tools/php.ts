@@ -176,7 +176,11 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
   const lines = ["# Managed by Configra. Put your changes in phpstan.neon.dist.", ""];
 
   if (phpStandard(settings) === "wordpress") {
-    lines.push("includes:", ...list(["../vendor/szepeviktor/phpstan-wordpress/extension.neon"], 1), "");
+    lines.push(
+      "includes:",
+      ...list([fromConfigra(`${settings.composerDirectories.vendor}/szepeviktor/phpstan-wordpress/extension.neon`)], 1),
+      "",
+    );
   }
 
   lines.push(

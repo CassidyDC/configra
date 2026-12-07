@@ -317,6 +317,9 @@ export interface ResolvedSettings {
   /** Unselected plugin and theme directories PHPStan scans for symbols without analysing them. */
   scanDirectories: string[];
 
+  /** Composer's vendor and bin directories from composer.json, relative to the project root. */
+  composerDirectories: { vendor: string; bin: string };
+
   /** Glob prefixes for check scopes: `**\/` for the whole project, a directory path, or `` for root files only. */
   scopePrefixes: string[];
 

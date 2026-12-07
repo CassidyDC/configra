@@ -9,6 +9,7 @@ import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
 import { defaultExclusions, repositoryExclusion, userExclusion } from "../components/exclusions.js";
 import { languages, projects } from "../components/registry.js";
 import type { Snapshot } from "../platform/filesystem.js";
+import { composerDirectories } from "../platform/package-managers/composer.js";
 import { hasTypeDependentScripts, readJson, wordpressCandidates } from "./discover.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
 
@@ -117,10 +118,14 @@ export function resolveSettings(
     extensions[language] = [...definition.extensions, ...uiExtensions];
   }
 
+  const composer = composerDirectories(readJson(snapshot, "composer.json"));
+
+  // A custom vendor directory holds third-party code too, so every check skips it.
   const exclusions = [
     ...defaultExclusions.filter((entry) => !selections.exclusions.remove.includes(entry)),
     ...selections.exclusions.add.map(userExclusion),
     ...selections.repositories.map(repositoryExclusion),
+    ...(composer.vendor === "vendor" ? [] : [repositoryExclusion(composer.vendor)]),
   ].filter((entry, index, all) => all.indexOf(entry) === index);
 
   const project = projects[selections.project];
@@ -167,6 +172,7 @@ export function resolveSettings(
     phpPaths: project.usesPackages ? selections.packages : ["."],
     phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
     scanDirectories,
+    composerDirectories: { vendor: composer.vendor, bin: composer.bin },
     scopePrefixes,
     npmRange: (name, rangeStandard) => {
       const set: Record<string, string> = npmRanges[rangeStandard ?? standard];

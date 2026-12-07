@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Diagnostic, PlannedCommand, Prerequisite } from "../contracts.js";
 import { findGitRoot } from "../platform/git.js";
+import { projectComposerDirectories } from "../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, installedBinary } from "../platform/package-managers/npm.js";
 import type { ProcessRunner, StreamTarget } from "../platform/process.js";
 import type { Plan } from "./plan.js";
@@ -312,7 +313,7 @@ export function installWith(
     return outcome;
   }
 
-  const installed = runner.run("php", [join("vendor", "bin", "phpcs"), "-i"], root);
+  const installed = runner.run("php", [join(...projectComposerDirectories(root).bin.split("/"), "phpcs"), "-i"], root);
 
   if (installed.status !== 0 || !installed.stdout.includes("WordPress")) {
     return {
