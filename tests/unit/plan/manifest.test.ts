@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPlan, type Plan } from "../../../src/generator/plan/index.js";
 import type { OwnershipState } from "../../../src/schemas/state.js";
-import { applied, inputFor, selectionsFor } from "./memory.js";
+import { applied, inputFor, selectionsFor } from "../../fixtures/memory.js";
 
 const manifest = (fields: Record<string, unknown>) => `${JSON.stringify({ name: "example", ...fields }, null, 2)}\n`;
 const files = { "src/index.js": "export {};\n", "package.json": manifest({}) };

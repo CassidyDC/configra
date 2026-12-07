@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createPlan } from "../../../src/generator/plan/index.js";
 import { textHash } from "../../../src/platform/filesystem.js";
 import type { OwnershipState } from "../../../src/schemas/state.js";
-import { applied, inputFor, selectionsFor } from "./memory.js";
+import { applied, inputFor, selectionsFor } from "../../fixtures/memory.js";
 
 const files = { "src/index.js": "export {};\n" };
 const owned = ".configra/prettier.mjs";
