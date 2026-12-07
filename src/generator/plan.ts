@@ -21,6 +21,7 @@ import type {
   Selections,
 } from "../contracts.js";
 import { tools } from "../components/registry.js";
+import { projectFile as lefthookProjectFile } from "../components/tools/lefthook.js";
 import { renderCommand } from "../components/tools/shared.js";
 import { textHash, type Snapshot } from "../platform/filesystem.js";
 import {
@@ -197,8 +198,12 @@ function planFile(context: Context, file: FileContribution, adoptedEntries: Set<
 
     const adoptable = isPending(context, file.path) && textHash(current) === textHash(file.content);
 
-    if (previous?.kind === "entry" || adoptable || (file.reference !== undefined && current.includes(file.reference))) {
-      if (previous?.kind === "entry" || isPending(context, file.path)) {
+    // An entry file that loads nothing, such as lefthook-project.yml, which lefthook.yml extends, is the
+    // project's whatever it holds, so an existing one is adopted.
+    const standalone = file.reference === undefined;
+
+    if (previous?.kind === "entry" || adoptable || standalone || current.includes(file.reference ?? "")) {
+      if (previous?.kind === "entry" || isPending(context, file.path) || standalone) {
         context.files[file.path] = { kind: "entry" };
       }
 
@@ -701,7 +706,10 @@ function planRemovals(context: Context, desiredPaths: Set<string>): void {
         code: "ENTRY_ORPHANED",
         severity: "warning",
         path,
-        message: `${path} belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import.`,
+        message:
+          path === lefthookProjectFile
+            ? `${path} belongs to the project, so Configra leaves it. lefthook.yml, which extends it, is being removed, so its hook settings no longer apply. Delete it if you don't need it.`
+            : `${path} belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import.`,
       });
 
       continue;

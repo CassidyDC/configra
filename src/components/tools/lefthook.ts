@@ -10,7 +10,9 @@ import {
 } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 
-const projectFile = "lefthook-project.yml";
+/** The project-owned hook settings file, which the managed `lefthook.yml` extends. */
+export const projectFile = "lefthook-project.yml";
+
 /**
  * The generated commit-message check.
  */
