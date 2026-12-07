@@ -23,9 +23,7 @@
   "commitMessages": "plain",
   "exclusions": {
     "add": [
-      "dev/docs/references/previous-code/",
       "examples/",
-      ".build/",
       "coverage/"
     ]
   },

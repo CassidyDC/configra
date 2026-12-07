@@ -21,11 +21,9 @@ dist/
 .cache/
 *.min.js
 *.min.css
-dev/docs/references/previous-code/
 examples/
 package-lock.json
 composer.lock
 lefthook.yml
 
-.build/
 coverage/

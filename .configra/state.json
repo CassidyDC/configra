@@ -2,11 +2,11 @@
   "configraVersion": "0.1.0",
   "files": {
     ".configra/eslint.js": {
-      "hash": "db8fc40cd0b0db71d1c89f1ba7cc41f1423d997ac8ea9ea110f59cdbe2343366",
+      "hash": "d5560160d309677715a263da013bbe8cc92bc1c20ee828009152f71fbebbe699",
       "kind": "file"
     },
     ".configra/markdownlint-cli2.js": {
-      "hash": "b69ec52c46a92458f532415e03bc3cf4d96d1033b159032769b40b95152c35c0",
+      "hash": "5875ea165457338d6db4ac33d8b3c65806311a52a6f39b0a73a53d3ab5253375",
       "kind": "file"
     },
     ".configra/prettier.js": {
@@ -43,9 +43,7 @@
         ".cache/",
         "*.min.js",
         "*.min.css",
-        "dev/docs/references/previous-code/",
         "examples/",
-        ".build/",
         "coverage/",
         "package-lock.json",
         "composer.lock",
@@ -59,7 +57,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "8ff654a25de8376aed7feb2d50919b07ad6ccddad7ad4a23dca338ba0bff4318",
+      "hash": "7639d99a11a51f5f4111f47dcd5d963c9836d6a2ef46b358729209c7904d1540",
       "kind": "file"
     },
     "package.json": {
