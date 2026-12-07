@@ -1,5 +1,7 @@
 # Configra 0.1.0 defects
 
+> **Archived on 2026-12-08** with [rebuild-plan.md](rebuild-plan.md). Every item is fixed. Don't update it.
+
 The defects that [rebuild-plan.md](rebuild-plan.md) fixes before the first release. Its [defect table](rebuild-plan.md#defects) names the milestone that fixes each one, and its milestone D gives the fix order. The numbers identify the defects and don't give that order.
 
 Found on 2026-11-29, 2026-11-30, and 2026-12-01 by running the built CLI against scratch projects. Items 13, 28, and 32 come from reading the code, item 6 wasn't reproduced, and the rest were reproduced. Check an item off in the commit that fixes it.

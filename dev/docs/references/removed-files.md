@@ -9,7 +9,7 @@ Paths outside the repository are relative to the folder that holds `Repos/`, suc
 - **What it held:** The previous implementation of Configra: 727 files of source, tests, fixtures, samples, and design notes, including `docs/issues.md`.
 - **Last contained in:** The tag `archive/previous-code` on `ef6f930`, and every later commit through `831f0a6`. The files didn't change between those commits.
 - **Removed in:** `8a71c48`.
-- **Worth recovering:** The fixtures and samples under `tests/` and the design notes under `docs/`. Of the 23 findings in `docs/issues.md`, only ISS-013 and ISS-017 still applied, and they became defects 14 and 15 in [defects.md](../plans/generated/defects.md).
+- **Worth recovering:** The fixtures and samples under `tests/` and the design notes under `docs/`. Of the 23 findings in `docs/issues.md`, only ISS-013 and ISS-017 still applied, and they became defects 14 and 15 in [defects.md](../plans/archive/defects.md).
 - **Bring it back:**
 
   ```sh
