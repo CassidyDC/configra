@@ -14,6 +14,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Value } from "typebox/value";
 import { describe, expect, it } from "vitest";
+import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
+import { applyWorkflow, planWorkflow } from "../../src/cli/commands/workflow.js";
 import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output.js";
 import { orderWrites, runFiles, type ApplyHooks } from "../../src/generator/apply.js";
@@ -437,4 +439,30 @@ describe("generated configuration in ESM and CommonJS consumers", () => {
       expect(runTool(root, "prettier", ["--check", "."]).status).toBe(1);
     });
   }
+});
+
+describe("undecided conflicts", () => {
+  it("refuses to apply a plan with undecided conflicts, whichever path approved it", () => {
+    const root = tempProject({ ".editorconfig": "root = true\n" });
+    const parsed = parseCliArgs(["init"]);
+    const args = parsed.args as ParsedArgs;
+    const planned = planWorkflow("init", args, { cwd: root, version: "0.1.0", runner: fakeRunner, interactive: true });
+
+    expect(planned.plan?.conflicts.some((conflict) => !conflict.decision)).toBe(true);
+
+    applyWorkflow(args, planned, fakeRunner);
+
+    expect(planned.document.exitCode).toBe(2);
+    expect(planned.document.status).toBe("conflicts");
+    expect(planned.document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_CONFLICTS_UNRESOLVED");
+    expect(listTree(root)).toEqual([".editorconfig"]);
+
+    // Save config only writes just the saved selections and leaves the conflicts for a later run.
+    const saved = planWorkflow("init", args, { cwd: root, version: "0.1.0", runner: fakeRunner, interactive: true });
+
+    applyWorkflow(args, saved, fakeRunner, { saveOnly: true });
+
+    expect(saved.document.exitCode).toBe(0);
+    expect(listTree(root)).toEqual([".configra/config.json", ".editorconfig"]);
+  });
 });

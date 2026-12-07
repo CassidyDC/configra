@@ -461,6 +461,15 @@ function retryAdvice(args: ParsedArgs, configWritten: boolean): string {
 }
 
 /**
+ * Reported when a run would apply a plan whose conflicts still need decisions.
+ */
+export const unresolvedConflictsDiagnostic: Diagnostic = {
+  code: "APPLY_CONFLICTS_UNRESOLVED",
+  severity: "error",
+  message: "Configra wrote nothing because conflicts need decisions. Pass --on-conflict retain or replace.",
+};
+
+/**
  * How an approved run applies its plan.
  */
 export interface ApplyOptions {
@@ -491,6 +500,16 @@ export function applyWorkflow(
 
   if (options.saveOnly) {
     args = { ...args, install: false, installHooks: false };
+  }
+
+  // A plan with undecided conflicts never applies, whichever path approved it. Save config only writes just
+  // the saved selections and leaves the conflicts to a later run.
+  if (!options.saveOnly && plan.conflicts.some((conflict) => !conflict.decision)) {
+    document.diagnostics.push(unresolvedConflictsDiagnostic);
+    document.status = "conflicts";
+    document.exitCode = 2;
+
+    return;
   }
 
   const phases: NonNullable<OutputDocument["phases"]> = [];
