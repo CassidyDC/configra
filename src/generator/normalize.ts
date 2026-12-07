@@ -24,7 +24,7 @@ import {
 import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
 import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
-import type { SavedConfig } from "./state/schemas.js";
+import type { SavedConfig } from "../schemas/config.js";
 
 /**
  * Selection values supplied on the command line or by the wizard, before validation.

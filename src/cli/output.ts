@@ -2,47 +2,12 @@
  * The versioned JSON result and the text preview. Both render the same change details.
  */
 
-import type {
-  CommandName,
-  Conflict,
-  Diagnostic,
-  DiscoveryReport,
-  PlannedChange,
-  PlannedCommand,
-} from "../contracts.js";
-import type { DependencyChanges, ScriptSummary } from "../generator/plan.js";
-import type { SavedConfig } from "../generator/state/schemas.js";
+import type { CommandName, Diagnostic } from "../contracts.js";
+import type { OutputDocument } from "../schemas/output.js";
 
 export const outputVersion = 1;
 
-/**
- * The stable JSON document workflow commands print in JSON mode.
- */
-export interface OutputDocument {
-  version: typeof outputVersion;
-  configra: string;
-  command: CommandName | null;
-  status: "ok" | "changes" | "conflicts" | "error";
-  exitCode: number;
-  dryRun: boolean;
-  selections?: Omit<SavedConfig, "$schema">;
-  changes: PlannedChange[];
-  conflicts: Conflict[];
-  dependencies: DependencyChanges;
-  scripts: ScriptSummary[];
-  hooks: Array<{ hook: string; name: string; run: string }>;
-  commands: PlannedCommand[];
-  phases?: Array<{
-    phase: "apply" | "install" | "activate-hooks";
-
-    /** The package manager an install phase ran. */
-    manager?: "npm" | "composer";
-    status: "done" | "skipped" | "failed";
-    message?: string;
-  }>;
-  discovery?: DiscoveryReport;
-  diagnostics: Diagnostic[];
-}
+export type { OutputDocument };
 
 /**
  * Returns an empty document for a command, used for argument and validation errors.
