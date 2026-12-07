@@ -48,7 +48,10 @@ export const configSchema = Type.Object(
       ),
     ),
     tools: Type.Optional(
-      Type.Array(literals(toolIds), { description: "Selected tools. Replaces the default tool list." }),
+      Type.Array(literals(toolIds), {
+        description:
+          "Selected tools. Replaces the default list: editorconfig, gitignore, gitattributes, prettier, markdownlint, and lefthook, plus the tools for the selected languages.",
+      }),
     ),
     commitMessages: Type.Optional(literals(commitMessageModes, "How the commit-msg hook checks subjects.")),
     exclusions: Type.Optional(

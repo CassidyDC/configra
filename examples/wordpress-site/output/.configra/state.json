@@ -41,6 +41,12 @@
       "hash": "7a8b8c34834af78d8490bbbed11c86adc70c0384893abd47d04401bd6b7c1807",
       "kind": "file"
     },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
     ".gitignore": {
       "kind": "lines",
       "lines": [

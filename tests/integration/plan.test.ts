@@ -80,6 +80,7 @@ describe("dry-run planning", () => {
       ".configra/scripts/commit-msg.js",
       ".configra/state.json",
       ".editorconfig",
+      ".gitattributes",
       ".gitignore",
       ".markdownlint-cli2.mjs",
       ".prettierignore",
@@ -323,6 +324,57 @@ describe("conflicts with existing content", () => {
       kind: "lines",
       lines: [".configra/tmp/", ".cache/", "lefthook-local.yml"],
     });
+  });
+
+  it("adds the line-ending rule to .gitattributes and keeps the project's matching rule unowned", () => {
+    const fresh = planFor(["init", "--dry-run"], tempProject());
+
+    expect(contentOf(fresh, ".gitattributes")).toBe("* text=auto eol=lf\n");
+    expect(fresh.diagnostics.map((diagnostic) => diagnostic.code)).toContain("PLAN_LINE_ENDINGS_RENORMALIZE");
+
+    const existing = planFor(
+      ["init", "--dry-run"],
+      tempProject({ ".gitattributes": "*.png binary\n* text=auto eol=lf\n" }),
+    );
+
+    expect(existing.writes.some((write) => write.path === ".gitattributes")).toBe(false);
+    expect(existing.state.files[".gitattributes"]).toBeUndefined();
+  });
+
+  it("follows the crlf setting in the line-ending rule", () => {
+    const root = tempProject({
+      ".configra/config.json": JSON.stringify({ version: 1, project: "node", formatting: { endOfLine: "crlf" } }),
+    });
+    const plan = planFor(["update", "--dry-run"], root);
+
+    expect(contentOf(plan, ".gitattributes")).toBe("* text=auto eol=crlf\n");
+  });
+
+  it.each([
+    ["* text eol=lf", "* text eol=lf"],
+    ["* -text", "* -text"],
+    ["* text=auto eol=crlf", "* text=auto eol=crlf"],
+  ])("raises a conflict for an existing rule %s that sets line endings differently", (line) => {
+    const root = tempProject({ ".gitattributes": `${line}\n*.sh text eol=lf\n` });
+    const undecided = planFor(["init", "--dry-run"], root);
+
+    expect(undecided.conflicts.map((conflict) => conflict.id)).toEqual([`.gitattributes#${line}`]);
+    expect(undecided.writes.some((write) => write.path === ".gitattributes")).toBe(false);
+
+    const retained = planFor(["init", "--dry-run", "--on-conflict", "retain"], root);
+
+    expect(retained.writes.some((write) => write.path === ".gitattributes")).toBe(false);
+
+    const replaced = planFor(["init", "--dry-run", "--on-conflict", "replace"], root);
+
+    expect(contentOf(replaced, ".gitattributes")).toBe("*.sh text eol=lf\n\n* text=auto eol=lf\n");
+  });
+
+  it("accepts an existing rule that leaves line endings to Configra's rule", () => {
+    const plan = planFor(["init", "--dry-run"], tempProject({ ".gitattributes": "* text=auto\n" }));
+
+    expect(plan.conflicts).toEqual([]);
+    expect(contentOf(plan, ".gitattributes")).toBe("* text=auto\n\n* text=auto eol=lf\n");
   });
 });
 

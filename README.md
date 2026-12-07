@@ -24,12 +24,14 @@ Preview any run without writing anything with `--dry-run`, as text or as one JSO
 ## What Configra sets up
 
 - **Presets:** Node.js projects and WordPress sites, with the WordPress or community coding standards, TypeScript, and React.
-- **Tools:** EditorConfig, `.gitignore` rules, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, and PHPStan.
+- **Tools:** EditorConfig, `.gitignore` rules, a `.gitattributes` line-ending rule, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, and PHPStan.
 - **Scripts:** `lint` runs every read-only check, `lint:fix` applies fixes, and `format:check` and `format` run Prettier. Each tool also gets its own script, such as `lint:js`.
 - **Git hooks:** Lefthook checks staged files before each commit, runs PHPStan before each push, and checks commit-message subjects.
 - **Safe updates:** previews, ownership tracking, and conflict handling, so rerunning Configra never overwrites your changes.
 
 The WordPress site preset and the PHP tools also need PHP 7.4 or later and Composer 2.7 or later.
+
+The generated checks require the line ending from the formatting settings, LF by default. Git for Windows converts text files to CRLF on checkout unless the repository says otherwise, so Configra adds `* text=auto eol=lf` to `.gitattributes`, or `eol=crlf` with the `crlf` setting, and leaves the file's other lines alone. An existing rule for every file that sets line endings differently raises a conflict. After the rule first applies, files committed with other line endings show as modified until you run `git add --renormalize .` and commit the result.
 
 Each tool gets two files. Configra owns the file in `.configra/`, such as `.configra/eslint.js`, and rewrites it when your selections change. Your project owns the tool's usual entry file, such as `eslint.config.js`. Configra creates it once to load its file, and your settings after that line win. Lefthook is the exception: Configra owns `lefthook.yml`, and your settings go in `lefthook-project.yml`, which overrides it. JavaScript files use `.js` when `package.json` declares `"type": "module"` and `.mjs` otherwise. The markdownlint entry file is always `.markdownlint-cli2.mjs`, because markdownlint-cli2 doesn't read a `.js` config.
 

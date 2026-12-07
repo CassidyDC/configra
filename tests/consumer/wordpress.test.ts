@@ -139,7 +139,8 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
     }
 
     // A fresh clone without Configra runs the same checks after installing the declared tools, which
-    // also proves the generated .gitignore keeps every file the checks need.
+    // also proves the generated .gitignore keeps every file the checks need. The clone converts line
+    // endings as Git for Windows does by default, so the generated .gitattributes rule must keep LF.
     const checkout = join(tempProject(), "checkout");
 
     for (const args of [
@@ -150,10 +151,18 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
       expect(git(root, ...args).status).toBe(0);
     }
 
-    expect(git(root, "clone", "-q", ".", checkout).status).toBe(0);
-    expect(exec(checkout, "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund").status).toBe(0);
-    expect(exec(checkout, "composer", "install", "--no-scripts", "--no-interaction").status).toBe(0);
-    expect(exec(checkout, "npm", "run", "lint").status).toBe(0);
+    expect(git(root, "clone", "-q", "-c", "core.autocrlf=true", ".", checkout).status).toBe(0);
+
+    for (const [command, ...args] of [
+      ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+      ["composer", "install", "--no-scripts", "--no-interaction"],
+      ["npm", "run", "lint"],
+      ["npm", "run", "format:check"],
+    ] as Array<[string, ...string[]]>) {
+      const result = exec(checkout, command, ...args);
+
+      expect(result.status, `${[command, ...args].join(" ")}: ${result.output}`).toBe(0);
+    }
   });
 
   it("installs the community CSS and PHP standards", async () => {

@@ -21,6 +21,12 @@
       "hash": "578cb336e2c1b68fd6a279b9a63a65efa5c55898a7d8b3ecd7c56e05bc5c32e2",
       "kind": "file"
     },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
     ".gitignore": {
       "kind": "lines",
       "lines": [

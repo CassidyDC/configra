@@ -20,6 +20,7 @@
   "tools": [
     "editorconfig",
     "gitignore",
+    "gitattributes",
     "prettier",
     "markdownlint",
     "eslint",
