@@ -4,6 +4,7 @@
  */
 
 import type { CommandName } from "../../contracts.js";
+import { published } from "../../diagnostics.js";
 import { emptyReport, type WorkflowResult } from "../../generator/workflow.js";
 import type { OutputDocument } from "../../schemas/output.js";
 
@@ -28,6 +29,7 @@ export function buildDocument(
     exitCode,
     dryRun: result.dryRun,
     ...rest,
+    diagnostics: rest.diagnostics.map(published),
   };
 }
 
