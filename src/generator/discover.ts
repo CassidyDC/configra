@@ -120,10 +120,25 @@ function detectWordPress(snapshot: Snapshot): DiscoveryReport["wordpress"] {
     hasCore && hasContentRoot ? "ambiguous" : hasCore ? "site" : hasContentRoot ? "wp-content" : "none";
 
   if (kind === "none") {
-    return { kind, candidates: [] };
+    return { kind, candidates: [], links: [] };
   }
 
-  return { kind, candidates: wordpressCandidates(snapshot, kind === "wp-content" ? "" : "wp-content/") };
+  const base = kind === "wp-content" ? "" : "wp-content/";
+
+  return { kind, candidates: wordpressCandidates(snapshot, base), links: wordpressLinks(snapshot, base) };
+}
+
+/**
+ * Lists the plugins, must-use plugins, and themes under a content directory that are symbolic links,
+ * which the checks don't follow.
+ */
+function wordpressLinks(snapshot: Snapshot, base: string): string[] {
+  return ["plugins", "mu-plugins", "themes"].flatMap((parent) =>
+    snapshot
+      .list(`${base}${parent}`)
+      .filter((entry) => entry.symlink && !entry.name.startsWith("."))
+      .map((entry) => `${base}${parent}/${entry.name}`),
+  );
 }
 
 /**

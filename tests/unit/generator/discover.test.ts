@@ -55,10 +55,15 @@ describe("discovering a project", () => {
         "wp-content/mu-plugins/loader.php",
         "wp-content/themes/brand",
       ],
+      links: [],
     });
-    expect(content).toEqual({ kind: "wp-content", candidates: ["plugins/other", "plugins/shop", "themes/brand"] });
+    expect(content).toEqual({
+      kind: "wp-content",
+      candidates: ["plugins/other", "plugins/shop", "themes/brand"],
+      links: [],
+    });
     expect(ambiguous.kind).toBe("ambiguous");
-    expect(discover(memorySnapshot({})).wordpress).toEqual({ kind: "none", candidates: [] });
+    expect(discover(memorySnapshot({})).wordpress).toEqual({ kind: "none", candidates: [], links: [] });
   });
 
   it("leaves hidden directories and nested repositories out of the candidates", () => {

@@ -76,6 +76,7 @@ describe("WordPress site checks", () => {
     expect(preview.document.discovery?.wordpress).toEqual({
       kind: "wp-content",
       candidates: ["plugins/other", "plugins/shop", "themes/brand"],
+      links: [],
     });
 
     expect((await runJson([...site, "--package", "plugins/shop"], root)).code).toBe(0);

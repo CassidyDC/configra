@@ -167,4 +167,31 @@ describe("package paths", () => {
       );
     }
   });
+
+  it("says a symlinked plugin is a link, and lists the links discovery skipped", async () => {
+    const root = tempProject(siteWith({ "wp-content/plugins/shop/shop.php": "<?php\n" }));
+    const linked = tempProject({ "linked.php": "<?php\n" }, "linked");
+
+    symlinkSync(linked, join(root, "wp-content/plugins/linked"), process.platform === "win32" ? "junction" : "dir");
+
+    const selected = await runJson(
+      ["init", "--dry-run", "--project", "wordpress-site", "--package", "wp-content/plugins/linked"],
+      root,
+    );
+
+    const preview = await runJson(
+      ["init", "--dry-run", "--project", "wordpress-site", "--package", "wp-content/plugins/shop"],
+      root,
+    );
+
+    expect(selected.code).toBe(1);
+    expect(selected.document.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "SELECTION_PACKAGE_SYMLINK", path: "wp-content/plugins/linked" }),
+    );
+    expect(preview.document.discovery?.wordpress).toEqual({
+      kind: "site",
+      candidates: ["wp-content/plugins/shop"],
+      links: ["wp-content/plugins/linked"],
+    });
+  });
 });

@@ -181,7 +181,14 @@ function validatePackages(
     const entry = snapshot.entry(path);
     const isMuPluginFile = entry.kind === "file" && path.endsWith(".php");
 
-    if (entry.kind !== "directory" && !isMuPluginFile) {
+    if (entry.kind === "symlink") {
+      diagnostics.push({
+        code: "SELECTION_PACKAGE_SYMLINK",
+        severity: "error",
+        path,
+        message: `${path} is a symbolic link, and Configra doesn't follow links out of the project. Run Configra in the linked directory's own repository instead.`,
+      });
+    } else if (entry.kind !== "directory" && !isMuPluginFile) {
       diagnostics.push({
         code: "SELECTION_PACKAGE_NOT_FOUND",
         severity: "error",
