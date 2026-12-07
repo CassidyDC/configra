@@ -20,6 +20,7 @@ Changes
   create  .gitignore                        Ignore dependencies, tool caches, and personal override files
             + node_modules/
             + .configra/tmp/
+            + *.configra-tmp
             + .cache/
             + lefthook-local.yml
   create  .markdownlint-cli2.mjs            Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs

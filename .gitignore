@@ -17,4 +17,5 @@ lefthook-local.yml
 # Managed by Configra
 node_modules/
 .configra/tmp/
+*.configra-tmp
 .cache/
