@@ -121,6 +121,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `ARG_INVALID`                             | The arguments couldn't be parsed.                                              |
 | `ARG_INVALID_OPTION_VALUE`                | An option that takes no value was given one, or one that needs a value wasn't. |
 | `ARG_INVALID_VALUE`                       | An option's value isn't one it accepts.                                        |
+| `ARG_MISSING_COMMAND`                     | `--json` was passed without a command.                                         |
 | `ARG_OPTION_NOT_SUPPORTED`                | The command doesn't accept the option.                                         |
 | `ARG_REQUIRES`                            | An option needs another option that wasn't passed.                             |
 | `ARG_UNEXPECTED_ARGUMENT`                 | A positional argument was passed where none is accepted.                       |

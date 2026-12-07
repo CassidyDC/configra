@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { commandHelp, overviewHelp } from "../../src/cli/help.js";
 import { acceptsOption, commands, options } from "../../src/cli/options.js";
-import { runCli, tempProject } from "../helpers.js";
+import { parseDocument, runCli, tempProject } from "../helpers.js";
 
 describe("help output", () => {
   it("lists every option each command accepts, with its accepted values", () => {
@@ -40,5 +40,23 @@ describe("help output", () => {
       expect(result.stdout).toMatch(/Usage: configra/);
       expect(result.stderr).toBe("");
     }
+  });
+
+  it("prints help as text even with --json, and says so", async () => {
+    const outside = tempProject();
+    const help = await runCli(["--help", "--json"], outside);
+
+    expect(help.code).toBe(0);
+    expect(help.stdout).toMatch(/Usage: configra/);
+    expect(help.stdout).toContain("Help is always text, even with --json.");
+  });
+
+  it("reports a bare configra --json as a missing command in a JSON document", async () => {
+    const result = await runCli(["--json"], tempProject());
+    const document = parseDocument(result.stdout);
+
+    expect(result.code).toBe(1);
+    expect(document.command).toBeNull();
+    expect(document.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["ARG_MISSING_COMMAND"]);
   });
 });

@@ -146,6 +146,17 @@ async function runCommand(argv: readonly string[], io: CliIo): Promise<number> {
     return 0;
   }
 
+  // Help is always text. A bare `configra --json` asked for a document, so it gets one with the error.
+  if (!args.help && !args.command && args.json) {
+    return argumentErrors(
+      [{ code: "ARG_MISSING_COMMAND", severity: "error", message: "No command was given. Use init or update." }],
+      true,
+      io,
+      version,
+      null,
+    );
+  }
+
   if (args.help || !args.command) {
     io.stdout(args.command ? commandHelp(args.command) : overviewHelp(version));
 

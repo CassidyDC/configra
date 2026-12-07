@@ -85,7 +85,13 @@ export const commands: CommandDefinition[] = [
 const workflow: CommandName[] = ["init", "update"];
 
 export const options: OptionSpec[] = [
-  { name: "help", short: "h", type: "boolean", commands: "all", description: "Show the overview or command help." },
+  {
+    name: "help",
+    short: "h",
+    type: "boolean",
+    commands: "all",
+    description: "Show the overview or command help. Help is always text, even with --json.",
+  },
   {
     name: "version",
     short: "v",
