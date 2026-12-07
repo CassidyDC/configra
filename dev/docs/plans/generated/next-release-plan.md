@@ -1,15 +1,15 @@
 # Configra next-release plan
 
-This plan holds the work that has to wait until Configra `0.1.0` is published. On 2026-12-08 its presets, layouts, and integrations moved into [release-plan.md](release-plan.md#features-before-the-release) to ship in `0.1.0`, as its "Features in 0.1.0" decision records. What stays here needs the published package, Devella, or real use. Milestone N of the release plan moves its open recurring checks here.
+This plan holds the work that has to wait until Configra `0.1.0` is published. On 2026-12-08 its presets, layouts, and integrations moved into [release-plan.md](release-plan.md#features-before-the-release) to ship in `0.1.0`, as its "Features in 0.1.0" decision records. What stays here needs the published package, another project's release, or real use. A feature step that the owner cuts from `0.1.0` moves here with its text unchanged, and milestone N of the release plan moves its open recurring checks here.
 
 ## After 0.1.0 is published
 
-- `0.1.0` was staged with a stage-only token. Add the npm trusted publisher, limited to staged publishing, no more than 2 days before the next release, because an unused configuration expires after 2 days. Then stage through it, approve with 2FA, and confirm that no npm token remains on npmjs.com or as a secret in the `npm` environment.
+- `0.1.0` was staged with a stage-only token. Add the npm trusted publisher, limited to staged publishing, for this repository with the workflow file `release.yml` and the environment `npm`. Add it no more than 2 days before the next release, because a configuration that hasn't published within 2 days [expires](https://github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire). Then stage through it, approve with 2FA, and confirm that no npm token remains on npmjs.com or as a secret in the `npm` environment.
 - Record each change under the Unreleased section of `CHANGELOG.md` that milestone N adds, and release it as a patch or minor version under the contract's rules.
 
-## When Devella can test against Configra
+## Waiting on other projects
 
-Devella's VM script doesn't take a Configra tarball yet, so the release plan's launch gates run without Devella's tarball tests. When it does, before or after the release, verify the WordPress plugin and theme presets from the release plan's step 1 in a Devella-created site, with the WordPress core directory installed by Composer in `wordpress/` and `wp-content` at the root, and a standalone plugin and a standalone theme that each have their own Git repository and hooks. Record the result here, and fix any problem in Configra through a pull request.
+- Make `@wordpress/build` the default WordPress builder once it reaches 1.0. The release plan's step 7 ships it as an opt-in, because it was at 0.29.0 on 2026-12-08.
 
 ## Add only when needed
 
