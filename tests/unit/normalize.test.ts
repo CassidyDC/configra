@@ -28,6 +28,25 @@ describe("normalizeSelections", () => {
     expect(selections?.commitMessages).toBe("conventional");
   });
 
+  it("turns commit-message checks off by default when Lefthook isn't selected", () => {
+    const tools = ["prettier", "editorconfig"];
+    const unset = normalizeSelections({ tools }, undefined, "node");
+    const flag = normalizeSelections({ tools, commitMessages: "plain" }, undefined, "node");
+    const saved = normalizeSelections(
+      { tools },
+      { version: 1, project: "node", commitMessages: "conventional" },
+      "node",
+    );
+    const codes = (result: typeof unset) => result.diagnostics.map((diagnostic) => diagnostic.code);
+
+    expect(unset.selections?.commitMessages).toBe("off");
+    expect(codes(unset)).toEqual([]);
+    expect(flag.selections?.commitMessages).toBe("plain");
+    expect(codes(flag)).toEqual(["SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK"]);
+    expect(saved.selections?.commitMessages).toBe("conventional");
+    expect(codes(saved)).toEqual(["SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK"]);
+  });
+
   it("clears a list with an explicit empty value", () => {
     const { selections } = normalizeSelections({ ui: [] }, { version: 1, project: "node", ui: ["react"] }, "node");
 
