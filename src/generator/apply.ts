@@ -352,6 +352,19 @@ export function applyWrites(
 
     const ordered = orderWrites(writes);
 
+    // Check every target before the first write, so an unsafe path stops the run before anything changes.
+    for (const write of ordered) {
+      const problem = unsafePath(root, write.path);
+
+      if (problem) {
+        return {
+          ok: false,
+          written,
+          diagnostics: [{ code: "APPLY_UNSAFE_PATH", severity: "error", path: write.path, message: problem }],
+        };
+      }
+    }
+
     if (ordered.length > 0) {
       const marker: PendingRun = { version: 1, paths: ordered.map((write) => write.path) };
 

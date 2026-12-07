@@ -34,7 +34,7 @@ import {
   type OwnershipState,
   type SavedConfig,
 } from "../../generator/state/schemas.js";
-import { Snapshot, toProjectPath } from "../../platform/filesystem.js";
+import { normalizeProjectPath, Snapshot, toProjectPath } from "../../platform/filesystem.js";
 import { isGitBoundary } from "../../platform/git.js";
 import { composerInstall } from "../../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, npmInstall } from "../../platform/package-managers/npm.js";
@@ -275,6 +275,25 @@ export function planWorkflow(
 
     if (!parsed.value) {
       fail(document, parsed.diagnostics);
+
+      return result;
+    }
+
+    // State paths are only ever planned for removal, so a path outside the project must never reach the planner.
+    const invalid = Object.keys(parsed.value.files).filter(
+      (path) => normalizeProjectPath(path) !== path || path === ".",
+    );
+
+    if (invalid.length > 0) {
+      fail(
+        document,
+        invalid.map((path) => ({
+          code: "STATE_INVALID",
+          severity: "error" as const,
+          path: statePath,
+          message: `${statePath} lists ${JSON.stringify(path)}, which isn't a normalized path inside the project. Delete the entry, or delete ${statePath} to let Configra rebuild it.`,
+        })),
+      );
 
       return result;
     }
