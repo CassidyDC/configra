@@ -19,7 +19,7 @@ In a terminal, `init` opens the setup wizard. To set up a project without prompt
 npx @cassidydc/configra init --project node --languages javascript,typescript --install --install-hooks --yes
 ```
 
-Preview any run without writing anything with `--dry-run`, as text or as one JSON document with `--json`. The package publishes a JSON Schema for each document: `dist/schemas/output.v1.json` for `init` and `update`, and `dist/schemas/version.v1.json` for `configra --version --json`. An unexpected failure still prints one document, with the error `INTERNAL_ERROR` and exit code 1. A dry run given `--install` or `--install-hooks` also checks what those phases need, and reports what would stop them as errors with exit code 1, as the real run would. Run `configra --help` or `configra init --help` for every option. The [examples](https://github.com/CassidyDC/configra/tree/main/examples) show the generated files and JSON plan for representative selections.
+Preview any run without writing anything with `--dry-run`, as text or as one JSON document with `--json`. The package publishes a JSON Schema for each document: `@cassidydc/configra/schemas/output.v1.json` for `init` and `update`, and `@cassidydc/configra/schemas/version.v1.json` for `configra --version --json`. An unexpected failure still prints one document, with the error `INTERNAL_ERROR` and exit code 1. A dry run given `--install` or `--install-hooks` also checks what those phases need, and reports what would stop them as errors with exit code 1, as the real run would. Run `configra --help` or `configra init --help` for every option. The [examples](https://github.com/CassidyDC/configra/tree/main/examples) show the generated files and JSON plan for representative selections.
 
 ## What Configra sets up
 
@@ -94,8 +94,6 @@ The generated checks work with lifecycle scripts disabled. Put personal hook set
 
 The `pre-commit` hook checks only the staged content of each file, and the `commit-msg` hook validates the subject line. If you remove Lefthook from the selected tools, the installed hooks keep passing without their config, and `npx lefthook uninstall` removes them.
 
-See [rebuild-plan.md](dev/docs/plans/generated/rebuild-plan.md) for the remaining first-release work, the archived [refactor-plan.md](dev/docs/plans/archive/refactor-plan.md) for the first release's full design, and [next-release-plan.md](dev/docs/plans/generated/next-release-plan.md) for what follows.
-
 ### Saved selections and updates
 
 `.configra/config.json` holds your selections and is the file to edit. `.configra/state.json` records which files, lines, and fields Configra owns. Commit both with the generated files, so another checkout can update them safely.
@@ -107,6 +105,20 @@ See [rebuild-plan.md](dev/docs/plans/generated/rebuild-plan.md) for the remainin
 Prettier, markdownlint, ESLint, and Stylelint also skip what the project's `.gitignore` matches. PHP_CodeSniffer and PHPStan can't read it, and check only the selected plugin and theme directories. Every generated check skips `node_modules/`, `vendor/`, `build/`, `dist/`, `.configra/`, `.cache/`, `*.min.js`, and `*.min.css`. Change the list with `exclusions.add` and `exclusions.remove` in `.configra/config.json`. An added entry is a directory name such as `generated/`, which matches at any depth, a directory path such as `docs/api/`, which is relative to the project root, or a file-name glob such as `*.gen.js`. Other `.gitignore` forms, such as `**`, `!`, and a leading `/`, are errors. PHP_CodeSniffer and PHPStan can't anchor a pattern to the root, so they skip a directory path at any depth.
 
 In a Node.js project, Configra adds each nested Git repository it finds, such as a submodule, to the `repositories` list in `.configra/config.json`, and every generated check and fix command skips it. Configra never drops an entry, so a checkout without the repository generates the same files. Discovery looks 6 directory levels deep and stops after 20,000 entries, so add a repository it misses to the list by hand, and delete an entry to check that directory again. A WordPress site checks only its selected packages, so it records none.
+
+### Calling Configra from another tool
+
+A tool that sets up projects, such as a site generator, can run Configra and read the result:
+
+- Depend on `@cassidydc/configra` with a tilde range, such as `~0.1.0`. During `0.x`, only a minor release changes the flags, the JSON output, the config schema, the diagnostic codes, or the exit codes.
+- Resolve the CLI through `@cassidydc/configra/package.json` and its `bin` entry, and run it with `process.execPath`, so no shell or `npx` is involved. The package exports only `package.json` and the three schemas: `@cassidydc/configra/schemas/config.v1.json`, `@cassidydc/configra/schemas/output.v1.json`, and `@cassidydc/configra/schemas/version.v1.json`.
+- Pass `--json`. Stdout then holds one JSON document, and the output of installs and hook activation goes to stderr. Check the document's `version` and the exit code: 0 for success, 1 for an error, 2 for undecided conflicts, 3 for drift with `--exit-code`, and 130 for a canceled run.
+- Read `status`, `conflicts`, `phases`, and each `commands` entry's `approved` value to see what ran and what still needs approval. Diagnostics arrive only inside the document.
+- A caller may read and rewrite `.configra/config.json` under the published config schema, and `update --config <file>` replaces the saved selections with the file's. `.configra/state.json` is private.
+
+A caller can also hand the terminal to Configra. A flag run in a terminal without `--json` prints the preview, asks how to settle each conflict, and asks for approval. Declining exits with code 130, and `--yes` skips the prompts and exits with code 2 while conflicts are undecided. The run saves each retained decision and writes the replaced content, so a following `update --json` has no undecided conflicts. After such an `init`, the saved config exists, so follow up with `update`. The prompts' wording isn't part of the contract.
+
+### Leaving Configra
 
 To stop using Configra, delete `.configra/config.json` and `.configra/state.json`. The generated files keep working as ordinary project files. The rest of `.configra/` can stay where it is, or you can rename it along with the import lines in the entry files.
 
@@ -220,12 +232,14 @@ The WordPress CSS standard uses Stylelint 17, while the community CSS standard u
 
 ```sh
 npm ci
-npm run lint
-npm run format:check
-npm run hooks:install
+npm run hooks:install  # Activate the Lefthook Git hooks
+npm run check          # Type-check, lint, check formatting, and run the offline tests
+npm run typecheck      # Type-check source, tests, and scripts
+npm test               # Run the offline unit and integration tests
+npm run build          # Compile src/ to dist/
 ```
 
-See [AGENTS.md](AGENTS.md) for the commit policy and code conventions.
+The smoke and consumer tests install npm and Composer packages and run their code, so run them in a disposable machine, such as through `npm run test:vm`, which uses fresh Tart VMs. See [AGENTS.md](AGENTS.md) for every command, the commit policy, and the code conventions.
 
 ## License
 
