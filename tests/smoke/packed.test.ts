@@ -1,7 +1,7 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, rmSync } from "node:fs";
+import { globSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import manifest from "../../package.json" with { type: "json" };
@@ -104,25 +104,37 @@ describe("packed CLI", () => {
     expect(readdirSync(target)).toEqual([]);
   });
 
-  it("packs the CLI entry point, schemas, and runtime assets", () => {
+  it("packs exactly the compiled source, schemas, runtime assets, and documents", () => {
     const installed = join(consumerDir, "node_modules", "@cassidydc", "configra");
+    const packed = readdirSync(installed, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(installed, join(entry.parentPath, entry.name)).split(sep).join("/"))
+      .sort();
 
-    for (const path of [
-      "dist/cli/index.js",
-      "dist/schemas/config.v1.json",
-      "dist/schemas/output.v1.json",
-      "dist/components/tools/assets/commit-msg.mjs",
-      "dist/components/tools/assets/php-lint.mjs",
-      "dist/components/tools/assets/php-tool.mjs",
-      "README.md",
-      "CHANGELOG.md",
-      "LICENSE",
-    ]) {
-      expect(existsSync(join(installed, path)), path).toBe(true);
-    }
+    // Each source module compiles to one file, and the build copies the runtime assets beside them.
+    const compiled = globSync("src/**/*.ts", { cwd: repoRoot }).map((path) =>
+      path
+        .split(sep)
+        .join("/")
+        .replace(/^src\//, "dist/")
+        .replace(/\.ts$/, ".js"),
+    );
+    const assets = globSync("src/**/assets/**/*.*", { cwd: repoRoot })
+      .map((path) => path.split(sep).join("/"))
+      .filter((path) => !path.endsWith(".d.mts"))
+      .map((path) => path.replace(/^src\//, "dist/"));
 
-    for (const declarations of ["commit-msg", "php-lint", "php-tool"]) {
-      expect(existsSync(join(installed, `dist/components/tools/assets/${declarations}.d.mts`))).toBe(false);
-    }
+    expect(packed).toEqual(
+      [
+        ...compiled,
+        ...assets,
+        "dist/schemas/config.v1.json",
+        "dist/schemas/output.v1.json",
+        "CHANGELOG.md",
+        "LICENSE",
+        "README.md",
+        "package.json",
+      ].sort(),
+    );
   });
 });
