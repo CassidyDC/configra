@@ -1,0 +1,39 @@
+Configra update (dry run) in project
+
+Selections
+  project          wordpress-site
+  packages         wp-content/plugins/shop
+  languages        javascript
+  ui               (none)
+  standards        javascript=community
+  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, eslint, lefthook
+  commit messages  plain
+
+Changes
+  update  .configra/config.json  Saved selections
+  update  .configra/eslint.js    ESLint rules for the community standard
+  update  .configra/state.json   Ownership state for Configra's files, lines, and fields
+  update  lefthook.yml           Git hooks for the selected checks
+  update  package.json           Update 5 scripts
+            + scripts.lint:md markdownlint-cli2 "wp-content/plugins/shop/**/*.md" (was markdownlint-cli2 "**/*.md")
+            + scripts.lint:js eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern "wp-content/plugins/shop/**/*.{js,mjs,cjs}" (was eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .)
+            + scripts.lint:fix markdownlint-cli2 --fix "wp-content/plugins/shop/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/shop/**/*.{js,mjs,cjs}" (was markdownlint-cli2 --fix "**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix .)
+            + scripts.format:check prettier --check --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/shop/**/*" (was prettier --check --no-error-on-unmatched-pattern .)
+            + scripts.format prettier --write --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/shop/**/*" (was prettier --write --no-error-on-unmatched-pattern .)
+
+Scripts (run from the project root)
+  lint:md       markdownlint-cli2 "wp-content/plugins/shop/**/*.md"
+  lint:js       eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern "wp-content/plugins/shop/**/*.{js,mjs,cjs}"
+  lint          npm run lint:md && npm run lint:js
+  lint:fix      markdownlint-cli2 --fix "wp-content/plugins/shop/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/shop/**/*.{js,mjs,cjs}"  (writes files)
+  format:check  prettier --check --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/shop/**/*"
+  format        prettier --write --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/shop/**/*"  (writes files)
+
+Git hooks
+  pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
+  pre-commit  markdownlint   npx --no -- markdownlint-cli2 {staged_files}
+  pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored {staged_files}
+  commit-msg  commit-message node .configra/scripts/commit-msg.js --mode plain {1}
+
+Commands
+  npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)

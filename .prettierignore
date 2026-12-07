@@ -27,3 +27,5 @@ composer.lock
 lefthook.yml
 
 coverage/
+
+tests/scenarios/

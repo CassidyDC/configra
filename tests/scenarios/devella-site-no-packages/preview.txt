@@ -1,0 +1,4 @@
+Configra init (dry run) in project
+
+Diagnostics
+  error SELECTION_PHP_NEEDS_PACKAGE: php -l, PHP_CodeSniffer, PHPStan check only selected plugin and theme directories. Select one with --package, or remove the PHP tools from --tools.

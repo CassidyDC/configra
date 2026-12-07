@@ -21,6 +21,7 @@ pre-commit:
         - "**/*.min.js"
         - "**/*.min.css"
         - "**/examples/**"
+        - "**/tests/scenarios/**"
         - "**/coverage/**"
       run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
     markdownlint:
@@ -36,6 +37,7 @@ pre-commit:
         - "**/*.min.js"
         - "**/*.min.css"
         - "**/examples/**"
+        - "**/tests/scenarios/**"
         - "**/coverage/**"
       run: npx --no -- markdownlint-cli2 {staged_files}
     eslint:
@@ -51,6 +53,7 @@ pre-commit:
         - "**/*.min.js"
         - "**/*.min.css"
         - "**/examples/**"
+        - "**/tests/scenarios/**"
         - "**/coverage/**"
       run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored {staged_files}
 
