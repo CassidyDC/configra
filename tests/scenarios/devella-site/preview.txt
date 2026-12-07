@@ -60,12 +60,12 @@ Changes
             + engines.node >=24.15
             + scripts.lint:md markdownlint-cli2 "wp-content/plugins/acme-shop/**/*.md" "wp-content/themes/acme-theme/**/*.md"
             + scripts.lint:js eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern "wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}" "wp-content/themes/acme-theme/**/*.{js,mjs,cjs}"
-            + scripts.lint:css stylelint --allow-empty-input "wp-content/plugins/acme-shop/**/*.css" "wp-content/themes/acme-theme/**/*.css"
+            + scripts.lint:css stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore "wp-content/plugins/acme-shop/**/*.css" "wp-content/themes/acme-theme/**/*.css"
             + scripts.lint:php-syntax node .configra/scripts/php-lint.mjs
             + scripts.lint:phpcs node .configra/scripts/php-tool.mjs phpcs
             + scripts.lint:phpstan node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
             + scripts.lint npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan
-            + scripts.lint:fix markdownlint-cli2 --fix "wp-content/plugins/acme-shop/**/*.md" "wp-content/themes/acme-theme/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}" "wp-content/themes/acme-theme/**/*.{js,mjs,cjs}" && stylelint --allow-empty-input --fix "wp-content/plugins/acme-shop/**/*.css" "wp-content/themes/acme-theme/**/*.css" && node .configra/scripts/php-tool.mjs phpcbf
+            + scripts.lint:fix markdownlint-cli2 --fix "wp-content/plugins/acme-shop/**/*.md" "wp-content/themes/acme-theme/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}" "wp-content/themes/acme-theme/**/*.{js,mjs,cjs}" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix "wp-content/plugins/acme-shop/**/*.css" "wp-content/themes/acme-theme/**/*.css" && node .configra/scripts/php-tool.mjs phpcbf
             + scripts.format:check prettier --check --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/acme-shop/**/*" "wp-content/themes/acme-theme/**/*"
             + scripts.format prettier --write --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/acme-shop/**/*" "wp-content/themes/acme-theme/**/*"
             + devDependencies.prettier ^3.10.1
@@ -85,12 +85,12 @@ Changes
 Scripts (run from the project root)
   lint:md          markdownlint-cli2 "wp-content/plugins/acme-shop/**/*.md" "wp-content/themes/acme-theme/**/*.md"
   lint:js          eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern "wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}" "wp-content/themes/acme-theme/**/*.{js,mjs,cjs}"
-  lint:css         stylelint --allow-empty-input "wp-content/plugins/acme-shop/**/*.css" "wp-content/themes/acme-theme/**/*.css"
+  lint:css         stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore "wp-content/plugins/acme-shop/**/*.css" "wp-content/themes/acme-theme/**/*.css"
   lint:php-syntax  node .configra/scripts/php-lint.mjs
   lint:phpcs       node .configra/scripts/php-tool.mjs phpcs
   lint:phpstan     node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
   lint             npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan
-  lint:fix         markdownlint-cli2 --fix "wp-content/plugins/acme-shop/**/*.md" "wp-content/themes/acme-theme/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}" "wp-content/themes/acme-theme/**/*.{js,mjs,cjs}" && stylelint --allow-empty-input --fix "wp-content/plugins/acme-shop/**/*.css" "wp-content/themes/acme-theme/**/*.css" && node .configra/scripts/php-tool.mjs phpcbf  (writes files)
+  lint:fix         markdownlint-cli2 --fix "wp-content/plugins/acme-shop/**/*.md" "wp-content/themes/acme-theme/**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix "wp-content/plugins/acme-shop/**/*.{js,mjs,cjs}" "wp-content/themes/acme-theme/**/*.{js,mjs,cjs}" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix "wp-content/plugins/acme-shop/**/*.css" "wp-content/themes/acme-theme/**/*.css" && node .configra/scripts/php-tool.mjs phpcbf  (writes files)
   format:check     prettier --check --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/acme-shop/**/*" "wp-content/themes/acme-theme/**/*"
   format           prettier --write --ignore-unknown --no-error-on-unmatched-pattern "*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}" "wp-content/plugins/acme-shop/**/*" "wp-content/themes/acme-theme/**/*"  (writes files)
 
@@ -98,7 +98,7 @@ Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
   pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
-  pre-commit  stylelint      npx --no -- stylelint --allow-empty-input -- {staged_files}
+  pre-commit  stylelint      npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-commit  php-lint       node .configra/scripts/php-lint.mjs -- {staged_files}
   pre-commit  phpcs          node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
   pre-push    phpstan        node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress

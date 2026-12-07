@@ -2,7 +2,7 @@
   "configraVersion": "0.1.0",
   "files": {
     ".configra/eslint.mjs": {
-      "hash": "85ce237c4d94738d98aca5f0236143456177bad90a3733bd23b8e2a18b6a0fd5",
+      "hash": "af60c547c6f463911c530ea5e8a4392db00c207f79afdc86c5a2fd2d2cfa113a",
       "kind": "file"
     },
     ".configra/markdownlint-cli2.mjs": {
@@ -100,7 +100,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "9e51c05f2a98a9fd502973d5d2226fa30899667bd75a5c117f76e52c52e064c0",
+      "hash": "abf0b8d689e0a4e6330c8124814ce4db638bbbd811daad1d3fede53a0015a2de",
       "kind": "file"
     },
     "package.json": {
@@ -117,8 +117,8 @@
         "/scripts/format": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/example/**/*\" \"wp-content/themes/example/**/*\"",
         "/scripts/format:check": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/example/**/*\" \"wp-content/themes/example/**/*\"",
         "/scripts/lint": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
-        "/scripts/lint:css": "stylelint --allow-empty-input \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\"",
-        "/scripts/lint:fix": "markdownlint-cli2 --fix \"wp-content/plugins/example/**/*.md\" \"wp-content/themes/example/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/example/**/*.{js,mjs,cjs}\" \"wp-content/themes/example/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --fix \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+        "/scripts/lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\"",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"wp-content/plugins/example/**/*.md\" \"wp-content/themes/example/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/example/**/*.{js,mjs,cjs}\" \"wp-content/themes/example/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
         "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"wp-content/plugins/example/**/*.{js,mjs,cjs}\" \"wp-content/themes/example/**/*.{js,mjs,cjs}\"",
         "/scripts/lint:md": "markdownlint-cli2 \"wp-content/plugins/example/**/*.md\" \"wp-content/themes/example/**/*.md\"",
         "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",

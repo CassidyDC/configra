@@ -66,7 +66,7 @@ pre-commit:
         - "**/.cache/**"
         - "**/*.min.js"
         - "**/*.min.css"
-      run: npx --no -- stylelint --allow-empty-input -- {staged_files}
+      run: npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
     php-lint:
       glob:
         - "wp-content/plugins/example/**/*.php"
