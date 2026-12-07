@@ -287,6 +287,51 @@ describe("composer.json", () => {
   });
 });
 
+describe("custom Composer directories", () => {
+  const packages = ["--package", "wp-content/plugins/shop"];
+
+  /**
+   * Returns a site whose composer.json sets Composer's directories.
+   */
+  function siteWith(config: Record<string, string>): Record<string, string> {
+    return { ...fullSite, "composer.json": `${JSON.stringify({ config }, null, "\t")}\n` };
+  }
+
+  it("uses the vendor and bin directories composer.json sets", async () => {
+    const root = tempProject(siteWith({ "vendor-dir": "lib/composer", "bin-dir": "tools/bin" }));
+    const probes: string[] = [];
+    const runner = recordingRunner();
+    const recording = {
+      ...runner,
+      run: (executable: string, args: string[], cwd: string) => {
+        if (executable === "php") {
+          probes.push(args.join(" "));
+        }
+
+        return runner.run(executable, args, cwd);
+      },
+    };
+
+    const { code, document } = await runJson([...site, ...packages, "--install"], root, recording);
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(read(root, ".gitignore").split("\n")).toContain("/lib/composer/");
+    expect(read(root, ".gitignore").split("\n")).not.toContain("/vendor/");
+    expect(read(root, ".configra/phpstan.neon")).toContain(
+      "../lib/composer/szepeviktor/phpstan-wordpress/extension.neon",
+    );
+    expect(probes).toContain(`${join("tools", "bin", "phpcs")} -i`);
+  });
+
+  it("rejects a Composer directory outside the project", async () => {
+    const root = tempProject(siteWith({ "vendor-dir": "../shared/vendor" }));
+    const { code, document } = await runJson([...site, ...packages, "--dry-run"], root);
+
+    expect(code).toBe(1);
+    expect(codes(document)).toContain("PLAN_COMPOSER_DIRECTORY_UNSUPPORTED");
+  });
+});
+
 describe("pending Composer installs", () => {
   const packages = ["--package", "wp-content/plugins/shop"];
   const jsOnly = ["update", "--languages", "javascript", "--tools", "editorconfig,gitignore,prettier,eslint"];

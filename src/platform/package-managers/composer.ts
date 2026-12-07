@@ -1,6 +1,65 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CommandSpec } from "../../contracts.js";
+import { normalizeProjectPath } from "../filesystem.js";
+
+/**
+ * Composer's vendor and bin directories, as project-relative POSIX paths.
+ */
+export interface ComposerDirectories {
+  vendor: string;
+  bin: string;
+
+  /** The `config` keys whose value isn't a directory inside the project, which Configra can't use. */
+  unsupported: string[];
+}
+
+/**
+ * Resolves Composer's directories from composer.json's parsed contents, honoring `config.vendor-dir` and
+ * `config.bin-dir`. A value outside the project is listed as unsupported, and the default is used.
+ */
+export function composerDirectories(manifest: unknown): ComposerDirectories {
+  const config =
+    manifest && typeof manifest === "object" && !Array.isArray(manifest)
+      ? ((manifest as { config?: unknown }).config ?? {})
+      : {};
+  const settings = config && typeof config === "object" ? (config as Record<string, unknown>) : {};
+  const unsupported: string[] = [];
+
+  const read = (key: string): string | undefined => {
+    const value = settings[key];
+
+    if (value === undefined) {
+      return undefined;
+    }
+
+    const path = typeof value === "string" ? normalizeProjectPath(value) : undefined;
+
+    if (path === undefined || path === ".") {
+      unsupported.push(key);
+
+      return undefined;
+    }
+
+    return path;
+  };
+
+  const vendor = read("vendor-dir") ?? "vendor";
+  const bin = read("bin-dir") ?? `${vendor}/bin`;
+
+  return { vendor, bin, unsupported };
+}
+
+/**
+ * Reads Composer's directories from the project's composer.json on disk.
+ */
+export function projectComposerDirectories(root: string): ComposerDirectories {
+  try {
+    return composerDirectories(JSON.parse(readFileSync(join(root, "composer.json"), "utf8")));
+  } catch {
+    return composerDirectories(undefined);
+  }
+}
 
 /** Flags every Configra-driven Composer run uses: no project scripts and no prompts. */
 const commonFlags = ["--no-scripts", "--no-interaction", "--no-progress"];
@@ -9,11 +68,13 @@ const commonFlags = ["--no-scripts", "--no-interaction", "--no-progress"];
 export const composerInstallFromLock: CommandSpec = { executable: "composer", args: ["install", ...commonFlags] };
 
 /**
- * Returns whether Composer records every named package as installed in the project's `vendor/`.
+ * Returns whether Composer records every named package as installed in the project's vendor directory.
  */
 export function composerPackagesInstalled(root: string, names: readonly string[]): boolean {
+  const { vendor } = projectComposerDirectories(root);
+
   try {
-    const installed = JSON.parse(readFileSync(join(root, "vendor", "composer", "installed.json"), "utf8")) as {
+    const installed = JSON.parse(readFileSync(join(root, vendor, "composer", "installed.json"), "utf8")) as {
       packages?: Array<{ name?: unknown }>;
     };
     const found = new Set((installed.packages ?? []).map((entry) => entry.name));
