@@ -6,9 +6,12 @@ import { isAbsolute, join, posix, relative, resolve, sep } from "node:path";
  * What a snapshot saw at one project-relative path when it was first read.
  */
 export interface SnapshotEntry {
-  kind: "file" | "directory" | "symlink" | "missing";
+  kind: "file" | "directory" | "symlink" | "missing" | "unreadable";
   content?: string;
   mode?: number;
+
+  /** Why an unreadable file couldn't be read, such as a permission error. */
+  error?: string;
 }
 
 /**
@@ -149,7 +152,21 @@ function readEntry(absolute: string): SnapshotEntry {
     return { kind: "directory" };
   }
 
-  return { kind: "file", content: readFileSync(absolute, "utf8"), mode: stats.mode & 0o777 };
+  try {
+    return { kind: "file", content: readFileSync(absolute, "utf8"), mode: stats.mode & 0o777 };
+  } catch (error) {
+    return { kind: "unreadable", error: (error as NodeJS.ErrnoException).code ?? (error as Error).message };
+  }
+}
+
+/**
+ * Lists the paths a snapshot couldn't read, with the reason for each.
+ */
+export function unreadablePaths(snapshot: Snapshot): Array<{ path: string; error: string }> {
+  return [...snapshot.entries]
+    .filter(([, entry]) => entry.kind === "unreadable")
+    .map(([path, entry]) => ({ path, error: entry.error ?? "unknown error" }))
+    .sort((a, b) => a.path.localeCompare(b.path));
 }
 
 /**

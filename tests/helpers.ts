@@ -6,7 +6,7 @@ import { afterEach, expect } from "vitest";
 import { run } from "../src/cli/main.js";
 import type { OutputDocument } from "../src/cli/output.js";
 import { canceled, type Canceled, type Prompter } from "../src/cli/prompts/prompter.js";
-import { outputSchema } from "../src/generator/state/schemas.js";
+import { outputSchema, versionSchema } from "../src/generator/state/schemas.js";
 import { systemRunner, type ProcessRunner } from "../src/platform/process.js";
 
 const created: string[] = [];
@@ -105,6 +105,18 @@ export function parseDocument(stdout: string): OutputDocument {
   return document as OutputDocument;
 }
 
+/**
+ * Parses the document `--version --json` prints and checks it against the published version schema.
+ */
+export function parseVersionDocument(stdout: string): unknown {
+  const document = JSON.parse(stdout) as unknown;
+  const errors = [...Value.Errors(versionSchema, document)].map((error) => `${error.instancePath} ${error.message}`);
+
+  expect(errors, "The JSON document doesn't match the version schema").toEqual([]);
+
+  return document;
+}
+
 export interface CliRun {
   code: number;
   stdout: string;
@@ -188,8 +200,13 @@ export async function runCli(
     prompter,
   });
 
+  // Each kind of document is checked against its own published schema.
   if (argv.includes("--json") && !argv.includes("--help") && !argv.includes("-h")) {
-    parseDocument(stdout);
+    if (argv.includes("--version") || argv.includes("-v")) {
+      parseVersionDocument(stdout);
+    } else {
+      parseDocument(stdout);
+    }
   }
 
   return { code, stdout, stderr };

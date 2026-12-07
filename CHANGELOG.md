@@ -56,4 +56,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Scan the plugins and themes through a generated `.configra/phpstan-scan.php` that lists whichever content directories exist when PHPStan runs, so adding or removing a plugin no longer reads as drift and a checkout without `mu-plugins/` still runs PHPStan. `php.scanDirectories.remove` entries become excluded paths.
 - Skip the files the project's `.gitignore` matches in ESLint, through `includeIgnoreFile`, and in Stylelint, as Prettier and markdownlint already do.
 - Reject a plain commit subject only when it starts with a lowercase letter, so subjects in scripts without letter case, or that start with a digit or a code span, pass.
+- Report unexpected failures as `INTERNAL_ERROR` in the requested format, an unreadable file as `PLAN_PATH_UNREADABLE`, and a config without a schema version as missing one. Publish `version.v1.json` for the `--version --json` document.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

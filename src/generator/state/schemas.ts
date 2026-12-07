@@ -232,7 +232,10 @@ export function parseVersioned<T>(
     };
   }
 
-  const version = (value as { version?: unknown } | null)?.version;
+  const version =
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? (value as { version?: unknown }).version
+      : undefined;
 
   if (version !== 1) {
     return {
@@ -241,7 +244,10 @@ export function parseVersioned<T>(
           code: `${kind}_UNSUPPORTED_VERSION`,
           severity: "error",
           path,
-          message: `${path} has schema version ${JSON.stringify(version)}. This Configra release reads version 1.`,
+          message:
+            version === undefined
+              ? `${path} doesn't have a schema version. Add "version": 1, the version this Configra release reads.`
+              : `${path} has schema version ${JSON.stringify(version)}. This Configra release reads version 1.`,
         },
       ],
     };
@@ -380,5 +386,17 @@ export const outputSchema = Type.Object(
     additionalProperties: false,
     title: "Configra result",
     description: "The versioned JSON document Configra prints with --json.",
+  },
+);
+
+export const versionSchema = Type.Object(
+  {
+    version: Type.Literal(1, { description: "The version document's schema version." }),
+    configra: Type.String({ description: "The installed Configra version." }),
+  },
+  {
+    additionalProperties: false,
+    title: "Configra version",
+    description: "The versioned JSON document `configra --version --json` prints.",
   },
 );

@@ -71,6 +71,7 @@ function argumentErrors(
   io: CliIo,
   version: string,
   command: OutputDocument["command"],
+  usage = true,
 ): number {
   if (json) {
     const document = emptyDocument(version, command, false);
@@ -84,16 +85,44 @@ function argumentErrors(
   }
 
   io.stderr(
-    `${diagnostics.map((diagnostic) => `error ${diagnostic.code}: ${diagnostic.message}`).join("\n")}\nRun \`configra --help\` for usage.\n`,
+    `${diagnostics.map((diagnostic) => `error ${diagnostic.code}: ${diagnostic.message}`).join("\n")}\n${usage ? "Run `configra --help` for usage.\n" : ""}`,
   );
 
   return 1;
 }
 
 /**
- * Runs the CLI with the given arguments and returns the exit code.
+ * Runs the CLI with the given arguments and returns the exit code. An unexpected exception is reported as
+ * `INTERNAL_ERROR` in the requested format, so a `--json` caller still gets one document.
  */
 export async function run(argv: readonly string[], io: CliIo = defaultIo): Promise<number> {
+  try {
+    return await runCommand(argv, io);
+  } catch (error) {
+    const command = argv.find((arg): arg is CommandName => arg === "init" || arg === "update") ?? null;
+    const detail = error instanceof Error ? error.message : String(error);
+
+    return argumentErrors(
+      [
+        {
+          code: "INTERNAL_ERROR",
+          severity: "error",
+          message: `Configra stopped on an unexpected error: ${detail}. Please report it with the command you ran.`,
+        },
+      ],
+      argv.includes("--json"),
+      io,
+      readVersion(),
+      command,
+      false,
+    );
+  }
+}
+
+/**
+ * Parses the arguments and runs the requested command.
+ */
+async function runCommand(argv: readonly string[], io: CliIo): Promise<number> {
   const version = readVersion();
   const parsed = parseCliArgs(argv);
 
