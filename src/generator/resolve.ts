@@ -131,7 +131,8 @@ export function resolveSettings(
   const exclusions = [
     ...defaultExclusions.filter((entry) => !selections.exclusions.remove.includes(entry)),
     ...selections.exclusions.add.filter((entry) => !defaultExclusions.includes(entry)),
-  ];
+    ...selections.repositories.map((path) => `${path}/`),
+  ].filter((entry, index, all) => all.indexOf(entry) === index);
 
   const project = projects[selections.project];
 

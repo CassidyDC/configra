@@ -82,6 +82,9 @@ export interface Selections {
   tools: ToolId[];
   commitMessages: CommitMessageMode;
   exclusions: { add: string[]; remove: string[] };
+
+  /** Nested Git repositories inside the project, which every check skips. */
+  repositories: string[];
   formatting: Partial<FormatSettings>;
   php: { targetVersion?: string; phpstanLevel?: number; scanDirectories: { remove: string[] } };
   wordpress: { minimumVersion?: string; packages: Record<string, WordPressPackageSettings> };
@@ -265,6 +268,9 @@ export interface Prerequisite {
  */
 export interface DiscoveryReport {
   wordpress: { kind: "site" | "wp-content" | "ambiguous" | "none"; candidates: string[] };
+
+  /** Nested Git repositories the bounded scan found, relative to the project root. */
+  repositories: string[];
   languages: LanguageId[];
   ui: UiId[];
   packageManagers: string[];
@@ -290,7 +296,10 @@ export interface ResolvedSettings {
   /** File extensions each selected language covers, including UI additions. */
   extensions: Partial<Record<LanguageId, string[]>>;
 
-  /** Excluded directories (with a trailing slash) and file globs, in `.gitignore` syntax. */
+  /**
+   * Excluded directories (with a trailing slash) and file globs, in `.gitignore` syntax, including the
+   * saved nested repositories.
+   */
   exclusions: string[];
 
   /** Selected single files, such as a must-use plugin, that checks cover directly. */
