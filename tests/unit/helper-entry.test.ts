@@ -9,20 +9,26 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as commitMsg from "../../src/components/tools/assets/commit-msg.mjs";
-import * as phpLint from "../../src/components/tools/assets/php-lint.mjs";
-import * as phpTool from "../../src/components/tools/assets/php-tool.mjs";
+import * as phpLint from "../../src/components/tools/php/assets/php-lint.mjs";
+import * as phpTool from "../../src/components/tools/php/assets/php-tool.mjs";
 import { minimums } from "../../src/constants.js";
 import { tempProject } from "../helpers.js";
 
 const assets = fileURLToPath(new URL("../../src/components/tools/assets/", import.meta.url));
+const phpAssets = fileURLToPath(new URL("../../src/components/tools/php/assets/", import.meta.url));
 
 /**
- * Runs a helper through a symbolic link to the assets directory, with an empty PATH so PHP can't start.
+ * Runs a helper through a symbolic link to its assets directory, with an empty PATH so PHP can't start.
  */
-function runLinked(script: string, args: string[], cwd: string): { status: number | null; stderr: string } {
+function runLinked(
+  directory: string,
+  script: string,
+  args: string[],
+  cwd: string,
+): { status: number | null; stderr: string } {
   const linked = join(tempProject(), "linked");
 
-  symlinkSync(assets, linked, process.platform === "win32" ? "junction" : "dir");
+  symlinkSync(directory, linked, process.platform === "win32" ? "junction" : "dir");
 
   const bin = join(cwd, "empty-bin");
 
@@ -43,12 +49,12 @@ describe("helper scripts started through a symbolic link", () => {
 
     writeFileSync(join(root, "MSG"), "added things.\n");
 
-    expect(runLinked("commit-msg.mjs", ["MSG"], root).status).toBe(1);
+    expect(runLinked(assets, "commit-msg.mjs", ["MSG"], root).status).toBe(1);
   });
 
   it("runs php-lint.mjs", () => {
     const root = tempProject({ "a.php": "<?php\n" });
-    const result = runLinked("php-lint.mjs", ["a.php"], root);
+    const result = runLinked(phpAssets, "php-lint.mjs", ["a.php"], root);
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("PHP isn't installed");
@@ -56,7 +62,7 @@ describe("helper scripts started through a symbolic link", () => {
 
   it("runs php-tool.mjs", () => {
     const root = tempProject();
-    const result = runLinked("php-tool.mjs", ["phpcs"], root);
+    const result = runLinked(phpAssets, "php-tool.mjs", ["phpcs"], root);
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("phpcs isn't installed");
