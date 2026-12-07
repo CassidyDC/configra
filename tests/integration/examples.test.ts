@@ -3,8 +3,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
-import { planWorkflow } from "../../src/cli/commands/workflow.js";
-import { createStyle, renderText } from "../../src/cli/output.js";
+import { planWorkflow } from "../../src/generator/workflow.js";
+import { buildDocument } from "../../src/cli/output/document.js";
+import { createStyle, renderText } from "../../src/cli/output/text.js";
 import { readVersion } from "../../src/cli/version.js";
 import { fakeRunner, runJson, tempProject, writeFiles } from "../helpers.js";
 
@@ -74,7 +75,7 @@ function renderExample(example: (typeof examples)[number]): Map<string, string> 
     interactive: false,
   });
   const files = new Map<string, string>();
-  const { discovery: _discovery, ...document } = result.document;
+  const { discovery: _discovery, ...document } = buildDocument(result);
 
   files.set("selections.json", `${JSON.stringify(example.selections, null, 2)}\n`);
   files.set("plan.json", `${JSON.stringify(document, null, 2)}\n`);

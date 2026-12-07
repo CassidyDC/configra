@@ -1,34 +1,9 @@
 /**
- * The versioned JSON result and the text preview. Both render the same change details.
+ * The text preview and outcome, rendered from the same document `--json` prints.
  */
 
-import type { CommandName, Diagnostic } from "../contracts.js";
-import type { OutputDocument } from "../schemas/output.js";
-
-export const outputVersion = 1;
-
-export type { OutputDocument };
-
-/**
- * Returns an empty document for a command, used for argument and validation errors.
- */
-export function emptyDocument(configra: string, command: CommandName | null, dryRun: boolean): OutputDocument {
-  return {
-    version: outputVersion,
-    configra,
-    command,
-    status: "ok",
-    exitCode: 0,
-    dryRun,
-    changes: [],
-    conflicts: [],
-    dependencies: { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] } },
-    scripts: [],
-    hooks: [],
-    commands: [],
-    diagnostics: [],
-  };
-}
+import type { Diagnostic } from "../../contracts.js";
+import type { OutputDocument } from "../../schemas/output.js";
 
 /**
  * Text styling that turns itself off when output isn't a terminal or `NO_COLOR` is set.

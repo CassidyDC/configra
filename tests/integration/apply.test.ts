@@ -16,9 +16,9 @@ import { fileURLToPath } from "node:url";
 import { Value } from "typebox/value";
 import { describe, expect, it } from "vitest";
 import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
-import { applyWorkflow, planWorkflow } from "../../src/cli/commands/workflow.js";
+import { applyWorkflow, planWorkflow } from "../../src/generator/workflow.js";
 import { run } from "../../src/cli/main.js";
-import type { OutputDocument } from "../../src/cli/output.js";
+import type { OutputDocument } from "../../src/cli/output/document.js";
 import { orderWrites, runFiles, type ApplyHooks } from "../../src/generator/apply.js";
 import { outputSchema } from "../../src/schemas/output.js";
 import type { ProcessRunner } from "../../src/platform/process.js";
@@ -490,9 +490,9 @@ describe("undecided conflicts", () => {
 
     applyWorkflow(args, planned, fakeRunner);
 
-    expect(planned.document.exitCode).toBe(2);
-    expect(planned.document.status).toBe("conflicts");
-    expect(planned.document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_CONFLICTS_UNRESOLVED");
+    expect(planned.report.exitCode).toBe(2);
+    expect(planned.report.status).toBe("conflicts");
+    expect(planned.report.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_CONFLICTS_UNRESOLVED");
     expect(listTree(root)).toEqual([".editorconfig"]);
 
     // Save config only writes just the saved selections and leaves the conflicts for a later run.
@@ -500,7 +500,7 @@ describe("undecided conflicts", () => {
 
     applyWorkflow(args, saved, fakeRunner, { saveOnly: true });
 
-    expect(saved.document.exitCode).toBe(0);
+    expect(saved.report.exitCode).toBe(0);
     expect(listTree(root)).toEqual([".configra/config.json", ".editorconfig"]);
   });
 });

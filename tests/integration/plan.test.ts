@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { Value } from "typebox/value";
 import { describe, expect, it } from "vitest";
 import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
-import { planWorkflow } from "../../src/cli/commands/workflow.js";
+import { planWorkflow } from "../../src/generator/workflow.js";
 import { readVersion } from "../../src/cli/version.js";
 import type { Plan } from "../../src/generator/plan.js";
 import { outputSchema } from "../../src/schemas/output.js";
@@ -24,7 +24,7 @@ function planFor(argv: string[], root: string): Plan {
     interactive: false,
   });
 
-  expect(result.document.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
+  expect(result.report.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
 
   return result.plan as Plan;
 }
@@ -312,10 +312,10 @@ describe("conflicts with existing content", () => {
       runner: fakeRunner,
       interactive: false,
     });
-    const ids = result.document.conflicts.map((conflict) => conflict.id);
+    const ids = result.report.conflicts.map((conflict) => conflict.id);
 
     expect(ids).toEqual(["package.json#/devDependencies/eslint", "package.json#/scripts/lint"]);
-    expect(result.document.dependencies.npm.add).not.toHaveProperty("prettier");
+    expect(result.report.dependencies.npm.add).not.toHaveProperty("prettier");
   });
 
   it("retains existing content and records the decision in saved selections", () => {

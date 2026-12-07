@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
-import type { OutputDocument } from "../../src/cli/output.js";
+import type { OutputDocument } from "../../src/cli/output/document.js";
 import { systemRunner } from "../../src/platform/process.js";
 import { tempProject } from "../helpers.js";
 

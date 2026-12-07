@@ -26,8 +26,10 @@ import { defaultTools } from "../../generator/normalize.js";
 import { readPackageHeaders, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";
 import { Snapshot } from "../../platform/filesystem.js";
 import type { ParsedArgs } from "../args.js";
-import { planWorkflow, type PlannedWorkflow, type WorkflowEnvironment } from "../commands/workflow.js";
-import { renderText, type Style } from "../output.js";
+import { planWorkflow, type PlannedWorkflow, type WorkflowEnvironment } from "../../generator/workflow.js";
+import { buildDocument } from "../output/document.js";
+import { renderText, type Style } from "../output/text.js";
+import { workflowRequest } from "../request.js";
 import { approve, settleConflicts, unresolvedConflicts } from "./approval.js";
 import { canceled, type Canceled, type Choice, type Prompter } from "./prompter.js";
 
@@ -152,7 +154,7 @@ function presetDefaults(project: PresetId, discovery: Discovery): Answers {
  * Reads the starting answers from a plan of the saved selections and flags, when one succeeded.
  */
 function plannedAnswers(planned: PlannedWorkflow): Answers | undefined {
-  const selections = planned.document.selections;
+  const selections = buildDocument(planned).selections;
 
   if (!selections?.project) {
     return undefined;
@@ -598,7 +600,7 @@ const errorMessages: Record<string, (diagnostic: Diagnostic, answers: Answers) =
  * Returns why a plan can't run, in the wizard's wording.
  */
 function planErrors(planned: PlannedWorkflow, answers: Answers): string[] {
-  return planned.document.diagnostics
+  return planned.report.diagnostics
     .filter((diagnostic) => diagnostic.severity === "error")
     .map((diagnostic) => errorMessages[diagnostic.code]?.(diagnostic, answers) ?? diagnostic.message);
 }
@@ -628,7 +630,7 @@ async function askAfterErrors(
   prompter: Prompter,
   rerun: string,
 ): Promise<Answers | "review" | "exit" | Canceled> {
-  const codes = planned.document.diagnostics
+  const codes = planned.report.diagnostics
     .filter((diagnostic) => diagnostic.severity === "error")
     .map((diagnostic) => diagnostic.code);
 
@@ -666,8 +668,12 @@ async function askAfterErrors(
  * Returns why hook activation can't run for these arguments, or undefined when it can.
  */
 function hookProblem(context: WizardContext, args: ParsedArgs): string | undefined {
-  const probe = planWorkflow(context.command, { ...args, dryRun: true, installHooks: true }, context.environment);
-  const problem = probe.document.diagnostics.find(
+  const probe = planWorkflow(
+    context.command,
+    workflowRequest({ ...args, dryRun: true, installHooks: true }),
+    context.environment,
+  );
+  const problem = probe.report.diagnostics.find(
     (diagnostic) => diagnostic.code.startsWith("HOOKS_") || diagnostic.message.startsWith("Activating Git hooks"),
   );
 
@@ -694,12 +700,12 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
   const decisions: Record<string, ConflictAction> = {};
   const rerun = command === "init" ? "configra init" : "configra update --interactive";
   const plan = (args: ParsedArgs) =>
-    planWorkflow(command, args, { ...environment, decisions, wordpressPackages: answers.wordpress });
+    planWorkflow(command, workflowRequest(args), { ...environment, decisions, wordpressPackages: answers.wordpress });
 
   // Plan the saved selections and flags first, so the wizard starts from them and reports invalid input.
-  const first = planWorkflow(command, { ...context.args, dryRun: true }, environment);
+  const first = planWorkflow(command, workflowRequest({ ...context.args, dryRun: true }), environment);
 
-  const fatal = first.document.diagnostics.find(
+  const fatal = first.report.diagnostics.find(
     (diagnostic) =>
       diagnostic.severity === "error" &&
       !diagnostic.code.startsWith("SELECTION_") &&
@@ -734,7 +740,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
     const args = answersToArgs(context.args, answers);
     let planned = plan(args);
 
-    if (planned.document.status === "error") {
+    if (planned.report.status === "error") {
       const fixed = await askAfterErrors(planned, answers, discovery, prompter, rerun);
 
       if (fixed === canceled) {
@@ -753,7 +759,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
     }
 
     prompter.note(`${JSON.stringify(planned.plan?.config, null, 2)}`, `Proposed ${configPath}`);
-    context.print(renderText(planned.document, style, args.cwd ?? ".", "wizard"));
+    context.print(renderText(buildDocument(planned), style, args.cwd ?? ".", "wizard"));
 
     const outcome = await prompter.select<WizardOutcome | "change" | "cancel">({
       message: "What should Configra do?",
@@ -810,7 +816,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
 
     planned = plan(runArgs);
 
-    if (planned.document.status !== "error" && unresolvedConflicts(planned).length > 0) {
+    if (planned.report.status !== "error" && unresolvedConflicts(planned).length > 0) {
       const settled = await settleConflicts(prompter, planned, () => plan(runArgs), decisions);
 
       if (settled === canceled) {
@@ -819,8 +825,8 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
 
       planned = settled;
 
-      if (planned.document.status !== "error" && unresolvedConflicts(planned).length === 0) {
-        context.print(renderText(planned.document, style, args.cwd ?? ".", "wizard"));
+      if (planned.report.status !== "error" && unresolvedConflicts(planned).length === 0) {
+        context.print(renderText(buildDocument(planned), style, args.cwd ?? ".", "wizard"));
 
         if (!(await approve(prompter))) {
           return { kind: "canceled" };
@@ -828,7 +834,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
       }
     }
 
-    if (planned.document.status === "error") {
+    if (planned.report.status === "error") {
       const fixed = await askAfterErrors(planned, answers, discovery, prompter, rerun);
 
       if (fixed === canceled) {

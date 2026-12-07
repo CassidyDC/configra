@@ -2,6 +2,7 @@ import { join, resolve } from "node:path";
 import type { CommandName, Diagnostic } from "../contracts.js";
 import type { ApplyHooks } from "../generator/apply.js";
 import { configPath } from "../constants.js";
+import { diskReader } from "../platform/project.js";
 import { systemRunner, type ProcessRunner } from "../platform/process.js";
 import { parseCliArgs, type ParsedArgs } from "./args.js";
 import {
@@ -11,14 +12,15 @@ import {
   type PlannedWorkflow,
   type WorkflowEnvironment,
   unresolvedConflictsDiagnostic,
-} from "./commands/workflow.js";
+} from "../generator/workflow.js";
 import { commandHelp, overviewHelp } from "./help.js";
-import { createStyle, emptyDocument, renderOutcome, renderText, type OutputDocument, type Style } from "./output.js";
+import { buildDocument, emptyDocument, type OutputDocument } from "./output/document.js";
+import { createStyle, renderOutcome, renderText, type Style } from "./output/text.js";
+import { workflowRequest } from "./request.js";
 import { approve, settleConflicts, unresolvedConflicts } from "./prompts/approval.js";
 import { canceled, terminalPrompter, type Prompter } from "./prompts/prompter.js";
 import { runWizard } from "./prompts/wizard.js";
 import { readVersion } from "./version.js";
-import { diskReader } from "../platform/project.js";
 
 /**
  * The streams and environment the CLI uses, injectable for tests.
@@ -189,20 +191,19 @@ async function runCommand(argv: readonly string[], io: CliIo): Promise<number> {
     return wizardRun(session);
   }
 
-  const result = planWorkflow(args.command, args, environment);
-  const { document } = result;
+  const result = planWorkflow(args.command, workflowRequest(args), environment);
 
-  if (args.dryRun || document.status === "error" || !result.plan) {
-    return emit(document, args.json, io, result.target);
+  if (args.dryRun || result.report.status === "error" || !result.plan) {
+    return emit(buildDocument(result), args.json, io, result.target);
   }
 
   if (prompting && !args.yes) {
     return approvedRun(session, result);
   }
 
-  applyWorkflow(args, result, environment.runner, applyOptions(io));
+  applyWorkflow(workflowRequest(args), result, environment.runner, applyOptions(io));
 
-  return emit(document, args.json, io, result.target);
+  return emit(buildDocument(result), args.json, io, result.target);
 }
 
 /**
@@ -234,18 +235,18 @@ function applyOptions(io: CliIo, saveOnly = false): ApplyOptions {
  * Blocks a run with a diagnostic and prints the document.
  */
 function blocked(
-  document: OutputDocument,
+  result: PlannedWorkflow,
   diagnostic: Diagnostic,
   exitCode: number,
   json: boolean,
   io: CliIo,
   target: string,
 ): number {
-  document.diagnostics.push(diagnostic);
-  document.status = exitCode === 2 ? "conflicts" : "error";
-  document.exitCode = exitCode;
+  result.report.diagnostics.push(diagnostic);
+  result.report.status = exitCode === 2 ? "conflicts" : "error";
+  result.report.exitCode = exitCode;
 
-  return emit(document, json, io, target);
+  return emit(buildDocument(result), json, io, target);
 }
 
 /**
@@ -279,9 +280,10 @@ function canceledRun(session: TerminalSession): number {
  */
 function finishRun(session: TerminalSession, planned: PlannedWorkflow, args: ParsedArgs, saveOnly = false): number {
   const { io } = session;
-  const { document } = planned;
+  applyWorkflow(workflowRequest(args), planned, session.environment.runner, applyOptions(io, saveOnly));
 
-  applyWorkflow(args, planned, session.environment.runner, applyOptions(io, saveOnly));
+  const document = buildDocument(planned);
+
   (document.status === "error" ? io.stderr : io.stdout)(renderOutcome(document, session.style));
 
   return document.exitCode;
@@ -295,11 +297,11 @@ async function approvedRun(session: TerminalSession, result: PlannedWorkflow): P
   const target = result.target;
   let planned = result;
 
-  io.stdout(renderText(planned.document, style, target, "prompts"));
+  io.stdout(renderText(buildDocument(planned), style, target, "prompts"));
 
   if (unresolvedConflicts(planned).length > 0) {
     const settled = await settleConflicts(prompter, planned, (decisions) =>
-      planWorkflow(args.command, args, { ...environment, decisions }),
+      planWorkflow(args.command, workflowRequest(args), { ...environment, decisions }),
     );
 
     if (settled === canceled) {
@@ -308,18 +310,18 @@ async function approvedRun(session: TerminalSession, result: PlannedWorkflow): P
 
     planned = settled;
 
-    if (planned.document.status === "error") {
-      return emit(planned.document, false, io, target);
+    if (planned.report.status === "error") {
+      return emit(buildDocument(planned), false, io, target);
     }
 
     if (unresolvedConflicts(planned).length > 0) {
-      return blocked(planned.document, unresolvedConflictsDiagnostic, 2, false, io, target);
+      return blocked(planned, unresolvedConflictsDiagnostic, 2, false, io, target);
     }
 
-    io.stdout(renderText(planned.document, style, target, "prompts"));
+    io.stdout(renderText(buildDocument(planned), style, target, "prompts"));
   }
 
-  const hasWork = planned.document.changes.length > 0 || args.install || args.installHooks;
+  const hasWork = planned.report.changes.length > 0 || args.install || args.installHooks;
 
   if (hasWork && !(await approve(prompter))) {
     return canceledRun(session);
@@ -356,7 +358,7 @@ async function wizardRun(session: TerminalSession): Promise<number> {
   }
 
   if (result.kind === "failed") {
-    return emit(result.planned.document, false, io, result.planned.target);
+    return emit(buildDocument(result.planned), false, io, result.planned.target);
   }
 
   const code = finishRun(session, result.planned, result.args, result.outcome === "save");
