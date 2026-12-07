@@ -11,6 +11,7 @@
 
 ```sh
 npm ci                # Install dependencies
+npm run check         # Type-check, lint, check formatting, and run the offline tests
 npm run lint          # ESLint and markdownlint
 npm run lint:fix      # Apply ESLint and markdownlint fixes
 npm run format:check  # Check formatting with Prettier
@@ -24,7 +25,7 @@ npm run test:vm       # Run test:smoke and test:consumer in fresh macOS and Ubun
 npm run build         # Compile src/ to dist/ and copy runtime assets
 ```
 
-Run `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test` before committing. Run `npm run test:smoke` when a change affects the build, the packed files, or the CLI entry point. Run `npm run test:consumer` when a preset, tool renderer, or dependency set changes. Both install npm and Composer packages and run their code, so never run them on the development Mac: run them through `npm run test:vm`, which runs them in fresh macOS and Ubuntu Tart VMs and deletes the VMs afterwards. The script creates only VMs named `configra-test-*` and never starts, changes, or deletes any other VM.
+Run `npm run check` before committing. It runs `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test`. Run `npm run test:smoke` when a change affects the build, the packed files, or the CLI entry point. Run `npm run test:consumer` when a preset, tool renderer, or dependency set changes. Both install npm and Composer packages and run their code, so never run them on the development Mac: run them through `npm run test:vm`, which runs them in fresh macOS and Ubuntu Tart VMs and deletes the VMs afterwards. The script creates only VMs named `configra-test-*` and never starts, changes, or deletes any other VM.
 
 ## Code conventions
 
