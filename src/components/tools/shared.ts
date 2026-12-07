@@ -53,6 +53,16 @@ export function scopeGlobs(settings: ResolvedSettings, extensions: readonly stri
 }
 
 /**
+ * Says why a check that covers files with these extensions has nothing to check: in a WordPress site, it
+ * checks only selected directories, and every selected package is a single PHP file.
+ */
+export function idleWithoutDirectories(settings: ResolvedSettings, extensions: readonly string[]): string | undefined {
+  return isScoped(settings) && scopeGlobs(settings, extensions).length === 0
+    ? "it checks only selected plugin and theme directories, and the selected packages are single PHP files"
+    : undefined;
+}
+
+/**
  * Declares a development dependency in the root `composer.json`.
  */
 export function composerDependency(tool: ToolId, name: string, range: string): ManifestFieldContribution {

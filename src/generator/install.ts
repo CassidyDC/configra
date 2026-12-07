@@ -53,7 +53,7 @@ export function installWith(
   plan: Plan,
 ): PhaseOutcome {
   const outcome = runPhase(runner, command, resolve(root, command.cwd), target);
-  const needsStandard = plan.selections.tools.includes("phpcs") && plan.selections.standards.php === "wordpress";
+  const needsStandard = plan.tools.includes("phpcs") && plan.selections.standards.php === "wordpress";
 
   if (!outcome.ok || command.manager !== "composer" || !needsStandard) {
     return outcome;

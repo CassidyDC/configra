@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import semver from "semver";
 import { minimums } from "../constants.js";
-import type { DiscoveryReport, LanguageId, Prerequisite, Selections, UiId } from "../contracts.js";
+import type { DiscoveryReport, LanguageId, Prerequisite, ToolId, UiId } from "../contracts.js";
 import { toProjectPath, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
@@ -277,13 +277,13 @@ export function discover(snapshot: Snapshot): Omit<DiscoveryReport, "prerequisit
  * Checks the executables the generated checks and requested phases need.
  */
 export function checkPrerequisites(
-  selections: Selections,
+  tools: readonly ToolId[],
   runner: ProcessRunner,
   cwd: string,
   nodeVersion: string = process.versions.node,
 ): Prerequisite[] {
-  const usesComposer = selections.tools.some((tool) => tool === "phpcs" || tool === "phpstan");
-  const usesPhp = usesComposer || selections.tools.includes("php-lint");
+  const usesComposer = tools.some((tool) => tool === "phpcs" || tool === "phpstan");
+  const usesPhp = usesComposer || tools.includes("php-lint");
 
   const entries: Array<{ name: Prerequisite["name"]; minimum: string; found: string | null; neededFor: string[] }> = [
     { name: "node", minimum: minimums.node, found: nodeVersion, neededFor: ["generated checks", "Configra"] },

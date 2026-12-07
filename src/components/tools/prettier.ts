@@ -169,7 +169,7 @@ export const prettierTool: ToolDefinition = {
         ...settings.exclusions,
         "package-lock.json",
         "composer.lock",
-        ...(settings.selections.tools.includes("lefthook") ? ["lefthook.yml"] : []),
+        ...(settings.tools.includes("lefthook") ? ["lefthook.yml"] : []),
       ],
       reason: "Keep excluded directories, minified files, and lockfiles out of formatting",
     });

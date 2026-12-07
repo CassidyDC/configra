@@ -5,6 +5,7 @@
 import type { ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
 import { configraFile, emptyContribution, scriptAsset } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
+import { idleWithoutPackages } from "./shared.js";
 
 /**
  * The generated batched `php -l` helper.
@@ -26,6 +27,7 @@ export const phpLintTool: ToolDefinition = {
   label: "php -l",
   description: "Checks PHP syntax with the native linter.",
   languages: ["php"],
+  idle: idleWithoutPackages,
   checks: (): ResolvedCheck[] => [
     {
       id: "php-lint",

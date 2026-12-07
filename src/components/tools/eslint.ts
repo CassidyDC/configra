@@ -2,6 +2,7 @@ import type { ResolvedCheck, ResolvedSettings, StandardId } from "../../contract
 import {
   emptyContribution,
   exclusionGlobs,
+  idleWithoutDirectories,
   isScoped,
   jsArray,
   configraFile,
@@ -171,7 +172,7 @@ function renderWordPress(settings: ResolvedSettings, entryFile: string): string 
     ].join("\n"),
   ];
 
-  if (settings.selections.tools.includes("prettier")) {
+  if (settings.tools.includes("prettier")) {
     blocks.push(
       [
         "  {",
@@ -232,6 +233,7 @@ export const eslintTool: ToolDefinition = {
   label: "ESLint",
   description: "Lints JavaScript and TypeScript, including React when selected.",
   languages: ["javascript", "typescript"],
+  idle: (settings) => idleWithoutDirectories(settings, scriptExtensions(settings)),
   checks: (settings): ResolvedCheck[] => {
     // In a WordPress site, only the selected directories are passed, so ESLint never walks core or other plugins.
     const targets = isScoped(settings) ? scopeGlobs(settings, scriptExtensions(settings)) : ["."];

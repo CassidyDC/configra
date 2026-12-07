@@ -45,7 +45,7 @@ export const diagnosticCatalog = {
   SELECTION_PACKAGE_OUTSIDE_PROJECT: "A package path leaves the project.",
   SELECTION_PACKAGE_NOT_FOUND: "A package path isn't an existing directory or must-use plugin file.",
   SELECTION_PACKAGE_SYMLINK: "A package path is a symbolic link, which Configra doesn't follow.",
-  SELECTION_PHP_NEEDS_PACKAGE: "A WordPress site selected PHP tools without a package to check.",
+  SELECTION_TOOL_NOTHING_TO_CHECK: "A selected tool has nothing to check, so it's saved but not set up.",
   SELECTION_PHP_VERSIONS_DIFFER: "The selected packages require different PHP versions.",
   SELECTION_WORDPRESS_VERSIONS_DIFFER: "The selected packages require different WordPress versions.",
   SELECTION_INVALID_EXCLUSION: "An exclusion isn't one of the accepted forms.",

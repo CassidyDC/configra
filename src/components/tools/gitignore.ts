@@ -7,7 +7,7 @@ import type { ToolDefinition } from "./types.js";
  * Lists the ignore lines the selected tools need. WordPress core and uploads are never ignored by default.
  */
 function ignoreLines(settings: ResolvedSettings): string[] {
-  const { tools } = settings.selections;
+  const { tools } = settings;
   // A run killed between a write and its rename leaves a temporary file, which the next run removes.
   const lines = ["node_modules/", `${runDirectory}/`, "*.configra-tmp"];
 

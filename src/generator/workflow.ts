@@ -9,10 +9,13 @@ import type {
   ConflictAction,
   Diagnostic,
   PlannedCommand,
+  ResolvedSettings,
   Selections,
   WordPressPackageSettings,
 } from "../contracts.js";
+import { tools } from "../components/registry.js";
 import { hookSummary } from "../components/tools/lefthook.js";
+import { error, warning } from "../diagnostics.js";
 import {
   acquireLock,
   applyWrites,
@@ -93,6 +96,9 @@ export interface WorkflowRequest {
   ui?: string[];
   standards?: string[];
   tools?: string[];
+
+  /** `tools` came from `--tools` in this run, so a tool in it with nothing to check is an error. */
+  toolsPassed?: boolean;
   commitMessages?: string;
   onConflict?: string;
   dryRun: boolean;
@@ -167,6 +173,27 @@ function fail(report: WorkflowReport, diagnostics: Diagnostic[]): WorkflowReport
 }
 
 /**
+ * Reports each selected tool that has nothing to check. The tool stays saved and comes back when a later
+ * run gives it something to check, so a caller can keep one tool list while packages come and go. Only a
+ * tool passed with `--tools` in this run is an error.
+ */
+function idleDiagnostics(idle: ResolvedSettings["idle"], args: WorkflowRequest): Diagnostic[] {
+  return idle.map(({ tool, reason }) => {
+    const problem = `${tools[tool].label} has nothing to check because ${reason}`;
+
+    return args.toolsPassed === true && args.tools?.includes(tool)
+      ? error(
+          "SELECTION_TOOL_NOTHING_TO_CHECK",
+          `${problem}. Select a plugin or theme directory with --package, or leave ${tool} out of --tools.`,
+        )
+      : warning(
+          "SELECTION_TOOL_NOTHING_TO_CHECK",
+          `${problem}. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up.`,
+        );
+  });
+}
+
+/**
  * Validates selected plugin and theme paths against the project before resolving settings, and returns
  * them spelled the way the filesystem spells them.
  */
@@ -237,7 +264,7 @@ function plannedCommands(plan: Plan, args: WorkflowRequest, snapshot: Snapshot):
   }
 
   if (
-    plan.selections.tools.includes("lefthook") &&
+    plan.tools.includes("lefthook") &&
     (args.installHooks || plan.changes.some((change) => change.path === "lefthook.yml" && change.action === "create"))
   ) {
     commands.push({
@@ -470,6 +497,13 @@ export function planWorkflow(
   const pending = readPendingRun(files);
   const pendingPaths = pending ? new Set(pending) : undefined;
   const settings = resolveSettings(selections, snapshot, pendingPaths);
+  const idle = idleDiagnostics(settings.idle, args);
+
+  if (idle.some((diagnostic) => diagnostic.severity === "error")) {
+    return { ...result, report: fail(report, idle) };
+  }
+
+  report.diagnostics.push(...idle);
 
   if (pending !== undefined) {
     report.diagnostics.push({
@@ -530,8 +564,7 @@ export function planWorkflow(
   }
 
   const requested = args.install || args.installHooks;
-  const prerequisites =
-    args.dryRun || requested ? checkPrerequisites(plan.selections, environment.runner, root) : undefined;
+  const prerequisites = args.dryRun || requested ? checkPrerequisites(plan.tools, environment.runner, root) : undefined;
 
   if (requested && prerequisites) {
     const problems = preflight(root, plan, args, discovery.packageManagers, prerequisites, environment.runner);

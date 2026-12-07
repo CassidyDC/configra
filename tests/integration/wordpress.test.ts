@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contentProject, fullSite, pluginFile, siteWith } from "../fixtures/wordpress.js";
@@ -12,6 +12,15 @@ const site = ["init", "--project", "wordpress-site"];
  */
 function read(root: string, path: string): string {
   return readFileSync(join(root, path), "utf8");
+}
+
+/**
+ * Returns the labels of the tools a run left out because they have nothing to check.
+ */
+function idleTools(document: { diagnostics: Array<{ code: string; message: string }> }): string[] {
+  return document.diagnostics
+    .filter((diagnostic) => diagnostic.code === "SELECTION_TOOL_NOTHING_TO_CHECK")
+    .map((diagnostic) => diagnostic.message.replace(/ has nothing to check.*/, ""));
 }
 
 /**
@@ -83,19 +92,67 @@ describe("WordPress site checks", () => {
     expect(read(root, ".configra/phpstan-scan.php")).toContain("array( 'mu-plugins', 'plugins', 'themes' )");
   });
 
-  it("checks a selected single-file must-use plugin directly", async () => {
+  it("checks a selected single-file must-use plugin directly and leaves out the directory checks", async () => {
     const root = tempProject(fullSite());
+    const { code, document } = await runJson([...site, "--package", "wp-content/mu-plugins/loader.php"], root);
+    const scripts = (JSON.parse(read(root, "package.json")) as { scripts: Record<string, string> }).scripts;
 
-    expect((await runJson([...site, "--package", "wp-content/mu-plugins/loader.php"], root)).code).toBe(0);
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
     expect(read(root, ".configra/phpcs.xml")).toContain("<file>../wp-content/mu-plugins/loader.php</file>");
     expect(read(root, "lefthook.yml")).toContain('- "wp-content/mu-plugins/loader.php"');
+
+    // markdownlint, ESLint, and Stylelint check only directories, so they would get no files.
+    expect(idleTools(document)).toEqual(["markdownlint", "ESLint", "Stylelint"]);
+    expect(existsSync(join(root, ".configra/eslint.mjs"))).toBe(false);
+    expect(Object.keys(scripts)).not.toContain("lint:js");
+    expect(document.selections?.tools).toEqual(expect.arrayContaining(["eslint", "stylelint", "markdownlint"]));
   });
 
-  it("needs a selected directory for the PHP tools", async () => {
-    const { code, document } = await runJson([...site, "--dry-run"], tempProject(fullSite()));
+  it("keeps the PHP tools saved while a site has no plugin or theme, and sets them up for the first one", async () => {
+    const root = tempProject(fullSite());
+    const first = await runJson(site, root);
+    const tools = first.document.selections?.tools;
+
+    expect(first.code, JSON.stringify(first.document.diagnostics)).toBe(0);
+    expect(idleTools(first.document)).toEqual(["php -l", "PHP_CodeSniffer", "PHPStan"]);
+    expect(tools).toEqual(expect.arrayContaining(["php-lint", "phpcs", "phpstan"]));
+    expect(existsSync(join(root, ".configra/phpcs.xml"))).toBe(false);
+    expect(existsSync(join(root, "composer.json"))).toBe(false);
+
+    const gained = await runJson(["update", "--package", "wp-content/plugins/shop"], root);
+
+    expect(gained.code, JSON.stringify(gained.document.diagnostics)).toBe(0);
+    expect(idleTools(gained.document)).toEqual([]);
+    expect(gained.document.selections?.tools).toEqual(tools);
+    expect(read(root, ".configra/phpcs.xml")).toContain("<file>../wp-content/plugins/shop</file>");
+
+    // A caller such as Devella edits the saved packages and runs update with the same tool list.
+    const config = JSON.parse(read(root, ".configra/config.json")) as Record<string, unknown>;
+
+    writeFileSync(join(root, ".configra/config.json"), JSON.stringify({ ...config, packages: [] }));
+
+    const lost = await runJson(["update"], root);
+
+    expect(lost.code, JSON.stringify(lost.document.diagnostics)).toBe(0);
+    expect(idleTools(lost.document)).toEqual(["php -l", "PHP_CodeSniffer", "PHPStan"]);
+    expect(lost.document.selections?.tools).toEqual(tools);
+    expect(existsSync(join(root, ".configra/phpcs.xml"))).toBe(false);
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+  });
+
+  it("rejects a tool passed with --tools that has nothing to check", async () => {
+    const { code, document } = await runJson(
+      [...site, "--dry-run", "--languages", "php", "--tools", "prettier,phpcs"],
+      tempProject(fullSite()),
+    );
 
     expect(code).toBe(1);
-    expect(codes(document)).toContain("SELECTION_PHP_NEEDS_PACKAGE");
+    expect(document.diagnostics).toContainEqual({
+      code: "SELECTION_TOOL_NOTHING_TO_CHECK",
+      severity: "error",
+      message:
+        "PHP_CodeSniffer has nothing to check because it checks only selected plugins and themes, and none is selected. Select a plugin or theme directory with --package, or leave phpcs out of --tools.",
+    });
 
     const rootOnly = await runJson(
       [...site, "--dry-run", "--languages", "javascript", "--tools", "prettier"],
@@ -514,36 +571,14 @@ describe("WordPress setup wizard", () => {
     });
   });
 
-  it("says why it can't continue when the PHP checks have no directory to cover", async () => {
+  it("previews a site without plugins or themes and keeps the PHP tools for later", async () => {
     const root = tempProject(fullSite());
-    const run = await runTerminal(["init"], root, [
-      accept,
-      [],
-      accept,
-      "packages",
-      ["wp-content/plugins/shop"],
-      accept,
-      "save",
-    ]);
+    const run = await runTerminal(["init"], root, [accept, [], accept, "save"]);
 
     expect(run.code, run.stdout + run.stderr).toBe(0);
-    expect(run.asked[3]).toBe(
-      [
-        "Configra can't continue:",
-        '- php -l, PHP_CodeSniffer, PHPStan check only selected plugin and theme directories. Select one under "Plugin and theme directories", or remove the PHP tools under "Tools".',
-        "Change an answer to fix this, or exit, fix the problem, then run `configra init` again.",
-      ].join("\n"),
-    );
-    expect(JSON.parse(read(root, ".configra/config.json")).packages).toEqual(["wp-content/plugins/shop"]);
-  });
-
-  it("exits to let the user fix the problem and run Configra again", async () => {
-    const root = tempProject(fullSite());
-    const run = await runTerminal(["init"], root, [accept, [], accept, "exit"]);
-
-    expect(run.code).toBe(1);
-    expect(run.notes.at(-1)).toBe("Configra wrote nothing.");
-    expect(readdirSync(root)).not.toContain(".configra");
+    expect(run.asked.at(-1)).toBe("What should Configra do?");
+    expect(run.stdout).toContain("SELECTION_TOOL_NOTHING_TO_CHECK");
+    expect(JSON.parse(read(root, ".configra/config.json")).tools).toContain("phpcs");
   });
 
   it("asks where the plugins and themes are when the layout is ambiguous", async () => {

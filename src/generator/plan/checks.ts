@@ -3,7 +3,7 @@
  */
 
 import semver from "semver";
-import type { Diagnostic, Selections } from "../../contracts.js";
+import type { Diagnostic } from "../../contracts.js";
 import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php/phpstan.js";
 import { packageName, statePath } from "../../constants.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
@@ -14,7 +14,7 @@ import { parseJson } from "../../platform/json.js";
  * Returns the diagnostics for a state file a newer release wrote, a PHP target older than PHPStan
  * supports, and Composer directories outside the project.
  */
-export function planChecks(input: PlanInput, selections: Selections): Diagnostic[] {
+export function planChecks(input: PlanInput): Diagnostic[] {
   const { settings, snapshot } = input;
   const diagnostics: Diagnostic[] = [];
   const stateVersion = input.state?.configraVersion;
@@ -35,7 +35,7 @@ export function planChecks(input: PlanInput, selections: Selections): Diagnostic
   }
 
   if (
-    selections.tools.includes("phpstan") &&
+    settings.tools.includes("phpstan") &&
     phpstanTargetVersion(settings.phpTargetVersion) !== settings.phpTargetVersion
   ) {
     diagnostics.push({
@@ -46,7 +46,7 @@ export function planChecks(input: PlanInput, selections: Selections): Diagnostic
     });
   }
 
-  const composerTools = selections.tools.filter((id) => id === "phpcs" || id === "phpstan");
+  const composerTools = settings.tools.filter((id) => id === "phpcs" || id === "phpstan");
   const composerManifest = snapshot.read("composer.json");
 
   if (composerTools.length === 0 || composerManifest === undefined) {

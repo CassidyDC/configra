@@ -2,6 +2,7 @@ import type { ResolvedSettings } from "../../contracts.js";
 import {
   emptyContribution,
   exclusionGlobs,
+  idleWithoutDirectories,
   jsArray,
   configraFile,
   managedHeader,
@@ -60,7 +61,7 @@ const competingFiles = [
 function renderConfigraFile(settings: ResolvedSettings): string {
   const rules = ["    default: true,\n"];
 
-  if (settings.selections.tools.includes("prettier")) {
+  if (settings.tools.includes("prettier")) {
     rules.push("    // Prettier formats Markdown, so these overlapping style rules are off.\n");
     rules.push(...prettierOverlap.map((rule) => `    ${JSON.stringify(rule)}: false,\n`));
   }
@@ -111,6 +112,7 @@ export const markdownlintTool: ToolDefinition = {
   label: "markdownlint",
   description: "Lints Markdown files with markdownlint-cli2.",
   languages: [],
+  idle: (settings) => idleWithoutDirectories(settings, ["md"]),
   checks: (settings) => {
     const globs = scopeGlobs(settings, ["md"]);
 

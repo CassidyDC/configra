@@ -70,5 +70,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Report a symlinked plugin or theme with `SELECTION_PACKAGE_SYMLINK`, which says to run Configra in the linked repository, and list the links discovery skipped under `discovery.wordpress.links`.
 - Apply negated workspace patterns, such as `!packages/legacy`, so a project they exclude installs in its own directory instead of stopping `--install` with `INSTALL_OUTSIDE_SCOPE`.
 - Report a bare `configra --json` as `ARG_MISSING_COMMAND` in a JSON document instead of printing the help text, and say in the help that `--help` always prints text.
-- Remove the temporary files a run killed mid-write left beside its targets, and ignore them in Git
+- Remove the temporary files a run killed mid-write left beside its targets, and ignore them in Git.
+- Keep a selected tool that has nothing to check, such as a PHP tool in a WordPress site with no plugin or theme yet, in the saved tool list and leave it out of the setup with the warning `SELECTION_TOOL_NOTHING_TO_CHECK`, instead of stopping with `SELECTION_PHP_NEEDS_PACKAGE` or generating an ESLint config with no files. A tool passed with `--tools` that has nothing to check is still an error.
 - Record owned ignore lines in their planned order, so an update that appends lines doesn't change the ownership state again on the next run.

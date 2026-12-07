@@ -59,7 +59,7 @@ configra init --project wordpress-site --package wp-content/plugins/example --pa
 ```
 
 - Configra treats the target as a full site when it contains `wp-includes/` or `wp-config.php`, and as a `wp-content` directory when it has `plugins/` or `themes/` at the root. The wizard suggests the directories it finds and asks where they are when the layout is unclear. Select a single-file must-use plugin by its file path. Package paths go into the generated globs and scripts as written, so each one may hold only letters, digits, spaces, `.`, `_`, and `-`, and Configra saves it the way the filesystem spells it.
-- The PHP tools check only selected directories, so they need at least one. Without a selection, the other checks cover only the site's own root files.
+- The PHP tools check only selected plugins and themes, and the JavaScript, CSS, and Markdown checks only selected directories. Without a selection, the other checks cover only the site's own root files. A tool with nothing to check stays in the saved tool list but isn't set up, and Configra warns with `SELECTION_TOOL_NOTHING_TO_CHECK`. The next run that gives it something to check, such as one that selects the site's first plugin, sets it up. A tool passed with `--tools` that has nothing to check is an error.
 - A plugin or theme that is a symbolic link, such as a repository linked into `wp-content/plugins/`, stays out of the checks, because Configra doesn't follow links out of the project. Run Configra in the linked repository instead. A dry run lists the links it skipped under `discovery.wordpress.links`.
 - `php -l` runs through `.configra/scripts/php-lint.mjs`, which checks many files per run on PHP 8.3 and later and one file at a time on earlier versions, which otherwise check only the first file. `php -l` checks syntax for the PHP version that runs it, not for the site's minimum version. PHPStan's target version and the WordPress Coding Standards minimum narrow that gap.
 - PHP_CodeSniffer and PHPStan run through `.configra/scripts/php-tool.mjs`, which runs Composer's `vendor/bin` scripts with `php` so they work the same way on Windows. PHPStan runs in the `pre-push` hook and in `lint`, and analyses the working tree, so uncommitted changes can affect the result.
@@ -152,7 +152,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `SELECTION_PACKAGE_OUTSIDE_PROJECT`       | A package path leaves the project.                                             |
 | `SELECTION_PACKAGE_NOT_FOUND`             | A package path isn't an existing directory or must-use plugin file.            |
 | `SELECTION_PACKAGE_SYMLINK`               | A package path is a symbolic link, which Configra doesn't follow.              |
-| `SELECTION_PHP_NEEDS_PACKAGE`             | A WordPress site selected PHP tools without a package to check.                |
+| `SELECTION_TOOL_NOTHING_TO_CHECK`         | A selected tool has nothing to check, so it's saved but not set up.            |
 | `SELECTION_PHP_VERSIONS_DIFFER`           | The selected packages require different PHP versions.                          |
 | `SELECTION_WORDPRESS_VERSIONS_DIFFER`     | The selected packages require different WordPress versions.                    |
 | `SELECTION_INVALID_EXCLUSION`             | An exclusion isn't one of the accepted forms.                                  |

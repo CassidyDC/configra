@@ -6,7 +6,7 @@ import { composerInstallerPlugin } from "../../../constants.js";
 import type { ManifestFieldContribution, ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
 import { composerDependency, emptyContribution, indentUnit, phpExclusionPatterns } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
-import { fromConfigra, phpStandard, phpToolFile, phpToolScript } from "./shared.js";
+import { fromConfigra, idleWithoutPackages, phpStandard, phpToolFile, phpToolScript } from "./shared.js";
 
 /**
  * Escapes text for an XML attribute or element.
@@ -121,6 +121,7 @@ export const phpcsTool: ToolDefinition = {
   label: "PHP_CodeSniffer",
   description: "Checks and fixes PHP coding standards.",
   languages: ["php"],
+  idle: idleWithoutPackages,
   checks: (): ResolvedCheck[] => [
     {
       id: "phpcs",

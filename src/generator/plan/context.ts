@@ -13,6 +13,7 @@ import type {
   ResolvedCheck,
   ResolvedSettings,
   Selections,
+  ToolId,
 } from "../../contracts.js";
 import type { Snapshot } from "../../platform/filesystem.js";
 import type { SavedConfig } from "../../schemas/config.js";
@@ -51,6 +52,9 @@ export interface PlanInput {
 
 export interface Plan {
   selections: Selections;
+
+  /** The selected tools the plan sets up: those with something to check. */
+  tools: ToolId[];
   config: SavedConfig;
   changes: PlannedChange[];
   conflicts: Conflict[];

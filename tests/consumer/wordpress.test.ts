@@ -290,6 +290,27 @@ describe.skipIf(skip)("WordPress site consumer installs", () => {
     },
   );
 
+  it("runs every generated check when the only selection is a single-file must-use plugin", async () => {
+    const root = tempProject(site);
+    const loader = "wp-content/mu-plugins/loader.php";
+
+    write(root, loader, "<?php\n/**\n * Plugin Name: Loader\n *\n * @package Loader\n */\n");
+
+    // ESLint, Stylelint, and markdownlint check only directories, so they're left out instead of failing.
+    const document = await configra(root, "init", "--project", "wordpress-site", "--package", loader, "--install");
+
+    expect(document.exitCode, JSON.stringify(document.diagnostics)).toBe(0);
+
+    for (const script of ["lint", "format:check"]) {
+      const result = exec(root, "npm", "run", script);
+
+      expect(result.status, `${script}: ${result.output}`).toBe(0);
+    }
+
+    write(root, loader, "<?php function broken( {\n");
+    expect(exec(root, "npm", "run", "lint:php-syntax").status).not.toBe(0);
+  });
+
   it("installs the community CSS and PHP standards", async () => {
     const root = tempProject(
       siteWith({
