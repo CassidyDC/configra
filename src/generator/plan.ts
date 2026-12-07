@@ -928,12 +928,20 @@ export function createPlan(input: PlanInput): Plan {
     previous: input.state?.files ?? {},
   };
 
-  if (input.state && input.state.configraVersion !== input.configraVersion) {
+  const stateVersion = input.state?.configraVersion;
+
+  // A newer release may have written state or files this one can't read correctly, so it stops.
+  if (
+    stateVersion !== undefined &&
+    semver.valid(stateVersion) !== null &&
+    semver.valid(input.configraVersion) !== null &&
+    semver.gt(stateVersion, input.configraVersion)
+  ) {
     context.diagnostics.push({
-      code: "STATE_VERSION_DIFFERS",
-      severity: "warning",
+      code: "STATE_VERSION_NEWER",
+      severity: "error",
       path: statePath,
-      message: `Configra ${input.state.configraVersion} last wrote this project; this is ${input.configraVersion}. Review range and file changes in the preview.`,
+      message: `Configra ${stateVersion} last wrote this project, which is newer than this release (${input.configraVersion}). Run Configra ${stateVersion} or later, such as with \`npx @cassidydc/configra@${stateVersion}\`.`,
     });
   }
 
@@ -1144,25 +1152,17 @@ export function createPlan(input: PlanInput): Plan {
   const config = toSavedConfig(selections, input.schemaUrl);
   const configText = snapshot.read(configPath);
   let configChanged = true;
+  let configStampChanged = false;
 
   if (configText !== undefined) {
     try {
-      configChanged = !jsonEqual(JSON.parse(configText) as JsonValue, config as unknown as JsonValue);
+      const saved = JSON.parse(configText) as JsonValue;
+
+      configChanged = !jsonEqual(withoutKey(saved, "$schema"), withoutKey(config as unknown as JsonValue, "$schema"));
+      configStampChanged = !jsonEqual(saved, config as unknown as JsonValue);
     } catch {
       configChanged = true;
     }
-  }
-
-  if (configChanged) {
-    context.changes.push({
-      path: configPath,
-      action: configText === undefined ? "create" : "update",
-      ownership: "selections",
-      reason: "Saved selections",
-      details: [],
-    });
-
-    context.writes.push({ path: configPath, content: serializeJson(config as unknown as JsonValue, configText) });
   }
 
   const dependencies = dependencyChanges(context.changes);
@@ -1176,19 +1176,50 @@ export function createPlan(input: PlanInput): Plan {
     ]),
   ].sort();
 
-  const state: OwnershipState = {
+  const stateFor = (configraVersion: string): OwnershipState => ({
     version: 1,
-    configraVersion: input.configraVersion,
+    configraVersion,
     files: input.saveOnly
       ? { ...context.previous }
       : (sortKeys(context.files as unknown as JsonValue) as unknown as OwnershipState["files"]),
     ...(pendingComposer.length > 0 ? { pendingComposer } : {}),
-  };
+  });
 
+  const state = stateFor(input.configraVersion);
   const stateText = snapshot.read(statePath);
   const stateContent = serializeState(state);
 
-  if (!input.saveOnly && (stateText === undefined || textHash(stateText) !== textHash(stateContent))) {
+  // The release stamps, the config's `$schema` URL and the state's version, change with every release.
+  // They're written only alongside another change, so a new release alone doesn't read as drift.
+  const stateChanged =
+    !input.saveOnly &&
+    (stateText === undefined ||
+      textHash(stateText) !== textHash(serializeState(stateFor(stateVersion ?? input.configraVersion))));
+
+  const changed = context.changes.length > 0 || configChanged || stateChanged;
+
+  if (changed && stateVersion !== undefined && stateVersion !== input.configraVersion) {
+    context.diagnostics.push({
+      code: "STATE_VERSION_DIFFERS",
+      severity: "warning",
+      path: statePath,
+      message: `Configra ${stateVersion} last wrote this project; this is ${input.configraVersion}. Review range and file changes in the preview.`,
+    });
+  }
+
+  if (configChanged || (changed && configStampChanged)) {
+    context.changes.push({
+      path: configPath,
+      action: configText === undefined ? "create" : "update",
+      ownership: "selections",
+      reason: "Saved selections",
+      details: [],
+    });
+
+    context.writes.push({ path: configPath, content: serializeJson(config as unknown as JsonValue, configText) });
+  }
+
+  if (!input.saveOnly && changed && (stateText === undefined || textHash(stateText) !== textHash(stateContent))) {
     context.changes.push({
       path: statePath,
       action: stateText === undefined ? "create" : "update",
@@ -1237,6 +1268,17 @@ function withNewFileLineEndings(
       ? { ...write, content: write.content.replaceAll(/\r?\n/g, "\r\n") }
       : write,
   );
+}
+
+/**
+ * Returns a JSON object without one key, for comparisons that ignore it.
+ */
+function withoutKey(value: JsonValue, key: string): JsonValue {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return value;
+  }
+
+  return Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
 }
 
 /**
