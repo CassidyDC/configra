@@ -23,7 +23,7 @@ Check a step when its verification passes, and add the date.
 - [x] 1. WordPress plugin and theme presets (2026-12-08)
 - [x] 2a. Nested WordPress sites (2026-12-08)
 - [x] 2b. Other nested projects (2026-12-08)
-- [ ] 2c. npm workspaces
+- [x] 2c. npm workspaces (2026-12-08)
 - [ ] 3. Launch languages and commit checks
 - [ ] 4. Repository integrations
 - [ ] 5. PHP and Laravel presets
