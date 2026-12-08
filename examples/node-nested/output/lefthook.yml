@@ -1,0 +1,260 @@
+# Managed by Configra. Put your changes in lefthook-project.yml, which overrides this file.
+# Put personal overrides in lefthook-local.yml, which overrides both.
+# Activate the hooks with `npx lefthook install`. See https://lefthook.dev/configuration/
+
+glob_matcher: doublestar
+
+extends:
+  - lefthook-project.yml
+
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "apps/web/**"
+        - "packages/api/**"
+        - "services/billing/**"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    markdownlint:
+      glob:
+        - "**/*.md"
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "apps/web/**"
+        - "packages/api/**"
+        - "services/billing/**"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    eslint:
+      glob:
+        - "**/*.{js,mjs,cjs}"
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "apps/web/**"
+        - "packages/api/**"
+        - "services/billing/**"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "apps/web:prettier":
+      root: "apps/web/"
+      exclude:
+        - "apps/web/**/node_modules/**"
+        - "apps/web/**/vendor/**"
+        - "apps/web/**/build/**"
+        - "apps/web/**/dist/**"
+        - "apps/web/**/.configra/**"
+        - "apps/web/**/.cache/**"
+        - "apps/web/**/*.min.js"
+        - "apps/web/**/*.min.css"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "apps/web:markdownlint":
+      root: "apps/web/"
+      glob:
+        - "apps/web/**/*.md"
+      exclude:
+        - "apps/web/**/node_modules/**"
+        - "apps/web/**/vendor/**"
+        - "apps/web/**/build/**"
+        - "apps/web/**/dist/**"
+        - "apps/web/**/.configra/**"
+        - "apps/web/**/.cache/**"
+        - "apps/web/**/*.min.js"
+        - "apps/web/**/*.min.css"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    "apps/web:eslint":
+      root: "apps/web/"
+      glob:
+        - "apps/web/**/*.{ts,mts,cts,tsx}"
+      exclude:
+        - "apps/web/**/node_modules/**"
+        - "apps/web/**/vendor/**"
+        - "apps/web/**/build/**"
+        - "apps/web/**/dist/**"
+        - "apps/web/**/.configra/**"
+        - "apps/web/**/.cache/**"
+        - "apps/web/**/*.min.js"
+        - "apps/web/**/*.min.css"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "apps/web:stylelint":
+      root: "apps/web/"
+      glob:
+        - "apps/web/**/*.css"
+      exclude:
+        - "apps/web/**/node_modules/**"
+        - "apps/web/**/vendor/**"
+        - "apps/web/**/build/**"
+        - "apps/web/**/dist/**"
+        - "apps/web/**/.configra/**"
+        - "apps/web/**/.cache/**"
+        - "apps/web/**/*.min.js"
+        - "apps/web/**/*.min.css"
+      run: npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
+    "packages/api:prettier":
+      root: "packages/api/"
+      exclude:
+        - "packages/api/**/node_modules/**"
+        - "packages/api/**/vendor/**"
+        - "packages/api/**/build/**"
+        - "packages/api/**/dist/**"
+        - "packages/api/**/.configra/**"
+        - "packages/api/**/.cache/**"
+        - "packages/api/**/*.min.js"
+        - "packages/api/**/*.min.css"
+        - "packages/api/tools/gen/**"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "packages/api:markdownlint":
+      root: "packages/api/"
+      glob:
+        - "packages/api/**/*.md"
+      exclude:
+        - "packages/api/**/node_modules/**"
+        - "packages/api/**/vendor/**"
+        - "packages/api/**/build/**"
+        - "packages/api/**/dist/**"
+        - "packages/api/**/.configra/**"
+        - "packages/api/**/.cache/**"
+        - "packages/api/**/*.min.js"
+        - "packages/api/**/*.min.css"
+        - "packages/api/tools/gen/**"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    "packages/api:eslint":
+      root: "packages/api/"
+      glob:
+        - "packages/api/**/*.{js,mjs,cjs}"
+      exclude:
+        - "packages/api/**/node_modules/**"
+        - "packages/api/**/vendor/**"
+        - "packages/api/**/build/**"
+        - "packages/api/**/dist/**"
+        - "packages/api/**/.configra/**"
+        - "packages/api/**/.cache/**"
+        - "packages/api/**/*.min.js"
+        - "packages/api/**/*.min.css"
+        - "packages/api/tools/gen/**"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "packages/api/tools/gen:prettier":
+      root: "packages/api/tools/gen/"
+      exclude:
+        - "packages/api/tools/gen/**/node_modules/**"
+        - "packages/api/tools/gen/**/vendor/**"
+        - "packages/api/tools/gen/**/build/**"
+        - "packages/api/tools/gen/**/dist/**"
+        - "packages/api/tools/gen/**/.configra/**"
+        - "packages/api/tools/gen/**/.cache/**"
+        - "packages/api/tools/gen/**/*.min.js"
+        - "packages/api/tools/gen/**/*.min.css"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "packages/api/tools/gen:markdownlint":
+      root: "packages/api/tools/gen/"
+      glob:
+        - "packages/api/tools/gen/**/*.md"
+      exclude:
+        - "packages/api/tools/gen/**/node_modules/**"
+        - "packages/api/tools/gen/**/vendor/**"
+        - "packages/api/tools/gen/**/build/**"
+        - "packages/api/tools/gen/**/dist/**"
+        - "packages/api/tools/gen/**/.configra/**"
+        - "packages/api/tools/gen/**/.cache/**"
+        - "packages/api/tools/gen/**/*.min.js"
+        - "packages/api/tools/gen/**/*.min.css"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    "packages/api/tools/gen:eslint":
+      root: "packages/api/tools/gen/"
+      glob:
+        - "packages/api/tools/gen/**/*.{js,mjs,cjs}"
+      exclude:
+        - "packages/api/tools/gen/**/node_modules/**"
+        - "packages/api/tools/gen/**/vendor/**"
+        - "packages/api/tools/gen/**/build/**"
+        - "packages/api/tools/gen/**/dist/**"
+        - "packages/api/tools/gen/**/.configra/**"
+        - "packages/api/tools/gen/**/.cache/**"
+        - "packages/api/tools/gen/**/*.min.js"
+        - "packages/api/tools/gen/**/*.min.css"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "services/billing:prettier":
+      root: "services/billing/"
+      exclude:
+        - "services/billing/**/node_modules/**"
+        - "services/billing/**/vendor/**"
+        - "services/billing/**/build/**"
+        - "services/billing/**/dist/**"
+        - "services/billing/**/.configra/**"
+        - "services/billing/**/.cache/**"
+        - "services/billing/**/*.min.js"
+        - "services/billing/**/*.min.css"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "services/billing:markdownlint":
+      root: "services/billing/"
+      glob:
+        - "services/billing/**/*.md"
+      exclude:
+        - "services/billing/**/node_modules/**"
+        - "services/billing/**/vendor/**"
+        - "services/billing/**/build/**"
+        - "services/billing/**/dist/**"
+        - "services/billing/**/.configra/**"
+        - "services/billing/**/.cache/**"
+        - "services/billing/**/*.min.js"
+        - "services/billing/**/*.min.css"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    "services/billing:php-lint":
+      root: "services/billing/"
+      glob:
+        - "services/billing/**/*.php"
+      exclude:
+        - "services/billing/**/node_modules/**"
+        - "services/billing/**/vendor/**"
+        - "services/billing/**/build/**"
+        - "services/billing/**/dist/**"
+        - "services/billing/**/.configra/**"
+        - "services/billing/**/.cache/**"
+        - "services/billing/**/*.min.js"
+        - "services/billing/**/*.min.css"
+      run: node .configra/scripts/php-lint.mjs -- {staged_files}
+    "services/billing:phpcs":
+      root: "services/billing/"
+      glob:
+        - "services/billing/**/*.php"
+      exclude:
+        - "services/billing/**/node_modules/**"
+        - "services/billing/**/vendor/**"
+        - "services/billing/**/build/**"
+        - "services/billing/**/dist/**"
+        - "services/billing/**/.configra/**"
+        - "services/billing/**/.cache/**"
+        - "services/billing/**/*.min.js"
+        - "services/billing/**/*.min.css"
+      run: node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
+
+pre-push:
+  commands:
+    "services/billing:phpstan":
+      root: "services/billing/"
+      run: node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
+
+commit-msg:
+  commands:
+    commit-message:
+      run: node .configra/scripts/commit-msg.mjs --mode plain {1}

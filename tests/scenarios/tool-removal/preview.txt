@@ -1,0 +1,42 @@
+Configra update (dry run) in project
+
+Selections
+  project          node
+  languages        javascript
+  ui               (none)
+  standards        javascript=community
+  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, lefthook
+  commit messages  plain
+
+Changes
+  update  .configra/config.json  Saved selections
+  delete  .configra/eslint.mjs   No longer needed by the selected tools
+  update  .configra/state.json   Ownership state for Configra's files, lines, and fields
+  update  .gitignore             Ignore dependencies, tool caches, and personal override files
+            - .cache/
+  update  lefthook.yml           Git hooks for the selected checks
+  update  package.json           Update 3 dependency declarations and 3 scripts
+            + scripts.lint npm run lint:md (was npm run lint:md && npm run lint:js)
+            + scripts.lint:fix markdownlint-cli2 --fix "**/*.md" (was markdownlint-cli2 --fix "**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix .)
+            - devDependencies.@eslint/js
+            - devDependencies.eslint
+            - devDependencies.globals
+            - scripts.lint:js
+
+Scripts (run from the project root)
+  lint:md       markdownlint-cli2 "**/*.md"
+  lint          npm run lint:md
+  lint:fix      markdownlint-cli2 --fix "**/*.md"  (writes files)
+  format:check  prettier --check --no-error-on-unmatched-pattern .
+  format        prettier --write --no-error-on-unmatched-pattern .  (writes files)
+
+Git hooks
+  pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+  pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}
+
+Commands
+  npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)
+
+Diagnostics
+  warning ENTRY_ORPHANED: eslint.config.js belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import.

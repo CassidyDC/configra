@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "configra": "0.1.0",
+  "command": "update",
+  "status": "changes",
+  "exitCode": 0,
+  "dryRun": true,
+  "changes": [
+    {
+      "path": ".configra/config.json",
+      "action": "update",
+      "ownership": "selections",
+      "reason": "Saved selections",
+      "details": []
+    },
+    {
+      "path": ".configra/eslint.mjs",
+      "action": "update",
+      "ownership": "file",
+      "reason": "ESLint rules for the community standard",
+      "details": []
+    },
+    {
+      "path": ".configra/state.json",
+      "action": "update",
+      "ownership": "state",
+      "reason": "Ownership state for Configra's files, lines, and fields",
+      "details": []
+    },
+    {
+      "path": "lefthook.yml",
+      "action": "update",
+      "ownership": "file",
+      "reason": "Git hooks for the selected checks",
+      "details": []
+    },
+    {
+      "path": "package.json",
+      "action": "update",
+      "ownership": "fields",
+      "reason": "Update 5 scripts",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:md",
+          "value": "markdownlint-cli2 \"wp-content/plugins/shop/**/*.md\"",
+          "previous": "markdownlint-cli2 \"**/*.md\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:js",
+          "value": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"wp-content/plugins/shop/**/*.{js,mjs,cjs}\"",
+          "previous": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:fix",
+          "value": "markdownlint-cli2 --fix \"wp-content/plugins/shop/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/shop/**/*.{js,mjs,cjs}\"",
+          "previous": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix ."
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format:check",
+          "value": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/shop/**/*\"",
+          "previous": "prettier --check --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format",
+          "value": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/shop/**/*\"",
+          "previous": "prettier --write --no-error-on-unmatched-pattern ."
+        }
+      ]
+    }
+  ],
+  "conflicts": [],
+  "dependencies": {
+    "npm": {
+      "add": {},
+      "remove": []
+    },
+    "composer": {
+      "add": {},
+      "remove": []
+    }
+  },
+  "scripts": [
+    {
+      "name": "lint:md",
+      "command": "markdownlint-cli2 \"wp-content/plugins/shop/**/*.md\"",
+      "writes": false
+    },
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"wp-content/plugins/shop/**/*.{js,mjs,cjs}\"",
+      "writes": false
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:md && npm run lint:js",
+      "writes": false
+    },
+    {
+      "name": "lint:fix",
+      "command": "markdownlint-cli2 --fix \"wp-content/plugins/shop/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/shop/**/*.{js,mjs,cjs}\"",
+      "writes": true
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/shop/**/*\"",
+      "writes": false
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/shop/**/*\"",
+      "writes": true
+    }
+  ],
+  "hooks": [
+    {
+      "hook": "pre-commit",
+      "name": "prettier",
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "markdownlint",
+      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "eslint",
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
+    },
+    {
+      "hook": "commit-msg",
+      "name": "commit-message",
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+    }
+  ],
+  "commands": [
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": ".",
+      "approved": false
+    }
+  ],
+  "diagnostics": [],
+  "selections": {
+    "version": 1,
+    "project": "wordpress-site",
+    "packages": [
+      "wp-content/plugins/shop"
+    ],
+    "languages": [
+      "javascript"
+    ],
+    "ui": [],
+    "standards": {
+      "javascript": "community"
+    },
+    "tools": [
+      "editorconfig",
+      "gitignore",
+      "gitattributes",
+      "prettier",
+      "markdownlint",
+      "eslint",
+      "lefthook"
+    ],
+    "commitMessages": "plain"
+  }
+}

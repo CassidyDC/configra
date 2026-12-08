@@ -1,0 +1,140 @@
+# Managed by Configra. Put your changes in lefthook-project.yml, which overrides this file.
+# Put personal overrides in lefthook-local.yml, which overrides both.
+# Activate the hooks with `npx lefthook install`. See https://lefthook.dev/configuration/
+
+glob_matcher: doublestar
+
+extends:
+  - lefthook-project.yml
+
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "packages/api/**"
+        - "packages/web/**"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    markdownlint:
+      glob:
+        - "**/*.md"
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "packages/api/**"
+        - "packages/web/**"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    eslint:
+      glob:
+        - "**/*.{js,mjs,cjs}"
+      exclude:
+        - "**/node_modules/**"
+        - "**/vendor/**"
+        - "**/build/**"
+        - "**/dist/**"
+        - "**/.configra/**"
+        - "**/.cache/**"
+        - "**/*.min.js"
+        - "**/*.min.css"
+        - "packages/api/**"
+        - "packages/web/**"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "packages/api:prettier":
+      root: "packages/api/"
+      exclude:
+        - "packages/api/**/node_modules/**"
+        - "packages/api/**/vendor/**"
+        - "packages/api/**/build/**"
+        - "packages/api/**/dist/**"
+        - "packages/api/**/.configra/**"
+        - "packages/api/**/.cache/**"
+        - "packages/api/**/*.min.js"
+        - "packages/api/**/*.min.css"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "packages/api:markdownlint":
+      root: "packages/api/"
+      glob:
+        - "packages/api/**/*.md"
+      exclude:
+        - "packages/api/**/node_modules/**"
+        - "packages/api/**/vendor/**"
+        - "packages/api/**/build/**"
+        - "packages/api/**/dist/**"
+        - "packages/api/**/.configra/**"
+        - "packages/api/**/.cache/**"
+        - "packages/api/**/*.min.js"
+        - "packages/api/**/*.min.css"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    "packages/api:eslint":
+      root: "packages/api/"
+      glob:
+        - "packages/api/**/*.{js,mjs,cjs}"
+      exclude:
+        - "packages/api/**/node_modules/**"
+        - "packages/api/**/vendor/**"
+        - "packages/api/**/build/**"
+        - "packages/api/**/dist/**"
+        - "packages/api/**/.configra/**"
+        - "packages/api/**/.cache/**"
+        - "packages/api/**/*.min.js"
+        - "packages/api/**/*.min.css"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "packages/web:prettier":
+      root: "packages/web/"
+      exclude:
+        - "packages/web/**/node_modules/**"
+        - "packages/web/**/vendor/**"
+        - "packages/web/**/build/**"
+        - "packages/web/**/dist/**"
+        - "packages/web/**/.configra/**"
+        - "packages/web/**/.cache/**"
+        - "packages/web/**/*.min.js"
+        - "packages/web/**/*.min.css"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "packages/web:markdownlint":
+      root: "packages/web/"
+      glob:
+        - "packages/web/**/*.md"
+      exclude:
+        - "packages/web/**/node_modules/**"
+        - "packages/web/**/vendor/**"
+        - "packages/web/**/build/**"
+        - "packages/web/**/dist/**"
+        - "packages/web/**/.configra/**"
+        - "packages/web/**/.cache/**"
+        - "packages/web/**/*.min.js"
+        - "packages/web/**/*.min.css"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    "packages/web:eslint":
+      root: "packages/web/"
+      glob:
+        - "packages/web/**/*.{ts,mts,cts,tsx}"
+      exclude:
+        - "packages/web/**/node_modules/**"
+        - "packages/web/**/vendor/**"
+        - "packages/web/**/build/**"
+        - "packages/web/**/dist/**"
+        - "packages/web/**/.configra/**"
+        - "packages/web/**/.cache/**"
+        - "packages/web/**/*.min.js"
+        - "packages/web/**/*.min.css"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+
+commit-msg:
+  commands:
+    commit-message:
+      run: node .configra/scripts/commit-msg.mjs --mode plain {1}

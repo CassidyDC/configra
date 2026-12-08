@@ -1,0 +1,41 @@
+import type { Contribution, LanguageId, ResolvedCheck, ResolvedSettings, ToolId } from "../../contracts.js";
+
+/**
+ * A nested package's checks, which the project's Git hooks route staged files to.
+ */
+export interface PackageChecks {
+  /** The package's directory, relative to the project root. */
+  path: string;
+  settings: ResolvedSettings;
+  plan: { checks: ResolvedCheck[] };
+}
+
+/**
+ * A tool Configra can configure, with its renderer.
+ */
+export interface ToolDefinition {
+  id: ToolId;
+  label: string;
+  description: string;
+
+  /** The tool needs at least one of these languages. Universal tools leave this empty. */
+  languages: LanguageId[];
+
+  /** Only the project root sets the tool up, because it works on the whole repository, such as Git hooks. */
+  rootOnly?: boolean;
+
+  /**
+   * Says why the tool has nothing to check in these settings, such as PHP checks in a WordPress site with
+   * no selected plugin or theme. A tool with nothing to check stays selected but isn't set up.
+   */
+  idle?: (settings: ResolvedSettings) => string | undefined;
+
+  /** Read-only checks the tool contributes to scripts and hooks. */
+  checks: (settings: ResolvedSettings) => ResolvedCheck[];
+
+  /**
+   * Files, lines, and manifest fields the tool contributes, given every resolved check, and the nested
+   * packages' checks when the plan is the project's.
+   */
+  render: (settings: ResolvedSettings, checks: ResolvedCheck[], packages?: readonly PackageChecks[]) => Contribution;
+}

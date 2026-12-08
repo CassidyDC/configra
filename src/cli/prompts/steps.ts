@@ -1,0 +1,587 @@
+/**
+ * The wizard's steps. Each step asks its question, returns the updated answers, and names the steps that
+ * depend on its answer, which the wizard asks again when the answer changes.
+ */
+
+import type {
+  CommitMessageMode,
+  DiscoveryReport,
+  LanguageId,
+  LayoutId,
+  PresetId,
+  StandardId,
+  ToolId,
+  UiId,
+  WordPressPackageSettings,
+} from "../../contracts.js";
+import { languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
+import { defaultTools } from "../../generator/normalize.js";
+import { isPackageFile, suggestedPreset, wordpressPackagePaths } from "../../generator/wordpress.js";
+import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../../ids.js";
+import { canceled, type Canceled, type Choice, type Prompter } from "./prompter.js";
+
+/**
+ * What the wizard knows about the project: the discovery report, plus lookups it makes on demand.
+ */
+export type Discovery = Omit<DiscoveryReport, "prerequisites"> & {
+  /** Lists plugin and theme candidates under a content directory, such as `wp-content/`. */
+  candidatesUnder: (base: string) => string[];
+
+  /** Suggests a selected directory's text domain and prefix from its headers and name. */
+  suggestNames: (path: string) => Required<WordPressPackageSettings>;
+};
+
+/**
+ * The wizard's answers, which become the same fields the selection flags fill.
+ */
+export interface Answers {
+  project: PresetId;
+  packages: string[];
+  layout: LayoutId;
+  languages: LanguageId[];
+  ui: UiId[];
+  standards: Partial<Record<LanguageId, StandardId>>;
+  tools: ToolId[];
+  commitMessages: CommitMessageMode;
+  wordpress: Record<string, WordPressPackageSettings>;
+}
+
+export type StepId =
+  | "project"
+  | "packages"
+  | "nested"
+  | "layout"
+  | "customize"
+  | "languages"
+  | "ui"
+  | "standards"
+  | "tools"
+  | "names"
+  | "commitMessages";
+
+/**
+ * One wizard step.
+ */
+interface Step {
+  /** What the review and the error prompt call the step. */
+  label: string;
+
+  /** The steps asked again after this one, because its answer changes theirs. */
+  dependents?: StepId[];
+
+  /** Asks the step's question and returns the updated answers. */
+  ask(answers: Answers, discovery: Discovery, prompter: Prompter): Promise<Answers | Canceled>;
+}
+
+/**
+ * Returns whether the answers select a directory that can carry its own setup, which is when the wizard
+ * asks for the layout.
+ */
+export function offersLayout(answers: Answers): boolean {
+  return projects[answers.project].usesPackages && answers.packages.some((path) => !isPackageFile(path));
+}
+
+/**
+ * Returns whether the wizard asks a step for these answers.
+ */
+export function asksStep(step: StepId, answers: Answers, discovery: Discovery): boolean {
+  const { usesPackages } = projects[answers.project];
+
+  if (step === "packages") {
+    return usesPackages;
+  }
+
+  // Another project offers its directories that hold a manifest of their own, and any already selected.
+  if (step === "nested") {
+    return !usesPackages && (discovery.packages.length > 0 || answers.packages.length > 0);
+  }
+
+  return step !== "layout" || offersLayout(answers);
+}
+
+/**
+ * Returns whether the WordPress PHP checks need a text domain and prefix for each selected directory, or
+ * for the plugin or theme at the root.
+ */
+export function needsNames(answers: Answers): boolean {
+  return (
+    wordpressPackagePaths(answers).length > 0 &&
+    answers.languages.includes("php") &&
+    answers.standards.php === "wordpress" &&
+    answers.tools.includes("phpcs")
+  );
+}
+
+const commitMessageLabels: Record<CommitMessageMode, Choice<CommitMessageMode>> = {
+  plain: { value: "plain", label: "Plain sentences", hint: "Add the login form" },
+  conventional: { value: "conventional", label: "Conventional Commits", hint: "feat(auth): add the login form" },
+  off: { value: "off", label: "Don't check commit messages" },
+};
+
+/**
+ * Keeps the IDs in their registry order.
+ */
+function ordered<Id extends string>(order: readonly Id[], ids: Iterable<Id>): Id[] {
+  const selected = new Set(ids);
+
+  return order.filter((id) => selected.has(id));
+}
+
+/**
+ * The tools a language selection offers: universal tools and those for a selected language.
+ */
+function offeredTools(selected: readonly LanguageId[]): ToolId[] {
+  return toolIds.filter((id) => {
+    const tool = tools[id];
+
+    return tool.languages.length === 0 || tool.languages.some((language) => selected.includes(language));
+  });
+}
+
+/**
+ * The preset's defaults, with detected languages and UI added as suggestions.
+ */
+export function presetDefaults(project: PresetId, discovery: Discovery): Answers {
+  const preset = projects[project];
+  const selectedLanguages = ordered(languageIds, [...preset.languages, ...discovery.languages]);
+
+  return {
+    project,
+    packages: [],
+    layout: "single",
+    languages: selectedLanguages,
+    ui: ordered(uiIds, [...preset.ui, ...discovery.ui]),
+    standards: Object.fromEntries(selectedLanguages.map((language) => [language, preset.standard])),
+    tools: defaultTools(selectedLanguages),
+    commitMessages: "plain",
+    wordpress: {},
+  };
+}
+
+/**
+ * Groups the selected languages that share one standard question, such as JavaScript and TypeScript.
+ */
+function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
+  const questions: LanguageId[][] = [];
+  const asked = new Set<LanguageId>();
+
+  for (const language of selected) {
+    if (asked.has(language)) {
+      continue;
+    }
+
+    const group = sharedStandardGroups.find((members) => members.includes(language)) ?? [language];
+    const members = group.filter((member) => selected.includes(member));
+
+    members.forEach((member) => asked.add(member));
+    questions.push(members);
+  }
+
+  return questions;
+}
+
+/**
+ * The steps, by ID.
+ */
+export const steps: Record<StepId, Step> = {
+  project: {
+    label: "Project preset",
+    dependents: ["packages", "nested", "layout", "customize", "names"],
+    async ask(answers, discovery, prompter) {
+      const suggested = suggestedPreset(discovery.wordpress.kind);
+
+      const project = await prompter.select<PresetId>({
+        message: "What kind of project is this?",
+        choices: presetIds.map((id) => ({
+          value: id,
+          label: projects[id].label,
+          hint: id === suggested && id !== "node" ? `detected, ${projects[id].description}` : projects[id].description,
+        })),
+        initial: answers.project,
+      });
+
+      if (project === canceled) {
+        return canceled;
+      }
+
+      return project === answers.project
+        ? answers
+        : { ...presetDefaults(project, discovery), commitMessages: answers.commitMessages };
+    },
+  },
+  packages: {
+    label: "Plugin and theme directories",
+    dependents: ["layout", "names"],
+    async ask(answers, discovery, prompter) {
+      let found = discovery.wordpress.candidates;
+
+      // Ask where the plugins and themes are when the layout is unclear.
+      if (discovery.wordpress.kind !== "site" && discovery.wordpress.kind !== "wp-content") {
+        const base = await prompter.select<"wp-content/" | "root">({
+          message: "Where are the site's plugins and themes?",
+          choices: [
+            { value: "wp-content/", label: "In wp-content/", hint: "a full WordPress site" },
+            { value: "root", label: "At the root", hint: "a wp-content directory" },
+          ],
+          initial: discovery.wordpress.kind === "ambiguous" ? "wp-content/" : "root",
+        });
+
+        if (base === canceled) {
+          return canceled;
+        }
+
+        found = discovery.candidatesUnder(base === "root" ? "" : base);
+      }
+
+      const candidates = [...new Set([...found, ...answers.packages])].sort();
+
+      if (candidates.length === 0) {
+        prompter.warn(
+          "Configra found no plugin or theme directories, so the checks cover only the root files. To check a directory Configra didn't find, exit and run `configra init --package <path>`.",
+        );
+
+        return { ...answers, packages: [] };
+      }
+
+      const packages = await prompter.multiselect<string>({
+        message: "Which plugin and theme directories should the checks cover?",
+        choices: candidates.map((path) => ({ value: path, label: path })),
+        initial: answers.packages,
+      });
+
+      return packages === canceled ? canceled : { ...answers, packages };
+    },
+  },
+  nested: {
+    label: "Directories with their own setup",
+    async ask(answers, discovery, prompter) {
+      // An npm workspace is selected by the name the project registers it under.
+      const names = new Map(discovery.workspaces.map((workspace) => [workspace.path, workspace.name]));
+      const directories = new Map(discovery.workspaces.map((workspace) => [workspace.name, workspace.path]));
+      const found = discovery.packages.map((path) => names.get(path) ?? path);
+      const candidates = [...new Set([...found, ...answers.packages])].sort();
+
+      const packages = await prompter.multiselect<string>({
+        message:
+          "Which directories should get their own config files, scripts, and installed tools? The root checks the rest, and everything when none is selected.",
+        choices: candidates.map((entry) => ({
+          value: entry,
+          label: entry,
+          ...(directories.has(entry) ? { hint: `npm workspace in ${directories.get(entry)}` } : {}),
+        })),
+        initial: answers.packages,
+      });
+
+      // Only the nested layout gives a directory of these projects its own setup.
+      return packages === canceled
+        ? canceled
+        : { ...answers, packages, layout: packages.length > 0 ? "nested" : "single" };
+    },
+  },
+  layout: {
+    label: "Layout of the selected directories",
+    async ask(answers, _discovery, prompter) {
+      const layout = await prompter.select<LayoutId>({
+        message: "Where should the checks for the selected directories live?",
+        choices: [
+          {
+            value: "single",
+            label: "At the site root",
+            hint: "one set of config files, scripts, and installed tools for the whole site",
+          },
+          {
+            value: "nested",
+            label: "In each directory",
+            hint: "each plugin and theme gets its own config files, scripts, and installed tools, and the root runs them all",
+          },
+        ],
+        initial: answers.layout,
+      });
+
+      return layout === canceled ? canceled : { ...answers, layout };
+    },
+  },
+  customize: {
+    label: "Defaults or custom selections",
+    async ask(answers, discovery, prompter) {
+      const summary = [
+        answers.languages.map((id) => languages[id].label).join(", ") || "no languages",
+        answers.ui.length > 0 ? answers.ui.map((id) => uis[id].label).join(", ") : undefined,
+        `${answers.tools.length} tools`,
+      ]
+        .filter(Boolean)
+        .join("; ");
+      const choice = await prompter.select<"defaults" | "customize">({
+        message: `Use the ${projects[answers.project].label} defaults?`,
+        choices: [
+          { value: "defaults", label: "Use the defaults", hint: summary },
+          { value: "customize", label: "Customize", hint: "languages, UI, standards, tools, and commit messages" },
+        ],
+        initial: "defaults",
+      });
+
+      if (choice === canceled) {
+        return canceled;
+      }
+
+      if (choice === "defaults") {
+        return answers;
+      }
+
+      let current = answers;
+
+      // The wizard asks for the text domains and prefixes after this step, so they aren't asked here as well.
+      for (const next of ["languages", "ui", "standards", "tools", "commitMessages"] as const) {
+        const result = await steps[next].ask(current, discovery, prompter);
+
+        if (result === canceled) {
+          return canceled;
+        }
+
+        current = result;
+      }
+
+      return current;
+    },
+  },
+  languages: {
+    label: "Languages",
+    dependents: ["standards", "tools", "names"],
+    async ask(answers, discovery, prompter) {
+      const selected = await prompter.multiselect<LanguageId>({
+        message: "Which languages should Configra check? Clear them all to keep only the universal tools.",
+        choices: languageIds.map((id) => ({
+          value: id,
+          label: languages[id].label,
+          ...(discovery.languages.includes(id) ? { hint: "detected" } : {}),
+        })),
+        initial: answers.languages,
+      });
+
+      if (selected === canceled) {
+        return canceled;
+      }
+
+      const preset = projects[answers.project];
+      const standards = Object.fromEntries(
+        selected.map((language) => [language, answers.standards[language] ?? preset.standard]),
+      );
+      const sameLanguages = selected.join() === answers.languages.join();
+
+      return {
+        ...answers,
+        languages: selected,
+        standards,
+        tools: sameLanguages ? answers.tools : defaultTools(selected),
+      };
+    },
+  },
+  ui: {
+    label: "UI frameworks",
+    async ask(answers, discovery, prompter) {
+      const selected = await prompter.multiselect<UiId>({
+        message: "Which UI frameworks does the project use?",
+        choices: uiIds.map((id) => ({
+          value: id,
+          label: uis[id].label,
+          ...(discovery.ui.includes(id) ? { hint: "detected" } : {}),
+        })),
+        initial: answers.ui,
+      });
+
+      return selected === canceled ? canceled : { ...answers, ui: selected };
+    },
+  },
+  standards: {
+    label: "Coding standards",
+    dependents: ["names"],
+    async ask(answers, _discovery, prompter) {
+      const standards = { ...answers.standards };
+
+      for (const group of standardQuestions(answers.languages)) {
+        const first = group[0] as LanguageId;
+
+        const standard = await prompter.select<StandardId>({
+          message: `Which coding standard should ${group.map((id) => languages[id].label).join(" and ")} use?`,
+          choices: standardIds.map((id) => ({
+            value: id,
+            label: id === "wordpress" ? "WordPress" : "Community",
+            hint: languages[first].standards[id],
+          })),
+          initial: standards[first] ?? projects[answers.project].standard,
+        });
+
+        if (standard === canceled) {
+          return canceled;
+        }
+
+        group.forEach((language) => (standards[language] = standard));
+      }
+
+      return { ...answers, standards };
+    },
+  },
+  tools: {
+    label: "Tools",
+    dependents: ["names"],
+    async ask(answers, _discovery, prompter) {
+      const offered = offeredTools(answers.languages);
+
+      const selected = await prompter.multiselect<ToolId>({
+        message: "Which tools should Configra set up?",
+        choices: offered.map((id) => ({
+          value: id,
+          label: tools[id].label,
+          hint: tools[id].description,
+        })),
+        initial: answers.tools.filter((id) => offered.includes(id)),
+      });
+
+      return selected === canceled ? canceled : { ...answers, tools: ordered(toolIds, selected) };
+    },
+  },
+  names: {
+    label: "Text domains and prefixes",
+    async ask(answers, discovery, prompter) {
+      if (!needsNames(answers)) {
+        return answers;
+      }
+
+      const paths = wordpressPackagePaths(answers);
+      const label = (path: string) => (path === "." ? `this ${projects[answers.project].rootPackage}` : path);
+      const names = Object.fromEntries(
+        paths.map((path) => [path, { ...discovery.suggestNames(path), ...answers.wordpress[path] }]),
+      ) as Record<string, Required<WordPressPackageSettings>>;
+
+      prompter.note(
+        paths
+          .map((path) => `${label(path)}\n  text domain: ${names[path]?.textDomain}\n  prefix: ${names[path]?.prefix}`)
+          .join("\n"),
+        "WordPress text domains and prefixes",
+      );
+
+      const accepted = await prompter.confirm({
+        message: "Use these text domains and prefixes for the WordPress checks?",
+        initial: true,
+      });
+
+      if (accepted === canceled) {
+        return canceled;
+      }
+
+      if (!accepted) {
+        for (const path of paths) {
+          const current = names[path] as Required<WordPressPackageSettings>;
+
+          const textDomain = await prompter.text({
+            message: `Text domain for ${label(path)}`,
+            initial: current.textDomain,
+            validate: (value) =>
+              /^[a-z0-9_-]+$/.test(value) ? undefined : "Use lowercase letters, digits, hyphens, and underscores.",
+          });
+
+          if (textDomain === canceled) {
+            return canceled;
+          }
+
+          const prefix = await prompter.text({
+            message: `Prefix for global functions, classes, and hooks in ${label(path)}`,
+            initial: current.prefix,
+            validate: (value) =>
+              /^[A-Za-z_][A-Za-z0-9_\\]{2,}$/.test(value)
+                ? undefined
+                : "Use at least three letters, digits, underscores, or namespace separators, starting with a letter.",
+          });
+
+          if (prefix === canceled) {
+            return canceled;
+          }
+
+          names[path] = { textDomain, prefix };
+        }
+      }
+
+      return { ...answers, wordpress: names };
+    },
+  },
+  commitMessages: {
+    label: "Commit-message checks",
+    async ask(answers, _discovery, prompter) {
+      const mode = await prompter.select<CommitMessageMode>({
+        message: "How should the commit-msg hook check commit subjects?",
+        choices: commitMessageModes.map((id) => commitMessageLabels[id]),
+        initial: answers.commitMessages,
+      });
+
+      return mode === canceled ? canceled : { ...answers, commitMessages: mode };
+    },
+  },
+};
+
+/**
+ * Lists the steps whose answers can change, in the order the wizard asks them.
+ */
+export function answerSteps(answers: Answers, discovery: Discovery): StepId[] {
+  return [
+    "project",
+    ...(["packages", "nested", "layout"] as const).filter((step) => asksStep(step, answers, discovery)),
+    "languages",
+    "ui",
+    ...(answers.languages.length > 0 ? (["standards"] as const) : []),
+    "tools",
+    ...(needsNames(answers) ? (["names"] as const) : []),
+    "commitMessages",
+  ];
+}
+
+/**
+ * Asks a step again, along with the steps that depend on it.
+ */
+export async function askAgain(
+  step: StepId,
+  answers: Answers,
+  discovery: Discovery,
+  prompter: Prompter,
+): Promise<Answers | Canceled> {
+  let current = answers;
+
+  for (const next of [step, ...(steps[step].dependents ?? [])]) {
+    if (!asksStep(next, current, discovery)) {
+      continue;
+    }
+
+    const result = await steps[next].ask(current, discovery, prompter);
+
+    if (result === canceled) {
+      return canceled;
+    }
+
+    current = result;
+  }
+
+  return current;
+}
+
+/**
+ * Asks which answer to change from the review, or returns the answers unchanged to go back to it.
+ */
+export async function reviseAnswer(
+  answers: Answers,
+  discovery: Discovery,
+  prompter: Prompter,
+): Promise<Answers | Canceled> {
+  const step = await prompter.select<StepId | "back" | "cancel">({
+    message: "Which answer do you want to change?",
+    choices: [
+      ...answerSteps(answers, discovery).map((id) => ({ value: id, label: steps[id].label })),
+      { value: "back", label: "Back to the review", hint: "keep these answers" },
+      { value: "cancel", label: "Cancel", hint: "leave the project untouched" },
+    ],
+  });
+
+  if (step === canceled || step === "cancel") {
+    return canceled;
+  }
+
+  return step === "back" ? answers : askAgain(step, answers, discovery, prompter);
+}

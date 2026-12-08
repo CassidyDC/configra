@@ -1,0 +1,41 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "node",
+  "layout": "nested",
+  "packages": [
+    "@example/api",
+    "@example/web"
+  ],
+  "overrides": {
+    "@example/api": {
+      "project": "node"
+    },
+    "@example/web": {
+      "languages": [
+        "typescript"
+      ],
+      "ui": [
+        "react"
+      ],
+      "project": "node"
+    }
+  },
+  "languages": [
+    "javascript"
+  ],
+  "ui": [],
+  "standards": {
+    "javascript": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "lefthook"
+  ],
+  "commitMessages": "plain"
+}

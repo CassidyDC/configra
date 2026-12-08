@@ -1,0 +1,242 @@
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { parseCliArgs, type ParsedArgs } from "../../src/cli/args.js";
+import { planWorkflow } from "../../src/generator/workflow.js";
+import { buildDocument } from "../../src/cli/output/document.js";
+import { createStyle, renderText } from "../../src/cli/output/text.js";
+import { readVersion } from "../../src/cli/version.js";
+import { fakeRunner, runJson, tempProject, writeFiles } from "../helpers.js";
+
+const examplesRoot = fileURLToPath(new URL("../../examples/", import.meta.url));
+const update = process.env.UPDATE_EXAMPLES === "1";
+
+/**
+ * Representative selections. Each example's output is the plan for a fresh project that holds only the
+ * example's seed files, which aren't part of the output.
+ */
+const examples: Array<{
+  name: string;
+  description: string;
+  selections: Record<string, unknown>;
+  files?: Record<string, string>;
+}> = [
+  { name: "node", description: "The node preset defaults.", selections: { version: 1, project: "node" } },
+  {
+    name: "node-typescript-react",
+    description: "TypeScript and React with the community standard and Conventional Commits.",
+    selections: {
+      version: 1,
+      project: "node",
+      languages: ["typescript"],
+      ui: ["react"],
+      commitMessages: "conventional",
+    },
+  },
+  {
+    name: "node-wordpress-javascript",
+    description: "JavaScript with the WordPress standard and WordPress formatting.",
+    selections: { version: 1, project: "node", standards: { javascript: "wordpress" } },
+  },
+  {
+    name: "node-nested",
+    description:
+      "A Node.js project in the nested layout: an app with TypeScript and React, a library with a tool directory inside it, and a PHP service, each with its own tooling.",
+    selections: {
+      version: 1,
+      project: "node",
+      layout: "nested",
+      packages: ["apps/web", "packages/api", "packages/api/tools/gen", "services/billing"],
+      overrides: {
+        "apps/web": { languages: ["typescript", "css"], ui: ["react"] },
+        "packages/api": { formatting: { lineWidth: 100 } },
+        "services/billing": { languages: ["php"], php: { targetVersion: "8.3" } },
+      },
+    },
+    files: {
+      "index.js": "export const root = 1;\n",
+      "apps/web/package.json": '{\n  "name": "web",\n  "private": true,\n  "type": "module"\n}\n',
+      "apps/web/src/title.tsx": "export function Title() {\n  return <h1>Hello</h1>;\n}\n",
+      "packages/api/src/index.js": "export const api = 1;\n",
+      "packages/api/tools/gen/index.js": "export const gen = 1;\n",
+      "services/billing/src/Invoice.php": "<?php\n\ndeclare(strict_types=1);\n",
+    },
+  },
+  {
+    name: "node-workspaces",
+    description:
+      "An npm workspace root in the nested layout: two workspaces selected by their registered names, which npm installs from the root, beside one the root checks.",
+    selections: {
+      version: 1,
+      project: "node",
+      layout: "nested",
+      packages: ["@example/api", "@example/web"],
+      overrides: { "@example/web": { languages: ["typescript"], ui: ["react"] } },
+    },
+    files: {
+      "package.json":
+        '{\n  "name": "example",\n  "private": true,\n  "type": "module",\n  "workspaces": [\n    "packages/*"\n  ]\n}\n',
+      "packages/api/package.json": '{\n  "name": "@example/api",\n  "type": "module"\n}\n',
+      "packages/api/index.js": "export const api = 1;\n",
+      "packages/web/package.json": '{\n  "name": "@example/web",\n  "type": "module"\n}\n',
+      "packages/web/title.tsx": "export function Title() {\n  return <h1>Hello</h1>;\n}\n",
+      "packages/shared/package.json": '{\n  "name": "@example/shared",\n  "type": "module"\n}\n',
+    },
+  },
+  {
+    name: "wordpress-site",
+    description: "A full WordPress site that checks one plugin and one theme beside an unselected plugin.",
+    selections: {
+      version: 1,
+      project: "wordpress-site",
+      packages: ["wp-content/plugins/example", "wp-content/themes/example"],
+    },
+    files: {
+      "wp-config.php": "<?php\n",
+      "wp-content/plugins/example/example.php":
+        "<?php\n/**\n * Plugin Name: Example\n * Requires PHP: 8.1\n * Requires at least: 6.6\n * Text Domain: example\n */\n",
+      "wp-content/plugins/unselected/unselected.php": "<?php\n/**\n * Plugin Name: Unselected\n */\n",
+      "wp-content/themes/example/style.css": "/*\nTheme Name: Example\nRequires PHP: 8.1\nText Domain: example\n*/\n",
+    },
+  },
+  {
+    name: "wordpress-site-nested",
+    description:
+      "A WordPress site in the nested layout: a plugin with community JavaScript rules and a theme, each with its own tooling.",
+    selections: {
+      version: 1,
+      project: "wordpress-site",
+      layout: "nested",
+      packages: ["wp-content/plugins/example", "wp-content/themes/example"],
+      overrides: { "wp-content/plugins/example": { standards: { javascript: "community" } } },
+    },
+    files: {
+      "wp-config.php": "<?php\n",
+      "wp-content/plugins/example/example.php":
+        "<?php\n/**\n * Plugin Name: Example\n * Requires PHP: 8.1\n * Requires at least: 6.6\n * Text Domain: example\n */\n",
+      "wp-content/plugins/unselected/unselected.php": "<?php\n/**\n * Plugin Name: Unselected\n */\n",
+      "wp-content/themes/example/style.css":
+        "/*\nTheme Name: Example\nRequires PHP: 7.4\nText Domain: example-theme\n*/\n",
+    },
+  },
+  {
+    name: "wordpress-plugin",
+    description: "A plugin in its own repository, with its text domain and prefix saved under the path `.`.",
+    selections: {
+      version: 1,
+      project: "wordpress-plugin",
+      wordpress: { packages: { ".": { textDomain: "example", prefix: "example" } } },
+    },
+    files: {
+      "example.php":
+        "<?php\n/**\n * Plugin Name: Example\n * Requires PHP: 8.1\n * Requires at least: 6.6\n * Text Domain: example\n */\n",
+    },
+  },
+  {
+    name: "wordpress-theme",
+    description: "A theme in its own repository, with its text domain and prefix saved under the path `.`.",
+    selections: {
+      version: 1,
+      project: "wordpress-theme",
+      wordpress: { packages: { ".": { textDomain: "example", prefix: "example" } } },
+    },
+    files: {
+      "style.css": "/*\nTheme Name: Example\nRequires PHP: 8.1\nRequires at least: 6.6\nText Domain: example\n*/\n",
+      "functions.php": "<?php\n",
+    },
+  },
+];
+
+/**
+ * Renders one example's files: its selections, its generated files, and its JSON plan.
+ */
+function renderExample(example: (typeof examples)[number]): Map<string, string> {
+  const caller = tempProject({ "selections.json": `${JSON.stringify(example.selections, null, 2)}\n` });
+  const target = join(caller, "project");
+
+  mkdirSync(target);
+  writeFiles(target, example.files ?? {});
+
+  const parsed = parseCliArgs(["init", "--dry-run", "--config", "selections.json", "--cwd", "project"]);
+  const result = planWorkflow("init", parsed.args as ParsedArgs, {
+    cwd: caller,
+    version: readVersion(),
+    runner: fakeRunner,
+    interactive: false,
+  });
+  const files = new Map<string, string>();
+  const { discovery: _discovery, ...document } = buildDocument(result);
+
+  files.set("selections.json", `${JSON.stringify(example.selections, null, 2)}\n`);
+  files.set("plan.json", `${JSON.stringify(document, null, 2)}\n`);
+  files.set("preview.txt", renderText(document, createStyle(false), "project"));
+
+  for (const write of result.plan?.writes ?? []) {
+    if (write.content !== null) {
+      files.set(`output/${write.path}`, write.content);
+    }
+  }
+
+  return files;
+}
+
+/**
+ * Lists the files under a directory as POSIX relative paths.
+ */
+function listFiles(root: string): string[] {
+  try {
+    return readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) =>
+        join(entry.parentPath, entry.name)
+          .slice(root.length + 1)
+          .split("\\")
+          .join("/"),
+      )
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+describe("published examples", () => {
+  it.each(examples)("$name matches the generated output", (example) => {
+    const directory = join(examplesRoot, example.name);
+    const expected = renderExample(example);
+
+    if (update) {
+      rmSync(directory, { recursive: true, force: true });
+
+      for (const [path, content] of expected) {
+        mkdirSync(dirname(join(directory, path)), { recursive: true });
+        writeFileSync(join(directory, path), content);
+      }
+    }
+
+    expect(listFiles(directory)).toEqual([...expected.keys()].sort());
+
+    for (const [path, content] of expected) {
+      expect(
+        readFileSync(join(directory, path), "utf8"),
+        `${example.name}/${path} is out of date; run npm run examples:update`,
+      ).toBe(content);
+    }
+  });
+
+  it.each(examples)("$name plans no changes on a second run after apply", async (example) => {
+    const root = tempProject(example.files ?? {});
+
+    for (const [path, content] of renderExample(example)) {
+      if (path.startsWith("output/")) {
+        writeFiles(root, { [path.slice("output/".length)]: content });
+      }
+    }
+
+    const second = await runJson(["update", "--dry-run"], root);
+
+    expect(second.document.changes).toEqual([]);
+    expect(second.document.conflicts).toEqual([]);
+    expect(second.document.status).toBe("ok");
+  });
+});

@@ -1,0 +1,480 @@
+/**
+ * Normalizes prompts, flags, and saved selections into one typed request. Explicit flags override saved
+ * values, preset defaults fill omitted values, and an explicit empty list clears a selection. List fields
+ * (languages, ui, tools, packages) replace; standards merge by language.
+ */
+
+import type {
+  CommitMessageMode,
+  Diagnostic,
+  LanguageId,
+  LayoutId,
+  PackageOverrides,
+  PresetId,
+  Selections,
+  StandardId,
+  ToolId,
+  UiId,
+} from "../contracts.js";
+import {
+  projects,
+  sharedStandardGroups,
+  supportedStandardCombinations,
+  tools,
+  universalTools,
+} from "../components/registry.js";
+import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
+import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
+import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
+import type { SavedConfig } from "../schemas/config.js";
+import { scopedName } from "./workspaces.js";
+
+/**
+ * Selection values supplied on the command line or by the wizard, before validation.
+ */
+export interface SelectionInput {
+  project?: string;
+  layout?: string;
+  packages?: string[];
+  languages?: string[];
+  ui?: string[];
+  standards?: string[];
+  tools?: string[];
+  commitMessages?: string;
+}
+
+export interface NormalizeResult {
+  selections?: Selections;
+  diagnostics: Diagnostic[];
+}
+
+/**
+ * The default tools: the universal set plus the tools for each selected language.
+ */
+export function defaultTools(languages: readonly LanguageId[]): ToolId[] {
+  const selected = new Set<ToolId>(universalTools);
+
+  for (const [id, tool] of Object.entries(tools)) {
+    if (tool.languages.some((language) => languages.includes(language))) {
+      selected.add(id as ToolId);
+    }
+  }
+
+  return toolIds.filter((id) => selected.has(id));
+}
+
+/**
+ * Validates a list of IDs, reports unknown ones, and returns the known IDs in registry order.
+ */
+function pickIds<T extends string>(
+  values: readonly string[],
+  allowed: readonly T[],
+  label: string,
+  diagnostics: Diagnostic[],
+): T[] {
+  for (const value of values) {
+    if (!allowed.includes(value as T)) {
+      diagnostics.push({
+        code: "SELECTION_UNKNOWN_ID",
+        severity: "error",
+        message: `Unknown ${label} "${value}". Use ${allowed.join(", ")}.`,
+      });
+    }
+  }
+
+  return allowed.filter((id) => values.includes(id));
+}
+
+/**
+ * Formats the supported standard combinations for diagnostics.
+ */
+function supportedCombinationsText(): string {
+  return supportedStandardCombinations
+    .map((row) =>
+      Object.entries(row)
+        .map(([language, standard]) => `${language}=${standard}`)
+        .join(" with "),
+    )
+    .join("; ");
+}
+
+/**
+ * Normalizes and validates one request.
+ */
+export function normalizeSelections(
+  input: SelectionInput,
+  saved: SavedConfig | undefined,
+  fallbackProject: PresetId,
+): NormalizeResult {
+  const diagnostics: Diagnostic[] = [];
+  const projectValue = input.project ?? saved?.project ?? fallbackProject;
+
+  if (!presetIds.includes(projectValue as PresetId)) {
+    diagnostics.push({
+      code: "SELECTION_UNKNOWN_ID",
+      severity: "error",
+      message: `Unknown project preset "${projectValue}". Use ${presetIds.join(", ")}.`,
+    });
+
+    return { diagnostics };
+  }
+
+  const project = projectValue as PresetId;
+  const preset = projects[project];
+  const layoutValue = input.layout ?? saved?.layout ?? "single";
+
+  if (!layoutIds.includes(layoutValue as LayoutId)) {
+    diagnostics.push({
+      code: "SELECTION_UNKNOWN_ID",
+      severity: "error",
+      message: `Unknown layout "${layoutValue}". Use ${layoutIds.join(", ")}.`,
+    });
+  }
+
+  const layout = layoutValue as LayoutId;
+  const languages = pickIds<LanguageId>(
+    input.languages ?? saved?.languages ?? preset.languages,
+    languageIds,
+    "language",
+    diagnostics,
+  );
+  const ui = pickIds<UiId>(input.ui ?? saved?.ui ?? preset.ui, uiIds, "UI", diagnostics);
+  const toolList = pickIds<ToolId>(
+    input.tools ?? saved?.tools ?? defaultTools(languages),
+    toolIds,
+    "tool",
+    diagnostics,
+  );
+  // Commit-message checks run through Lefthook, so they're off by default without it.
+  const commitValue =
+    input.commitMessages ?? saved?.commitMessages ?? (toolList.includes("lefthook") ? "plain" : "off");
+
+  if (!commitMessageModes.includes(commitValue as CommitMessageMode)) {
+    diagnostics.push({
+      code: "SELECTION_UNKNOWN_ID",
+      severity: "error",
+      message: `Unknown commit-message mode "${commitValue}". Use ${commitMessageModes.join(", ")}.`,
+    });
+  }
+
+  // Standards merge by language: the preset's standard, then saved values, then flags.
+  const merged: Partial<Record<LanguageId, StandardId>> = Object.fromEntries(
+    languages.map((language) => [language, preset.standard]),
+  );
+  const explicit = new Set<LanguageId>();
+
+  for (const [language, standard] of Object.entries(saved?.standards ?? {})) {
+    merged[language as LanguageId] = standard;
+  }
+
+  for (const entry of input.standards ?? []) {
+    const match = /^([^=]+)=(.+)$/.exec(entry);
+
+    if (!match) {
+      diagnostics.push({
+        code: "SELECTION_INVALID_STANDARD",
+        severity: "error",
+        message: `--standard expects <language>=<id>, such as php=wordpress, not "${entry}".`,
+      });
+
+      continue;
+    }
+
+    const [, language, standard] = match as unknown as [string, LanguageId, StandardId];
+
+    if (!languageIds.includes(language)) {
+      diagnostics.push({
+        code: "SELECTION_UNKNOWN_ID",
+        severity: "error",
+        message: `Unknown language "${language}" in --standard. Use ${languageIds.join(", ")}.`,
+      });
+    } else if (!standardIds.includes(standard)) {
+      diagnostics.push({
+        code: "SELECTION_UNKNOWN_ID",
+        severity: "error",
+        message: `Unknown standard "${standard}" in --standard. Use ${standardIds.join(", ")}.`,
+      });
+    } else {
+      merged[language] = standard;
+      explicit.add(language);
+    }
+  }
+
+  const standards: Partial<Record<LanguageId, StandardId>> = {};
+
+  for (const language of languageIds) {
+    const standard = merged[language];
+
+    if (standard && languages.includes(language)) {
+      standards[language] = standard;
+    } else if (standard && explicit.has(language)) {
+      diagnostics.push({
+        code: "SELECTION_STANDARD_UNUSED",
+        severity: "warning",
+        message: `--standard ${language}=${standard} has no effect because ${language} isn't selected.`,
+      });
+    }
+  }
+
+  for (const group of sharedStandardGroups) {
+    const used = new Set(group.map((language) => standards[language]).filter(Boolean));
+
+    if (used.size > 1) {
+      diagnostics.push({
+        code: "SELECTION_UNSUPPORTED_STANDARDS",
+        severity: "error",
+        message: `${group.join(" and ")} share one ESLint installation, so they must use the same standard. Supported combinations: ${supportedCombinationsText()}.`,
+      });
+    }
+  }
+
+  for (const id of toolList) {
+    const tool = tools[id];
+
+    if (tool.languages.length > 0 && !tool.languages.some((language) => languages.includes(language))) {
+      diagnostics.push({
+        code: "SELECTION_TOOL_NEEDS_LANGUAGE",
+        severity: "error",
+        message: `${tool.label} needs ${tool.languages.join(" or ")} in the language list.`,
+      });
+    }
+  }
+
+  if (ui.length > 0 && !languages.some((language) => language === "javascript" || language === "typescript")) {
+    diagnostics.push({
+      code: "SELECTION_UI_NEEDS_LANGUAGE",
+      severity: "error",
+      message: "React needs javascript or typescript in the language list.",
+    });
+  }
+
+  const packageValues = input.packages ?? saved?.packages ?? [];
+  const packages: string[] = [];
+
+  for (const value of packageValues) {
+    // A scoped name selects an npm workspace, which the workflow resolves to its directory.
+    if (scopedName.test(value)) {
+      if (!packages.includes(value)) {
+        packages.push(value);
+      }
+
+      continue;
+    }
+
+    const normalized = normalizeProjectPath(value);
+    const problem = normalized === undefined ? undefined : unsupportedPathCharacter(normalized);
+
+    if (normalized === undefined || normalized === ".") {
+      diagnostics.push({
+        code: "SELECTION_INVALID_PACKAGE",
+        severity: "error",
+        path: value,
+        message: `Package path "${value}" must be a directory or file inside the project, relative to its root.`,
+      });
+    } else if (problem !== undefined) {
+      diagnostics.push({
+        code: "SELECTION_INVALID_PACKAGE",
+        severity: "error",
+        path: value,
+        message: `Package path ${JSON.stringify(value)} ${problem}. The generated globs and scripts use package paths as written, so they may hold only letters, digits, spaces, ".", "_", and "-". Rename the directory to select it.`,
+      });
+    } else if (!packages.includes(normalized)) {
+      packages.push(normalized);
+    }
+  }
+
+  if (packages.length > 0 && !preset.usesPackages && layout !== "nested") {
+    diagnostics.push({
+      code: "SELECTION_PACKAGES_UNSUPPORTED",
+      severity: "error",
+      message: `The ${project} preset checks the whole project in the single layout, so it takes no selected directories. Use --layout nested to give each one its own tooling, or clear them with --package=.`,
+    });
+  }
+
+  // A package's settings stay saved while it's selected, whichever layout applies them.
+  const overrides: Record<string, PackageOverrides> = {};
+
+  for (const [key, value] of Object.entries(saved?.overrides ?? {})) {
+    const path = normalizeProjectPath(key) ?? key;
+
+    if (packages.includes(path)) {
+      overrides[path] = value;
+    } else if (Object.keys(value).some((setting) => setting !== "project")) {
+      // An entry that holds only the preset Configra filled in goes without a note.
+      diagnostics.push({
+        code: "SELECTION_OVERRIDE_UNUSED",
+        severity: "warning",
+        path: key,
+        message: `overrides lists ${JSON.stringify(key)}, which isn't a selected package, so Configra drops the entry.`,
+      });
+    }
+  }
+
+  for (const entry of saved?.exclusions?.add ?? []) {
+    const problem = exclusionProblem(entry);
+
+    if (problem !== undefined) {
+      diagnostics.push({ code: "SELECTION_INVALID_EXCLUSION", severity: "error", path: entry, message: problem });
+    }
+  }
+
+  for (const entry of saved?.exclusions?.remove ?? []) {
+    if (!defaultExclusions.includes(entry)) {
+      diagnostics.push({
+        code: "SELECTION_UNKNOWN_EXCLUSION",
+        severity: "warning",
+        path: entry,
+        message: `exclusions.remove lists ${JSON.stringify(entry)}, which isn't a default exclusion, so it has no effect. The defaults are ${defaultExclusions.join(", ")}.`,
+      });
+    }
+  }
+
+  const repositories: string[] = [];
+
+  for (const value of saved?.repositories ?? []) {
+    const normalized = normalizeProjectPath(value);
+    const problem = normalized === undefined ? undefined : unsupportedPathCharacter(normalized);
+
+    if (normalized === undefined || normalized === "." || problem !== undefined) {
+      diagnostics.push({
+        code: "SELECTION_INVALID_REPOSITORY",
+        severity: "error",
+        path: value,
+        message:
+          problem === undefined
+            ? `Repository path ${JSON.stringify(value)} must be a directory inside the project, relative to its root.`
+            : `Repository path ${JSON.stringify(value)} ${problem}. The generated ignore rules use repository paths as written, so they may hold only letters, digits, spaces, ".", "_", and "-". Rename the directory or move it out of the project.`,
+      });
+    } else if (!repositories.includes(normalized)) {
+      repositories.push(normalized);
+    }
+  }
+
+  repositories.sort();
+
+  if (commitValue !== "off" && !toolList.includes("lefthook")) {
+    diagnostics.push({
+      code: "SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK",
+      severity: "warning",
+      message: "Commit-message checks run through Lefthook, which isn't selected, so no commit-msg hook is generated.",
+    });
+  }
+
+  if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    return { diagnostics };
+  }
+
+  const wordpressPackages = saved?.wordpress?.packages ?? {};
+
+  // A site and a nested layout keep the settings of their selected packages, and a single plugin or theme
+  // keeps its root's.
+  const namedPaths = [
+    ...(preset.usesPackages || layout === "nested" ? packages : []),
+    ...(preset.rootPackage ? ["."] : []),
+  ];
+
+  return {
+    diagnostics,
+    selections: {
+      project,
+      layout,
+      packages: packages.sort(),
+      overrides,
+      workspaces: {},
+      languages,
+      ui,
+      standards,
+      tools: toolList,
+      commitMessages: commitValue as CommitMessageMode,
+      exclusions: { add: saved?.exclusions?.add ?? [], remove: saved?.exclusions?.remove ?? [] },
+      repositories,
+      formatting: { ...saved?.formatting },
+      php: {
+        ...(saved?.php?.targetVersion ? { targetVersion: saved.php.targetVersion } : {}),
+        ...(saved?.php?.phpstanLevel !== undefined ? { phpstanLevel: saved.php.phpstanLevel } : {}),
+        scanDirectories: { remove: saved?.php?.scanDirectories?.remove ?? [] },
+      },
+      wordpress: {
+        ...(saved?.wordpress?.minimumVersion ? { minimumVersion: saved.wordpress.minimumVersion } : {}),
+        packages: Object.fromEntries(Object.entries(wordpressPackages).filter(([path]) => namedPaths.includes(path))),
+      },
+      decisions: { ...saved?.decisions },
+    },
+  };
+}
+
+/**
+ * Converts normalized selections to the saved config shape, keeping only settings that carry information.
+ */
+export function toSavedConfig(selections: Selections, schemaUrl: string): SavedConfig {
+  // An npm workspace is saved under its registered name, and every other package under its path.
+  const saved = (path: string) => selections.workspaces[path] ?? path;
+  const renamed = <T>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).map(([path, value]) => [saved(path), value]));
+
+  const config: SavedConfig = {
+    $schema: schemaUrl,
+    version: 1,
+    project: selections.project,
+    ...(selections.layout === "nested" ? { layout: selections.layout } : {}),
+    ...(selections.packages.length > 0 || projects[selections.project].usesPackages
+      ? { packages: selections.packages.map(saved).sort() }
+      : {}),
+    ...(Object.keys(selections.overrides).length > 0
+      ? {
+          overrides: Object.fromEntries(
+            Object.entries(renamed(selections.overrides)).sort(([a], [b]) => a.localeCompare(b)),
+          ),
+        }
+      : {}),
+    languages: selections.languages,
+    ui: selections.ui,
+    standards: selections.standards,
+    tools: selections.tools,
+    commitMessages: selections.commitMessages,
+  };
+
+  if (selections.exclusions.add.length > 0 || selections.exclusions.remove.length > 0) {
+    config.exclusions = {
+      ...(selections.exclusions.add.length > 0 ? { add: selections.exclusions.add } : {}),
+      ...(selections.exclusions.remove.length > 0 ? { remove: selections.exclusions.remove } : {}),
+    };
+  }
+
+  if (selections.repositories.length > 0) {
+    config.repositories = selections.repositories;
+  }
+
+  if (Object.keys(selections.formatting).length > 0) {
+    config.formatting = selections.formatting;
+  }
+
+  const php = {
+    ...(selections.php.targetVersion ? { targetVersion: selections.php.targetVersion } : {}),
+    ...(selections.php.phpstanLevel !== undefined ? { phpstanLevel: selections.php.phpstanLevel } : {}),
+    ...(selections.php.scanDirectories.remove.length > 0
+      ? { scanDirectories: { remove: selections.php.scanDirectories.remove } }
+      : {}),
+  };
+
+  if (Object.keys(php).length > 0) {
+    config.php = php;
+  }
+
+  const wordpress = {
+    ...(selections.wordpress.minimumVersion ? { minimumVersion: selections.wordpress.minimumVersion } : {}),
+    ...(Object.keys(selections.wordpress.packages).length > 0
+      ? { packages: renamed(selections.wordpress.packages) }
+      : {}),
+  };
+
+  if (Object.keys(wordpress).length > 0) {
+    config.wordpress = wordpress;
+  }
+
+  if (Object.keys(selections.decisions).length > 0) {
+    config.decisions = Object.fromEntries(Object.entries(selections.decisions).sort(([a], [b]) => a.localeCompare(b)));
+  }
+
+  return config;
+}

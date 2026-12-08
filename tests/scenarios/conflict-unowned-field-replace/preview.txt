@@ -1,0 +1,81 @@
+Configra init (dry run) in project
+
+Selections
+  project          node
+  languages        javascript
+  ui               (none)
+  standards        javascript=community
+  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, eslint, lefthook
+  commit messages  plain
+
+Changes
+  create  .configra/config.json             Saved selections
+  create  .configra/eslint.mjs              ESLint rules for the community standard
+  create  .configra/markdownlint-cli2.mjs   markdownlint rules and exclusions
+  create  .configra/prettier.mjs            Prettier options derived from the formatting settings
+  create  .configra/scripts/commit-msg.mjs  Commit-message check for plain subjects
+  create  .configra/state.json              Ownership state for Configra's files, lines, and fields
+  create  .editorconfig                     EditorConfig settings derived from the formatting settings
+  create  .gitattributes                    Check out text files with LF line endings on every platform
+            + * text=auto eol=lf
+  create  .gitignore                        Ignore dependencies, tool caches, and personal override files
+            + node_modules/
+            + .configra/tmp/
+            + *.configra-tmp
+            + .cache/
+            + lefthook-local.yml
+  create  .markdownlint-cli2.mjs            Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
+  create  .prettierignore                   Keep excluded directories, minified files, and lockfiles out of formatting
+            + node_modules/
+            + vendor/
+            + build/
+            + dist/
+            + .configra/
+            + .cache/
+            + *.min.js
+            + *.min.css
+            + package-lock.json
+            + composer.lock
+            + lefthook.yml
+  create  eslint.config.mjs                 Project ESLint entry file that loads .configra/eslint.mjs
+  create  lefthook-project.yml              Project hook settings that override lefthook.yml
+  create  lefthook.yml                      Git hooks for the selected checks
+  update  package.json                      Update 6 dependency declarations and 6 scripts
+            + scripts.lint:md markdownlint-cli2 "**/*.md"
+            + scripts.lint:js eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .
+            + scripts.lint npm run lint:md && npm run lint:js (was eslint src)
+            + scripts.lint:fix markdownlint-cli2 --fix "**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix .
+            + scripts.format:check prettier --check --no-error-on-unmatched-pattern .
+            + scripts.format prettier --write --no-error-on-unmatched-pattern .
+            + devDependencies.prettier ^3.10.1
+            + devDependencies.markdownlint-cli2 ^0.24.2
+            + devDependencies.eslint ^10.15.0
+            + devDependencies.@eslint/js ^10.0.1
+            + devDependencies.globals ^17.14.0
+            + devDependencies.lefthook ^2.2.2
+  create  prettier.config.mjs               Project Prettier entry file that loads .configra/prettier.mjs
+
+Conflicts
+  package.json#/scripts/lint -> replace
+    scripts.lint in package.json is already "eslint src"; Configra would set "npm run lint:md && npm run lint:js".
+
+Scripts (run from the project root)
+  lint:md       markdownlint-cli2 "**/*.md"
+  lint:js       eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .
+  lint          npm run lint:md && npm run lint:js
+  lint:fix      markdownlint-cli2 --fix "**/*.md" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix .  (writes files)
+  format:check  prettier --check --no-error-on-unmatched-pattern .
+  format        prettier --write --no-error-on-unmatched-pattern .  (writes files)
+
+Git hooks
+  pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+  pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}
+
+Commands
+  npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)
+  npx --no -- lefthook install  in .  (pass --install-hooks to run)
+
+Diagnostics
+  info PLAN_LINE_ENDINGS_RENORMALIZE: Files committed with other line endings show as modified once the .gitattributes rule applies. Run `git add --renormalize .` and commit the result to settle them.

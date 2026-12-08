@@ -1,0 +1,231 @@
+/**
+ * Resolves project defaults, language and UI selections, formatting, and file scopes once per plan.
+ */
+
+import { dirname, join } from "node:path";
+import type { FormatSettings, LanguageId, ModuleType, ResolvedSettings, Selections, StandardId } from "../contracts.js";
+import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
+import { defaultExclusions, repositoryExclusion, userExclusion } from "../components/exclusions.js";
+import { languages, projects, tools } from "../components/registry.js";
+import type { Snapshot } from "../platform/filesystem.js";
+import type { ProjectReader } from "../platform/project.js";
+import { composerDirectories } from "../platform/package-managers/composer.js";
+import { hasTypeDependentScripts, readJson } from "./discover.js";
+import { defaultPhpTargetVersion } from "./wordpress.js";
+import { parseJson } from "../platform/json.js";
+
+/** Formatting defaults for each standard. The WordPress values match `@wordpress/prettier-config`. */
+export const formattingDefaults: Record<StandardId, FormatSettings> = {
+  community: {
+    indentStyle: "space",
+    indentSize: 2,
+    lineWidth: 80,
+    endOfLine: "lf",
+    quoteStyle: "double",
+    semicolons: true,
+    trailingCommas: "all",
+    bracketSpacing: true,
+  },
+  wordpress: {
+    indentStyle: "tab",
+    indentSize: 4,
+    lineWidth: 80,
+    endOfLine: "lf",
+    quoteStyle: "single",
+    semicolons: true,
+    trailingCommas: "es5",
+    bracketSpacing: true,
+  },
+};
+
+/**
+ * Finds the nearest `package.json` above the project and returns its explicit module type.
+ */
+function enclosingModuleType(root: string, reader: ProjectReader): ModuleType | undefined {
+  let current = dirname(root);
+
+  for (;;) {
+    try {
+      const text = reader.readFile(join(current, "package.json"));
+
+      if (text !== undefined) {
+        const manifest = parseJson(text) as { type?: unknown };
+
+        return manifest.type === "module" || manifest.type === "commonjs" ? manifest.type : undefined;
+      }
+    } catch {
+      // No readable manifest here; keep looking upward.
+    }
+
+    const parent = dirname(current);
+
+    if (parent === current) {
+      return undefined;
+    }
+
+    current = parent;
+  }
+}
+
+/**
+ * Decides the module type of the planned root manifest. Existing manifests keep their type. A fresh
+ * project with no JavaScript and no enclosing module setting defaults to ESM. A manifest added to
+ * existing code carries forward the enclosing package's explicit type, or stays unset.
+ */
+export function planModuleType(snapshot: Snapshot, pending?: ReadonlySet<string>): ModuleType | undefined {
+  const manifest = readJson(snapshot, "package.json");
+
+  if (manifest) {
+    return manifest.type === "module" || manifest.type === "commonjs" ? manifest.type : undefined;
+  }
+
+  const enclosing = enclosingModuleType(snapshot.root, snapshot.reader);
+
+  if (enclosing) {
+    return enclosing;
+  }
+
+  return hasTypeDependentScripts(snapshot, pending) ? undefined : "module";
+}
+
+/**
+ * Returns the standard that decides formatting: the JavaScript standard when scripts are selected, then
+ * CSS, then PHP, then the preset's standard.
+ */
+function formattingStandard(selections: Selections): StandardId {
+  const { standards } = selections;
+
+  return (
+    standards.javascript ??
+    standards.typescript ??
+    standards.css ??
+    standards.php ??
+    projects[selections.project].standard
+  );
+}
+
+/**
+ * Where a plan sits in a nested layout.
+ */
+export interface PackageScope {
+  /** The directories of the nested packages directly inside this one, which its own checks skip. */
+  children: string[];
+
+  /** For a nested plugin or theme of a site, the content directories PHPStan scans, relative to it. */
+  scanParents?: string[];
+}
+
+/**
+ * Resolves every shared setting for a plan. In a nested layout, `scope` names the packages inside this one.
+ */
+export function resolveSettings(
+  selections: Selections,
+  snapshot: Snapshot,
+  pending?: ReadonlySet<string>,
+  scope: PackageScope = { children: [] },
+): ResolvedSettings {
+  const moduleType = planModuleType(snapshot, pending);
+  const standard = formattingStandard(selections);
+  const extensions: Partial<Record<LanguageId, string[]>> = {};
+
+  for (const language of selections.languages) {
+    const definition = languages[language];
+    const uiExtensions = selections.ui.flatMap((ui) => definition.uiExtensions[ui] ?? []);
+
+    extensions[language] = [...definition.extensions, ...uiExtensions];
+  }
+
+  const composer = composerDirectories(readJson(snapshot, "composer.json"));
+
+  // A custom vendor directory holds third-party code too, so every check skips it.
+  const exclusions = [
+    ...defaultExclusions.filter((entry) => !selections.exclusions.remove.includes(entry)),
+    ...selections.exclusions.add.map(userExclusion),
+    ...selections.repositories.map(repositoryExclusion),
+    // A nested package has tooling of its own, so the checks of the package that contains it skip it.
+    ...scope.children.map(repositoryExclusion),
+    ...(composer.vendor === "vendor" ? [] : [repositoryExclusion(composer.vendor)]),
+  ].filter((entry, index, all) => all.indexOf(entry) === index);
+
+  const project = projects[selections.project];
+  const nested = selections.layout === "nested";
+
+  // Selected single files, such as a must-use plugin, are checked directly instead of through a prefix.
+  const scopeFiles = project.usesPackages ? selections.packages.filter((path) => path.endsWith(".php")) : [];
+
+  // In the nested layout, a site's selected directories are packages with tooling of their own.
+  const directories =
+    project.usesPackages && !nested ? selections.packages.filter((path) => !path.endsWith(".php")) : [];
+
+  const scopePrefixes = !project.usesPackages
+    ? ["**/"]
+    : selections.packages.length === 0 || nested
+      ? [""]
+      : directories.map((path) => `${path}/**/`);
+
+  // PHPStan scans the content directories that hold the selected ones, whichever layout the site uses.
+  const contentBases = [
+    ...new Set(
+      selections.packages
+        .map((path) => /^(.*?)(?:plugins|mu-plugins|themes)\/[^/]+$/.exec(path)?.[1])
+        .filter((base): base is string => base !== undefined),
+    ),
+  ];
+
+  const scanParents =
+    scope.scanParents ??
+    contentBases
+      .flatMap((base) => ["plugins", "mu-plugins", "themes"].map((directory) => `${base}${directory}`))
+      .sort();
+
+  const settings: ResolvedSettings = {
+    selections,
+    tools: selections.tools,
+    idle: [],
+    globals: project.globals,
+    moduleType,
+    entryExtension: moduleType === "module" ? ".js" : ".mjs",
+    formatting: { ...formattingDefaults[standard], ...selections.formatting },
+    formattingStandard: standard,
+    extensions,
+    exclusions,
+    scopeFiles,
+    children: scope.children,
+    phpPaths: project.usesPackages ? [...directories, ...scopeFiles].sort() : ["."],
+    phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
+    scanParents,
+    scanSiblings: scope.scanParents !== undefined,
+    scanExcluded: [...selections.php.scanDirectories.remove].sort(),
+    composerDirectories: { vendor: composer.vendor, bin: composer.bin },
+    scopePrefixes,
+    npmRange: (name, rangeStandard) => {
+      const set: Record<string, string> = npmRanges[rangeStandard ?? standard];
+      const range = set[name] ?? (npmRanges.community as Record<string, string>)[name];
+
+      if (!range) {
+        throw new Error(`No shipped npm range for ${name}`);
+      }
+
+      return range;
+    },
+    composerRange: (name, rangeStandard) => {
+      const set: Record<string, string> = composerRanges[rangeStandard ?? standard];
+      const range = set[name] ?? (composerRanges.community as Record<string, string>)[name];
+
+      if (!range) {
+        throw new Error(`No shipped Composer range for ${name}`);
+      }
+
+      return range;
+    },
+  };
+
+  // A tool with nothing to check, such as PHP checks before a site selects a plugin, stays selected but isn't set up.
+  const idle = selections.tools.flatMap((id) => {
+    const reason = tools[id].idle?.(settings);
+
+    return reason === undefined ? [] : [{ tool: id, reason }];
+  });
+
+  return { ...settings, tools: selections.tools.filter((id) => !idle.some((entry) => entry.tool === id)), idle };
+}

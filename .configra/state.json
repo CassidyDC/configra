@@ -1,0 +1,81 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/eslint.mjs": {
+      "hash": "384a6bfcecc101e1876edd850e87cc16c408b5f2242056c8727ac1f566f59d55",
+      "kind": "file"
+    },
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "2f32bdffb146d6077b23a19ed440721b7fdf9d0a7cc7cb52bda8b21852eeec87",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "5ad2509f51c1e625f6ebc697aa8ffff30858dd6febe2d155b1d6cfa3fd0306c9",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "6e4dac6da6b268c994e1e50c966c956fc115dc062cfcb73a5c0ce4f451b701bc",
+      "kind": "file"
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "examples/",
+        "/tests/scenarios/",
+        "coverage/",
+        "package-lock.json",
+        "composer.lock",
+        "lefthook.yml"
+      ]
+    },
+    "eslint.config.js": {
+      "kind": "entry"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "e28d6560d27dd27f1a3a6f6f242c09eac89921518d1a7427541286e93039a9c0",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:js",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix .",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\""
+      },
+      "kind": "fields"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    }
+  },
+  "version": 1
+}
