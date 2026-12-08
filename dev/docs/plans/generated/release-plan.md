@@ -21,8 +21,8 @@ On 2026-12-08 the owner moved the presets, layouts, and integrations from [next-
 Check a step when its verification passes, and add the date.
 
 - [x] 1. WordPress plugin and theme presets (2026-12-08)
-- [ ] 2a. Nested WordPress sites
-- [ ] 2b. Other nested projects
+- [x] 2a. Nested WordPress sites (2026-12-08)
+- [x] 2b. Other nested projects (2026-12-08)
 - [ ] 2c. npm workspaces
 - [ ] 3. Launch languages and commit checks
 - [ ] 4. Repository integrations
