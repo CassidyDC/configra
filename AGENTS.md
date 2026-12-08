@@ -7,6 +7,17 @@
 - [next-release-plan.md](dev/docs/plans/generated/next-release-plan.md) holds the work that waits for `0.1.0` to be published, for another project's release, or for real use, and any feature step cut from `0.1.0`. Don't start it before the first release unless the plan changes.
 - [removed-files.md](dev/docs/references/removed-files.md) records each file removed before the first release, including the previous implementation, and how to bring it back. Restore one only to read it, and don't commit it again.
 
+## Continuing the plan
+
+When asked to "continue the plan", resume [release-plan.md](dev/docs/plans/generated/release-plan.md) from where the work stopped, without asking what to do next:
+
+1. Read the plan's "Current state", "Progress", and "How to work through the steps". The first unchecked box under "Progress" is the step to work on.
+2. Run `git status` and compare the branch with its upstream. Uncommitted or unpushed changes are that step in progress, so finish them instead of starting the step again. If you keep notes between sessions, read the handoff note for the step before changing anything, and check what it says against the working tree.
+3. Finish the step as the plan describes, then go on to the next one. A step whose commits have landed but whose box is unchecked is waiting for `npm run test:vm` to pass, so run it before checking the box.
+4. Stop before milestone M. Merging, publishing, and the GitHub release are the owner's steps. Before that, stop only for a decision that is the owner's and would be costly to undo. Otherwise decide, record the decision in the plan, and continue.
+
+When work stops in the middle of a step, save a handoff note that lists what's done, what's left, and any test run to repeat. Delete the note once the step is committed.
+
 ## Commands
 
 ```sh
