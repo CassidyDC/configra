@@ -13,7 +13,7 @@ None so far. A step that the owner cuts from `0.1.0` moves here with its section
 
 - It branches from `main`, because `refactor` is deleted after the release.
 - Its changes go under the Unreleased section of `CHANGELOG.md`.
-- It follows the published contract. A change that breaks a flag, the JSON output, a schema, a diagnostic code, or an exit code waits for a minor release and bumps the schema's `version`, where the release plan could still change version 1 freely.
+- It follows the published contract. During `0.x`, any change to the flags, the JSON output, the config schema, the diagnostic codes, or the exit codes waits for a minor release, as the README promises. A change that makes a schema's documents incompatible also bumps that schema's `version`, and Configra reads the previous config version or rejects it with a migration message. The release plan could still change version 1 freely.
 
 ## Waiting on other projects
 
@@ -23,7 +23,7 @@ None so far. A step that the owner cuts from `0.1.0` moves here with its section
 
 Add these when real use shows the need, not as a scheduled step.
 
-- Give a diagnostic a structured field for the command that retries a failed phase, if callers need to show their own instruction. `INSTALL_FAILED` is the only message that holds a literal `configra` command today, and Devella leaves it out of its output for that reason.
+- Give a diagnostic a structured field for the command that retries a failed phase, if callers need to show their own instruction. `INSTALL_FAILED` holds a retry command that Devella plans to replace with its own instruction, and `INIT_CONFIG_EXISTS` and `UPDATE_CONFIG_MISSING` name Configra commands too.
 - Add a standalone, read-only `configra discover` command if the report in `--dry-run` output proves too limited for scripts and editors.
 - Add resume and rollback through a recovery journal if the pending-run marker leaves too many interrupted runs to resolve by hand.
 - Accept full `.gitignore` syntax in exclusions if the three forms the first release accepts prove too limited.
