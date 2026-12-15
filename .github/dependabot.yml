@@ -71,6 +71,15 @@ updates:
     directory: /dev/dependency-sets/go
     schedule:
       interval: monthly
+  # The other programs the generated workflow installs: SQLFluff from PyPI, and Hadolint from its own image.
+  - package-ecosystem: pip
+    directory: /dev/dependency-sets/programs
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /dev/dependency-sets/programs
+    schedule:
+      interval: monthly
   # The workflows pin each action to a commit, and Dependabot updates the pin and its version comment.
   # The generated workflow takes its pins from these.
   - package-ecosystem: github-actions

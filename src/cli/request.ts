@@ -26,6 +26,7 @@ export function workflowRequest(args: ParsedArgs): WorkflowRequest {
     ...(args.pythonInstaller !== undefined ? { pythonInstaller: args.pythonInstaller } : {}),
     ...(args.pythonEnvironment !== undefined ? { pythonEnvironment: args.pythonEnvironment } : {}),
     ...(args.xcodeScheme !== undefined ? { xcodeScheme: args.xcodeScheme } : {}),
+    ...(args.sqlDialect !== undefined ? { sqlDialect: args.sqlDialect } : {}),
     ...(args.onConflict !== undefined ? { onConflict: args.onConflict } : {}),
     ...(args.decisions !== undefined ? { decisions: args.decisions } : {}),
     dryRun: args.dryRun,

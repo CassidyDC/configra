@@ -12,6 +12,8 @@ import type {
   PresetId,
   PythonInstaller,
   PythonSelections,
+  SqlDialect,
+  SqlSelections,
   StandardId,
   ToolId,
   UiId,
@@ -29,6 +31,7 @@ import {
   commitMessageModes,
   languageIds,
   presetIds,
+  sqlDialects,
   standardIds,
   toolIds,
   uiIds,
@@ -51,6 +54,9 @@ export type Discovery = DiscoveryReport & {
   /** The Xcode schemes the project shares. */
   schemes: string[];
 
+  /** The dialect the project's own SQLFluff configuration names. */
+  sqlDialect?: SqlDialect;
+
   /** Lists the directories a preset gives their own tooling unless the answers say otherwise. */
   suggestPackages: (project: PresetId) => string[];
 };
@@ -70,6 +76,7 @@ export interface Answers {
   agentCommits: AgentCommitMode;
   python: PythonSelections;
   xcode: XcodeSelections;
+  sql: SqlSelections;
   wordpress: Record<string, WordPressPackageSettings>;
 }
 
@@ -81,6 +88,7 @@ export type StepId =
   | "customize"
   | "python"
   | "xcode"
+  | "sql"
   | "languages"
   | "ui"
   | "standards"
@@ -134,6 +142,10 @@ export function asksStep(step: StepId, answers: Answers, discovery: Discovery): 
     return answers.tools.includes("xcodebuild");
   }
 
+  if (step === "sql") {
+    return answers.tools.includes("sqlfluff");
+  }
+
   if (step === "standards") {
     return standardQuestions(answers.languages).length > 0;
   }
@@ -148,12 +160,19 @@ export function asksStep(step: StepId, answers: Answers, discovery: Discovery): 
 
 /**
  * Returns whether the project's files or an earlier answer already settle a step, so the wizard asks it only
- * when the user wants to change it: the Python installer, or the scheme of a project that shares only one.
+ * when the user wants to change it: the Python installer, the scheme of a project that shares only one, or the
+ * SQL dialect.
  */
 export function isSettled(step: StepId, answers: Answers, discovery: Discovery): boolean {
-  return step === "python"
-    ? (answers.python.installer ?? discovery.python.installer) !== undefined
-    : step === "xcode" && (answers.xcode.scheme !== undefined || discovery.schemes.length === 1);
+  if (step === "python") {
+    return (answers.python.installer ?? discovery.python.installer) !== undefined;
+  }
+
+  if (step === "sql") {
+    return (answers.sql.dialect ?? discovery.sqlDialect) !== undefined;
+  }
+
+  return step === "xcode" && (answers.xcode.scheme !== undefined || discovery.schemes.length === 1);
 }
 
 /**
@@ -178,6 +197,17 @@ const commitMessageLabels: Record<CommitMessageMode, Choice<CommitMessageMode>> 
 const agentCommitLabels: Record<AgentCommitMode, Choice<AgentCommitMode>> = {
   "on-request": { value: "on-request", label: "Only when asked" },
   "when-verified": { value: "when-verified", label: "Each completed task, once the checks pass" },
+};
+
+/** The names of the dialects whose IDs don't say them. SQLFluff's own names for the others are clear enough. */
+const sqlDialectLabels: Partial<Record<SqlDialect, string>> = {
+  mysql: "MySQL",
+  postgres: "PostgreSQL",
+  sqlite: "SQLite",
+  mariadb: "MariaDB",
+  tsql: "SQL Server (T-SQL)",
+  oracle: "Oracle",
+  ansi: "Standard SQL (ANSI)",
 };
 
 /**
@@ -229,6 +259,7 @@ export function presetDefaults(project: PresetId, discovery: Discovery): Answers
     agentCommits: "on-request",
     python: {},
     xcode: {},
+    sql: {},
     wordpress: {},
   };
 }
@@ -269,7 +300,7 @@ function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
 export const steps: Record<StepId, Step> = {
   project: {
     label: "Project preset",
-    dependents: ["packages", "nested", "layout", "customize", "python", "xcode", "names"],
+    dependents: ["packages", "nested", "layout", "customize", "python", "xcode", "sql", "names"],
     async ask(answers, discovery, prompter) {
       const suggested = discovery.project;
 
@@ -295,6 +326,7 @@ export const steps: Record<StepId, Step> = {
             agentCommits: answers.agentCommits,
             python: answers.python,
             xcode: answers.xcode,
+            sql: answers.sql,
           };
     },
   },
@@ -439,7 +471,7 @@ export const steps: Record<StepId, Step> = {
   },
   languages: {
     label: "Languages",
-    dependents: ["standards", "tools", "python", "xcode", "names"],
+    dependents: ["standards", "tools", "python", "xcode", "sql", "names"],
     async ask(answers, discovery, prompter) {
       const selected = await prompter.multiselect<LanguageId>({
         message: "Which languages should Configra check? Clear them all to keep only the universal tools.",
@@ -519,7 +551,7 @@ export const steps: Record<StepId, Step> = {
   },
   tools: {
     label: "Tools",
-    dependents: ["python", "xcode", "names", "agentCommits"],
+    dependents: ["python", "xcode", "sql", "names", "agentCommits"],
     async ask(answers, _discovery, prompter) {
       const offered = offeredTools(answers.languages, answers.project);
 
@@ -623,6 +655,18 @@ export const steps: Record<StepId, Step> = {
       }
 
       return { ...answers, xcode: scheme.trim() === "" ? {} : { scheme: scheme.trim() } };
+    },
+  },
+  sql: {
+    label: "SQL dialect",
+    async ask(answers, discovery, prompter) {
+      const dialect = await prompter.select<SqlDialect>({
+        message: "Which SQL dialect should SQLFluff read?",
+        choices: sqlDialects.map((id) => ({ value: id, label: sqlDialectLabels[id] ?? id })),
+        initial: answers.sql.dialect ?? discovery.sqlDialect ?? "mysql",
+      });
+
+      return dialect === canceled ? canceled : { ...answers, sql: { dialect } };
     },
   },
   names: {
@@ -738,6 +782,7 @@ export function answerSteps(answers: Answers, discovery: Discovery): StepId[] {
     "tools",
     ...(asksStep("python", answers, discovery) ? (["python"] as const) : []),
     ...(asksStep("xcode", answers, discovery) ? (["xcode"] as const) : []),
+    ...(asksStep("sql", answers, discovery) ? (["sql"] as const) : []),
     ...(needsNames(answers) ? (["names"] as const) : []),
     "commitMessages",
     ...(asksStep("agentCommits", answers, discovery) ? (["agentCommits"] as const) : []),

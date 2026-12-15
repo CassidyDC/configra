@@ -94,7 +94,9 @@ export function planEntry(base: PlanContext, file: FileContribution, adoptedEntr
       code: "ENTRY_MISSING_REFERENCE",
       severity: "warning",
       path: file.path,
-      message: `${file.path} doesn't import ${file.reference.replace(/^\.\//, "")}. Add \`import configra from "${file.reference}";\` and include it to use Configra's settings.`,
+      message: /\.[cm]?js$/.test(file.path)
+        ? `${file.path} doesn't import ${file.reference.replace(/^\.\//, "")}. Add \`import configra from "${file.reference}";\` and include it to use Configra's settings.`
+        : `${file.path} doesn't load ${file.reference.replace(/^\.\//, "")}. Load it there to use Configra's settings.`,
     });
   }
 

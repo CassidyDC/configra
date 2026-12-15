@@ -86,6 +86,13 @@ describe("helper scripts started through a symbolic link", () => {
     expect(result.stderr).toContain("SwiftLint isn't installed");
   });
 
+  it("runs linters.mjs", () => {
+    const result = runLinked(assets, "linters.mjs", ["shellcheck"], tempProject({ "a.sh": "" }));
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("ShellCheck isn't installed");
+  });
+
   it("runs cargo.mjs", () => {
     const result = runLinked(assets, "cargo.mjs", ["src-tauri", "fmt"], tempProject({ "src-tauri/Cargo.toml": "" }));
 

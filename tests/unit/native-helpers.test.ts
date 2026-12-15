@@ -1,12 +1,13 @@
 /**
- * The generated helpers for Go, Rust, and Swift: which files gofmt, swift-format, and SwiftLint get, how their
- * results become an exit code, and where Cargo runs.
+ * The generated helpers for programs npm doesn't provide: which files gofmt, the Swift tools, and the file linters
+ * get, how their results become an exit code, and where Cargo runs.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cargo } from "../../src/components/tools/assets/cargo.mjs";
 import { batches, collectFiles, isExcluded, pathArguments } from "../../src/components/tools/assets/files.mjs";
 import { gofmt, isGoFile } from "../../src/components/tools/assets/gofmt.mjs";
+import { covers, isDockerfile, runLinter } from "../../src/components/tools/assets/linters.mjs";
 import { runSwift } from "../../src/components/tools/assets/swift.mjs";
 import { isExcluded as isExcludedPhp } from "../../src/components/tools/php/assets/php-lint.mjs";
 import { tempProject } from "../helpers.js";
@@ -151,6 +152,71 @@ describe("the Swift helper", () => {
 
     expect(runSwift("swiftlint", ["a.swift"], false, () => ({ status: null, signal: "SIGTRAP" }))).toBe(1);
     expect(errors.join("")).toContain("needs Xcode itself");
+  });
+});
+
+describe("the linter helper", () => {
+  it("knows each program's files", () => {
+    const paths = ["Dockerfile", "a/Dockerfile.dev", "app.Dockerfile", "Containerfile", "Dockerfile.dockerignore"];
+
+    expect([...paths, "MyDockerfile", "Dockerfiles/a"].map(isDockerfile)).toEqual([
+      ...[true, true, true, true, false],
+      ...[false, false],
+    ]);
+    expect(["a.sh", "a.bash", "a.zsh", "sh"].map((path) => covers("shellcheck", path))).toEqual([
+      ...[true, true],
+      ...[false, false],
+    ]);
+    expect(["a.ps1", "A.PSM1", "a.psd1", "a.ps1xml"].map((path) => covers("psscriptanalyzer", path))).toEqual([
+      ...[true, true, true],
+      false,
+    ]);
+  });
+
+  it("passes the options on, checks or fixes, and returns the exit code", () => {
+    const calls: string[][] = [];
+
+    const run = (executable: string, args: string[]) => {
+      calls.push([executable, ...args]);
+
+      return { status: args.includes("lint") ? 1 : 0 };
+    };
+
+    const options = ["--dialect=mysql"];
+
+    expect(runLinter("sqlfluff", ["a.sql", "-b.sql"], { options }, run)).toBe(1);
+    expect(runLinter("sqlfluff", ["a.sql"], { fix: true, options }, run)).toBe(0);
+    expect(runLinter("shfmt", ["a.sh"], {}, run)).toBe(0);
+    expect(runLinter("hadolint", [], {}, () => expect.unreachable())).toBe(0);
+    expect(calls).toEqual([
+      ["sqlfluff", "lint", "--dialect=mysql", "a.sql", "./-b.sql"],
+      ["sqlfluff", "fix", "--dialect=mysql", "a.sql"],
+      ["shfmt", "-d", "a.sh"],
+    ]);
+  });
+
+  it("gives PowerShell the paths as ASCII input instead of arguments", () => {
+    const inputs: unknown[] = [];
+
+    const status = runLinter("psscriptanalyzer", ["a[1].ps1", "é'.ps1"], {}, (executable, args, { input }) => {
+      inputs.push(input);
+      expect(executable).toBe("pwsh");
+      expect(args.join(" ")).not.toContain("a[1].ps1");
+
+      return { status: 0 };
+    });
+
+    expect(status).toBe(0);
+    expect(inputs).toEqual([String.raw`{"files":["a[1].ps1","\u00e9'.ps1"],"fix":false}`]);
+    expect(runLinter("psscriptanalyzer", [], {}, () => expect.unreachable())).toBe(0);
+  });
+
+  it("says where a missing program comes from", () => {
+    const errors = captured("stderr");
+    const error = Object.assign(new Error("spawn ENOENT"), { code: "ENOENT" });
+
+    expect(runLinter("hadolint", ["Dockerfile"], {}, () => ({ status: null, error }))).toBe(1);
+    expect(errors.join("")).toContain("Hadolint isn't installed");
   });
 });
 

@@ -9,6 +9,7 @@ export const npmRanges = {
     "@eslint/js": "^10.0.1",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-vue": "^6.1.1",
+    "cspell": "^10.7.0",
     "css-loader": "^7.1.5",
     "esbuild-loader": "^4.5.0",
     "eslint": "^10.15.0",
@@ -24,6 +25,7 @@ export const npmRanges = {
     "stylelint": "^18.1.0",
     "stylelint-config-standard": "^41.1.0",
     "stylelint-config-standard-scss": "^18.0.0",
+    "tombi": "^1.12.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.4.4",
@@ -81,7 +83,13 @@ export const pythonRanges = {
 } as const;
 
 export const goVersions = {
-  "actionlint": "v1.7.12"
+  "actionlint": "v1.7.12",
+  "shfmt": "v3.15.0"
+} as const;
+
+export const programVersions = {
+  "hadolint": "hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d",
+  "sqlfluff": "4.6.0"
 } as const;
 
 export const actionPins = {

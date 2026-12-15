@@ -320,6 +320,34 @@ const examples: Array<{
     },
   },
   {
+    name: "node-file-linters",
+    description:
+      "A Node.js project with the opt-in linters for shell scripts, SQL, Dockerfiles, PowerShell, TOML, and spelling, VS Code settings, and the GitHub Actions workflow that installs their programs.",
+    selections: {
+      version: 1,
+      project: "node",
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "eslint",
+        "shellcheck",
+        "shfmt",
+        "sqlfluff",
+        "hadolint",
+        "psscriptanalyzer",
+        "tombi",
+        "cspell",
+        "lefthook",
+        "vscode",
+        "github-actions",
+      ],
+      sql: { dialect: "postgres" },
+    },
+  },
+  {
     name: "macos-app",
     description:
       "A macOS app in an Xcode project, with the opt-in SwiftLint, Xcode build, VS Code settings, and GitHub Actions workflow, which runs on macOS.",

@@ -14,6 +14,7 @@ import type { Snapshot } from "../platform/filesystem.js";
 import type { ProjectReader } from "../platform/project.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
 import { hasTypeDependentScripts } from "./discover.js";
+import { tomlSetup } from "./linters.js";
 import { nativeSettings } from "./native.js";
 import { pythonSettings } from "./python.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
@@ -294,6 +295,7 @@ export function resolveSettings(
     python,
     native,
     xcode: xcodeSettings(selections, snapshot),
+    tomlSetup: tomlSetup(snapshot),
     scopePrefixes,
     npmRange: (name, rangeStandard) => {
       const set: Record<string, string> = npmRanges[rangeStandard ?? standard];

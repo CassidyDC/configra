@@ -1,0 +1,1 @@
+# The words this project uses that CSpell doesn't know, one to a line.

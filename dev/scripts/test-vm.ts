@@ -5,8 +5,8 @@
  * These tests install npm, Composer, and Python packages and run their code, so they never run on the development
  * Mac itself. The script clones each base image under a name that starts with `configra-test-`, copies
  * the working tree into the clone through a read-only share, installs Node.js, PHP, Composer, Python, uv, Go,
- * Rust, and Git, runs `npm run test:smoke` and `npm run test:consumer`, and deletes the clone by its exact name.
- * It never starts, changes, or deletes a VM it didn't create.
+ * Rust, Git, and the programs the opt-in linters need, runs `npm run test:smoke` and `npm run test:consumer`, and
+ * deletes the clone by its exact name. It never starts, changes, or deletes a VM it didn't create.
  *
  * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one. `-- ubuntu-minimum`
  * runs Ubuntu with the lowest supported npm, PHP, Composer, Python, and uv, 11.0.0, 7.4, 2.7.0, 3.11, and
@@ -71,28 +71,39 @@ const installRust = [
   'export PATH="$HOME/.cargo/bin:$PATH"',
 ];
 
+/**
+ * Installs the PowerShell module the generated checks use, for the user who runs them, and shows the version of
+ * each file linter.
+ */
+const installFileLinters = [
+  "pwsh -NoProfile -NonInteractive -Command 'Install-Module PSScriptAnalyzer -Force -Scope CurrentUser'",
+  "shellcheck --version && shfmt --version && sqlfluff --version && hadolint --version && pwsh --version",
+];
+
 /** The install tests, which fail instead of skipping when a program they need is missing. */
 const runTests = [
   ...installGoPrograms,
   ...installRust,
+  ...installFileLinters,
   "export CONFIGRA_EXPECT_PROGRAMS=1",
   "npm run test:smoke",
   "npm run test:consumer",
 ];
 
-/** Provisions macOS with Node.js, PHP, Composer, Python, uv, Go, and Git. */
+/** Provisions macOS with Node.js, PHP, Composer, Python, uv, Go, Git, and the file linters. */
 const macosProvision = [
   'eval "$(/opt/homebrew/bin/brew shellenv)"',
   "export NONINTERACTIVE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1",
-  "brew install php composer python uv go git",
+  "brew install php composer python uv go git shellcheck shfmt sqlfluff hadolint powershell",
   `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-darwin-arm64.tar.gz | tar -xz -C "$HOME"`,
   `export PATH="$HOME/node-v${nodeVersion}-darwin-arm64/bin:$PATH"`,
 ].join("\n");
 
 /**
- * Provisions Ubuntu with Node.js, Go, Git, and the given PHP, Composer, Python, and uv. Ubuntu's own packages
- * stop at an older PHP, so PHP comes from the ondrej/php source. Without a version, Python is Ubuntu's, and
- * each other program is the latest release.
+ * Provisions Ubuntu with Node.js, Go, Git, the file linters, and the given PHP, Composer, Python, and uv.
+ * Ubuntu's own packages stop at an older PHP, so PHP comes from the ondrej/php source. Without a version, Python
+ * is Ubuntu's, and each other program is the latest release. ShellCheck is Ubuntu's too, which is older than the
+ * latest.
  */
 function ubuntuProvision(versions: { php?: string; composer?: string; python?: string; uv?: string } = {}): string {
   const { php, composer, python, uv } = versions;
@@ -115,6 +126,14 @@ function ubuntuProvision(versions: { php?: string; composer?: string; python?: s
     `curl -fsSL "https://go.dev/dl/$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -1).linux-arm64.tar.gz" | sudo tar -xz -C /usr/local`,
     `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:/usr/local/go/bin:$HOME/.local/bin:$PATH"`,
     `curl -fsSL https://astral.sh/uv/${uv ? `${uv}/` : ""}install.sh | env UV_NO_MODIFY_PATH=1 sh`,
+    "sudo -E apt-get install -y -qq shellcheck libicu-dev",
+    "uv tool install --quiet sqlfluff",
+    'sudo curl -fsSL "https://github.com/hadolint/hadolint/releases/latest/download/hadolint-linux-arm64" -o /usr/local/bin/hadolint',
+    "sudo chmod +x /usr/local/bin/hadolint",
+    'PWSH="$(basename "$(curl -fsSL -o /dev/null -w \'%{url_effective}\' https://github.com/PowerShell/PowerShell/releases/latest)")"',
+    "sudo mkdir -p /opt/powershell",
+    'curl -fsSL "https://github.com/PowerShell/PowerShell/releases/download/$PWSH/powershell-${PWSH#v}-linux-arm64.tar.gz" | sudo tar -xz -C /opt/powershell',
+    "sudo chmod +x /opt/powershell/pwsh && sudo ln -sf /opt/powershell/pwsh /usr/local/bin/pwsh",
     ...(python ? [`uv python install ${python}`, `export PATH="$(dirname "$(uv python find ${python})"):$PATH"`] : []),
   ].join("\n");
 }

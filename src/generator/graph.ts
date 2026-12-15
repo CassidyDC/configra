@@ -22,6 +22,7 @@ import type { Snapshot } from "../platform/filesystem.js";
 import type { SavedConfig } from "../schemas/config.js";
 import { detectPackagePreset, discover } from "./discover.js";
 import { detectRootPackage } from "./headers.js";
+import { withSqlDialect } from "./linters.js";
 import { nativeSettings } from "./native.js";
 import { defaultTools, normalizeSelections } from "./normalize.js";
 import { suggestInstaller, withPythonInstaller } from "./python.js";
@@ -195,6 +196,7 @@ function packageConfig(
   const rootOnly = (overrides.tools ?? []).filter((tool) => tools[tool].rootOnly === true);
   const add = parent.exclusions.add.flatMap((entry) => rebaseExclusion(entry, relative) ?? []);
   const targetVersion = overrides.php?.targetVersion ?? versions.php ?? parent.php.targetVersion;
+  const dialect = overrides.sql?.dialect ?? parent.sql.dialect;
   const phpstanLevel = overrides.php?.phpstanLevel ?? parent.php.phpstanLevel;
   const minimumVersion = overrides.wordpress?.minimumVersion ?? versions.wordpress ?? parent.wordpress.minimumVersion;
 
@@ -220,6 +222,7 @@ function packageConfig(
       ...(scanRemoved.length > 0 ? { scanDirectories: { remove: scanRemoved } } : {}),
     },
     ...(overrides.xcode ? { xcode: overrides.xcode } : {}),
+    ...(dialect ? { sql: { dialect } } : {}),
     wordpress: {
       ...(minimumVersion ? { minimumVersion } : {}),
       ...(preset.rootPackage && names ? { packages: { ".": names } } : {}),
@@ -382,8 +385,11 @@ export function buildGraph(
       path,
       parent: parentPath,
       children: [],
-      selections: withXcodeScheme(
-        withInheritedPython(filled.selections, overrides, parent, relative, directory, !planned.has(path)),
+      selections: withSqlDialect(
+        withXcodeScheme(
+          withInheritedPython(filled.selections, overrides, parent, relative, directory, !planned.has(path)),
+          directory,
+        ),
         directory,
       ),
       scanParents: projects[root.project].usesPackages ? scanParentsOf(path) : [],
