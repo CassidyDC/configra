@@ -45,6 +45,9 @@ export type Discovery = DiscoveryReport & {
 
   /** What the project's files say about its Python setup: its installer, its virtual environment, and where pip reads. */
   python: PythonSelections & { requirementsFile: string };
+
+  /** Lists the directories a preset gives their own tooling unless the answers say otherwise. */
+  suggestPackages: (project: PresetId) => string[];
 };
 
 /**
@@ -197,14 +200,18 @@ function offeredTools(selected: readonly LanguageId[], project: PresetId): ToolI
  */
 export function presetDefaults(project: PresetId, discovery: Discovery): Answers {
   const preset = projects[project];
-  const selectedLanguages = ordered(languageIds, [...preset.languages, ...discovery.languages]);
+  const packages = discovery.suggestPackages(project);
+
+  // What discovery found in an app's frontend directory belongs to that directory's own setup.
+  const found = packages.length > 0 ? { languages: [], ui: [] } : discovery;
+  const selectedLanguages = ordered(languageIds, [...preset.languages, ...found.languages]);
 
   return {
     project,
-    packages: [],
-    layout: "single",
+    packages,
+    layout: packages.length > 0 ? "nested" : "single",
     languages: selectedLanguages,
-    ui: ordered(preset.onlyUi ?? uiIds, [...preset.ui, ...discovery.ui]),
+    ui: ordered(preset.onlyUi ?? uiIds, [...preset.ui, ...found.ui]),
     standards: Object.fromEntries(
       selectedLanguages.map((language) => [language, defaultStandard(language, preset.standard)]),
     ),

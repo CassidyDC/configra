@@ -89,6 +89,10 @@ export const actionPins = {
     "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1",
     "version": "v7.0.1"
   },
+  "actions/setup-go": {
+    "commit": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
+    "version": "v7.1.0"
+  },
   "actions/setup-node": {
     "commit": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
     "version": "v7.2.0"

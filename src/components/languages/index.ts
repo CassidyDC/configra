@@ -75,6 +75,24 @@ export const languages: Record<LanguageId, LanguageDefinition> = {
       community: "Ruff's default rules with sorted imports",
     },
   },
+  go: {
+    id: "go",
+    label: "Go",
+    extensions: ["go"],
+    uiExtensions: {},
+    standards: {
+      community: "gofmt",
+    },
+  },
+  rust: {
+    id: "rust",
+    label: "Rust",
+    extensions: ["rs"],
+    uiExtensions: {},
+    standards: {
+      community: "rustfmt's default style",
+    },
+  },
 };
 
 /**

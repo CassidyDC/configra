@@ -2,7 +2,8 @@
  * The saved-selections schema for `.configra/config.json`, published as `config.v1.json`.
  */
 
-import { Type, type Static } from "typebox";
+import { Type, type Static, type TOptional, type TUnsafe } from "typebox";
+import { languages } from "../components/languages/index.js";
 import { configPath } from "../constants.js";
 import {
   agentCommitModes,
@@ -11,24 +12,20 @@ import {
   layoutIds,
   presetIds,
   pythonInstallers,
-  standardIds,
   toolIds,
   uiIds,
+  type LanguageId,
   type StandardId,
 } from "../ids.js";
 import { literals } from "./shared.js";
 
-const standard = literals(standardIds);
-
-/** A coding standard for each language. */
-const standardsProperties = {
-  javascript: Type.Optional(standard),
-  typescript: Type.Optional(standard),
-  css: Type.Optional(standard),
-  scss: Type.Optional(standard),
-  php: Type.Optional(standard),
-  python: Type.Optional(Type.Unsafe<StandardId>(literals(["community"]))),
-};
+/** A coding standard for each language, from the ones the language has. */
+const standardsProperties = Object.fromEntries(
+  languageIds.map((id) => [
+    id,
+    Type.Optional(Type.Unsafe<StandardId>(literals(Object.keys(languages[id].standards) as StandardId[]))),
+  ]),
+) as Record<LanguageId, TOptional<TUnsafe<StandardId>>>;
 
 /** The formatting settings EditorConfig and Prettier share. */
 const formattingProperties = {

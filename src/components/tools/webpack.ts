@@ -239,7 +239,7 @@ export const webpackTool: ToolDefinition = {
   label: "Webpack",
   description: "Builds src/index into dist/ with Webpack on its own, without a WordPress builder.",
   languages: ["javascript", "typescript"],
-  presets: ["web-frontend", "wordpress-plugin", "wordpress-theme"],
+  presets: ["web-frontend", "tauri", "wordpress-plugin", "wordpress-theme"],
   conflicts: ["wp-scripts", "wp-build", "vite"],
   optIn: true,
   checks: () => [],

@@ -5,9 +5,9 @@
 
 import type { ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
 import { pythonExclusions } from "../../exclusions.js";
-import { emptyContribution } from "../shared.js";
+import { emptyContribution, wholeProjectPresets } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
-import { declarePackages, pythonPresets, pythonToolFile, pythonToolScript } from "./shared.js";
+import { declarePackages, pythonToolFile, pythonToolScript } from "./shared.js";
 
 const managed = ".configra/ruff.toml";
 
@@ -68,7 +68,7 @@ export const ruffTool: ToolDefinition = {
   description: "Lints and formats Python files.",
   languages: ["python"],
   exclusions: pythonExclusions,
-  presets: pythonPresets,
+  presets: wholeProjectPresets,
   checks: (): ResolvedCheck[] => {
     const shared = {
       tool: "ruff",

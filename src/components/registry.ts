@@ -15,6 +15,7 @@ import { eslintTool } from "./tools/eslint.js";
 import { gitattributesTool } from "./tools/gitattributes.js";
 import { githubActionsTool } from "./tools/github-actions.js";
 import { gitignoreTool } from "./tools/gitignore.js";
+import { gofmtTool, goVetTool } from "./tools/go.js";
 import { lefthookTool } from "./tools/lefthook.js";
 import { markdownlintTool } from "./tools/markdownlint.js";
 import { phpCompatibilityTool } from "./tools/php/compatibility.js";
@@ -26,6 +27,7 @@ import { prettierTool } from "./tools/prettier.js";
 import { djangoCheckTool } from "./tools/python/django.js";
 import { mypyTool } from "./tools/python/mypy.js";
 import { ruffTool } from "./tools/python/ruff.js";
+import { clippyTool, rustfmtTool } from "./tools/rust.js";
 import { stylelintScssTool, stylelintTool } from "./tools/stylelint.js";
 import { tscTool } from "./tools/tsc.js";
 import type { ToolDefinition } from "./tools/types.js";
@@ -56,6 +58,10 @@ export const tools = {
   ruff: ruffTool,
   mypy: mypyTool,
   "django-check": djangoCheckTool,
+  gofmt: gofmtTool,
+  "go-vet": goVetTool,
+  rustfmt: rustfmtTool,
+  clippy: clippyTool,
   "wp-scripts": wpScriptsTool,
   "wp-build": wpBuildTool,
   webpack: webpackTool,
@@ -104,6 +110,8 @@ export const supportedStandardCombinations: ReadonlyArray<Partial<Record<Languag
   { php: "community" },
   { php: "wordpress" },
   { python: "community" },
+  { go: "community" },
+  { rust: "community" },
 ];
 
 /** Languages that must share one standard, with the installation they share. */

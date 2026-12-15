@@ -5,7 +5,7 @@
 
 import { posix } from "node:path";
 import { highestVersion, minimums, uvSync } from "../../constants.js";
-import type { ResolvedSettings } from "../../contracts.js";
+import type { ResolvedSettings, ToolId } from "../../contracts.js";
 import { actionPins } from "../dependency-ranges.js";
 import { projects } from "../projects/index.js";
 import { composerTools } from "./php/shared.js";
@@ -21,6 +21,15 @@ export const workflowFile = `${workflowDirectory}/quality.yml`;
 
 /** The builds Configra can set up. */
 const buildScripts = ["build", "vite:build"];
+
+/** The system libraries a Tauri app compiles against on Ubuntu. */
+const tauriLibraries = ["libwebkit2gtk-4.1-dev", "libayatana-appindicator3-dev", "librsvg2-dev", "libxdo-dev"];
+
+/** The system libraries a Wails app compiles against on Ubuntu, by major version. */
+const wailsLibraries = {
+  2: ["libgtk-3-dev", "libwebkit2gtk-4.1-dev"],
+  3: ["libgtk-4-dev", "libwebkitgtk-6.0-dev"],
+} as const;
 
 /**
  * Renders a pinned action, with its version in a comment.
@@ -66,14 +75,97 @@ function phpVersion(setups: readonly ResolvedSettings[]): string | undefined {
 }
 
 /**
+ * Lists the setups that use any of the given tools, each with its directory, with the project's own first.
+ */
+function setupsWith(
+  tools: readonly ToolId[],
+  root: ResolvedSettings,
+  packages: readonly PackageChecks[],
+): Array<{ path?: string; settings: ResolvedSettings }> {
+  return [{ settings: root }, ...packages.map(({ path, settings }) => ({ path, settings }))].filter(({ settings }) =>
+    settings.tools.some((tool) => tools.includes(tool)),
+  );
+}
+
+/**
+ * Renders the steps that set up Go and Rust, and what the code of a Tauri or Wails app needs before it
+ * compiles, because go vet and Clippy compile it: the system libraries its window uses, and for Wails the
+ * frontend build that the Go code embeds.
+ */
+function nativeSteps(root: ResolvedSettings, packages: readonly PackageChecks[]): string[] {
+  const go = setupsWith(["gofmt", "go-vet"], root, packages);
+  const rust = setupsWith(["rustfmt", "clippy"], root, packages);
+  const vetted = setupsWith(["go-vet"], root, packages);
+  const linted = setupsWith(["clippy"], root, packages);
+  const apps = vetted.flatMap(({ path = ".", settings: { native } }) =>
+    native.wails ? [{ path, ...native.wails }] : [],
+  );
+
+  // One Go runs every module's checks, so it follows the module that names the newest one.
+  const module = go
+    .flatMap(({ path = ".", settings: { native } }) =>
+      native.go?.version === undefined ? [] : [{ file: posix.join(path, "go.mod"), version: native.go.version }],
+    )
+    .reduce<{ file: string; version: string } | undefined>(
+      (newest, item) =>
+        newest === undefined || highestVersion([newest.version, item.version]) !== newest.version ? item : newest,
+      undefined,
+    );
+
+  const libraries = [
+    ...(linted.some(({ settings }) => settings.selections.project === "tauri") ? tauriLibraries : []),
+    ...apps.flatMap(({ version }) => wailsLibraries[version]),
+  ];
+
+  const outputs = apps.map(({ path, frontend }) => quoteArg(posix.join(path, frontend, "dist")));
+
+  return [
+    ...(go.length > 0
+      ? [
+          uses("actions/setup-go"),
+          "        with:",
+          module === undefined
+            ? "          go-version: stable"
+            : `          go-version-file: ${JSON.stringify(module.file)}`,
+          ...(vetted.length > 0
+            ? [
+                "          cache-dependency-path: |",
+                ...vetted.map(({ path = "." }) => `            ${posix.join(path, "go.mod")}`),
+              ]
+            : ["          cache: false"]),
+        ]
+      : []),
+    ...rust.flatMap(({ path = ".", settings: { native, tools } }) => {
+      const directory = posix.join(path, native.cargo?.directory ?? ".");
+      const components = ["rustfmt", "clippy"].filter((id) => tools.includes(id as ToolId));
+
+      // The directory's own rust-toolchain.toml decides which toolchain gets them.
+      return run(`rustup component add ${components.join(" ")}`, directory === "." ? undefined : directory);
+    }),
+    ...(libraries.length > 0
+      ? [
+          "      - name: Install the app's system libraries",
+          "        run: |",
+          "          sudo apt-get update",
+          `          sudo apt-get install --yes ${[...new Set(libraries)].join(" ")}`,
+        ]
+      : []),
+    ...(outputs.length > 0
+      ? [
+          "      - name: Stand in for the frontend build that the Go code embeds",
+          "        run: |",
+          ...outputs.map((output) => `          mkdir -p ${output} && touch ${output}/index.html`),
+        ]
+      : []),
+  ];
+}
+
+/**
  * Renders the steps that set up Python and install each setup's packages, with the project's own setup first.
  * uv picks the Python version itself, from the same files a developer's uv reads.
  */
 function pythonSteps(root: ResolvedSettings, packages: readonly PackageChecks[]): string[] {
-  const setups = [
-    { path: undefined, settings: root },
-    ...packages.map((item) => ({ path: item.path, settings: item.settings })),
-  ].filter(({ settings }) => settings.tools.some((tool) => pythonTools.includes(tool)));
+  const setups = setupsWith(pythonTools, root, packages);
 
   const uv = setups.filter(({ settings }) => settings.python.installer === "uv");
   const pip = setups.filter(({ settings }) => settings.python.installer === "pip");
@@ -181,11 +273,16 @@ function renderWorkflow(
       ...(usesComposer(item.settings) ? run(composerInstall, item.path) : []),
     ]),
     ...pythonSteps(settings, packages),
-    ...programs.flatMap(({ name, workflowInstall }) => [
-      `      - name: Install ${name}`,
-      "        run: |",
-      ...workflowInstall.map((line) => `          ${line}`),
-    ]),
+    ...nativeSteps(settings, packages),
+    ...programs.flatMap(({ name, workflowInstall = [] }) =>
+      workflowInstall.length === 0
+        ? []
+        : [
+            `      - name: Install ${name}`,
+            "        run: |",
+            ...workflowInstall.map((line) => `          ${line}`),
+          ],
+    ),
     ...scripts.flatMap((script) => run(`npm run ${script}`)),
     ...packages.flatMap((item) =>
       buildScripts

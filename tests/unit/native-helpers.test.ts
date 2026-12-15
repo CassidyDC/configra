@@ -1,0 +1,123 @@
+/**
+ * The generated helpers for Go and Rust: which Go files gofmt gets, how its output becomes an exit code, and
+ * where Cargo runs.
+ */
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cargo } from "../../src/components/tools/assets/cargo.mjs";
+import { batches, collectFiles, gofmt, isExcluded } from "../../src/components/tools/assets/gofmt.mjs";
+import { isExcluded as isExcludedPhp } from "../../src/components/tools/php/assets/php-lint.mjs";
+import { tempProject } from "../helpers.js";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/**
+ * Collects what a helper writes to a stream.
+ */
+function captured(stream: "stdout" | "stderr"): string[] {
+  const written: string[] = [];
+
+  vi.spyOn(process[stream], "write").mockImplementation((text) => {
+    written.push(String(text));
+
+    return true;
+  });
+
+  return written;
+}
+
+describe("the gofmt helper", () => {
+  it("reads exclusions the way the PHP syntax check does", () => {
+    const excluded = ["vendor/", "/dev/archive/", "*_gen.go"];
+    const paths = ["a/vendor/b.go", "vendor", "dev/archive/b.go", "src/dev/archive/b.go", "a_gen.go", "a/gen.go"];
+
+    expect(paths.map((path) => isExcluded(path, excluded))).toEqual([true, false, true, false, true, false]);
+    expect(paths.map((path) => isExcluded(path, excluded))).toEqual(paths.map((path) => isExcludedPhp(path, excluded)));
+  });
+
+  it("collects the project's Go files without the ones it excludes or Go ignores", () => {
+    const root = tempProject(
+      Object.fromEntries(
+        [
+          "main.go",
+          "cmd/app/main.go",
+          "cmd/app/readme.md",
+          "node_modules/flatted/golang/flatted.go",
+          "parser/testdata/broken.go",
+          "_examples/main.go",
+          ".cache/main.go",
+          "tools/other/go.mod",
+          "tools/other/main.go",
+        ].map((path) => [path, ""]),
+      ),
+    );
+
+    expect(collectFiles(["."], ["node_modules/"], root)).toEqual([
+      "cmd/app/main.go",
+      "main.go",
+      "tools/other/main.go",
+    ]);
+
+    // The hook passes staged files, which can name an excluded one and, for a deletion, a missing one.
+    expect(
+      collectFiles(["main.go", "node_modules/flatted/golang/flatted.go", "gone.go"], ["node_modules/"], root),
+    ).toEqual(["main.go"]);
+  });
+
+  it("splits long file lists into batches", () => {
+    const files = Array.from({ length: 10 }, (_, index) => `${"a".repeat(20)}${index}.go`);
+
+    expect(batches(files, 100).flat()).toEqual(files);
+    expect(batches(files, 100).length).toBeGreaterThan(3);
+    expect(batches([])).toEqual([]);
+  });
+
+  it("fails for a file gofmt lists, and passes once it writes them", () => {
+    const calls: string[][] = [];
+    const out = captured("stdout");
+
+    const run = (_executable: string, args: string[]) => {
+      calls.push(args);
+
+      return { status: 0, stdout: "bad.go\r\n" };
+    };
+
+    expect(gofmt(["bad.go", "-odd.go"], false, run)).toBe(1);
+    expect(gofmt(["bad.go"], true, run)).toBe(0);
+    expect(calls).toEqual([
+      ["-l", "bad.go", "./-odd.go"],
+      ["-l", "-w", "bad.go"],
+    ]);
+    expect(out.join("")).toBe("Not formatted with gofmt:\n  bad.go\nFormatted:\n  bad.go\n");
+  });
+
+  it("fails for a file gofmt can't parse, and never runs without files", () => {
+    expect(gofmt(["broken.go"], true, () => ({ status: 2, stdout: "" }))).toBe(1);
+    expect(gofmt([], false, () => expect.unreachable())).toBe(0);
+  });
+});
+
+describe("the Cargo helper", () => {
+  it("runs Cargo in the given directory and returns its exit code", () => {
+    const calls: unknown[] = [];
+
+    const status = cargo(["src-tauri", "clippy", "--", "-D", "warnings"], (executable, args, { cwd }) => {
+      calls.push([executable, args, cwd]);
+
+      return { status: 101 };
+    });
+
+    expect(status).toBe(101);
+    expect(calls).toEqual([["cargo", ["clippy", "--", "-D", "warnings"], "src-tauri"]]);
+  });
+
+  it("says when Cargo is missing", () => {
+    const errors = captured("stderr");
+    const error = Object.assign(new Error("spawn cargo ENOENT"), { code: "ENOENT" });
+
+    expect(cargo(["src-tauri", "fmt"], () => ({ status: null, error }))).toBe(1);
+    expect(errors.join("")).toContain("Install Rust from");
+  });
+});

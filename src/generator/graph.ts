@@ -17,11 +17,12 @@ import type {
 } from "../contracts.js";
 import { defaultStandard, projects, tools } from "../components/registry.js";
 import type { ToolDefinition } from "../components/tools/types.js";
-import { toolIds } from "../ids.js";
+import { languageIds, toolIds } from "../ids.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import type { SavedConfig } from "../schemas/config.js";
-import { detectPackagePreset } from "./discover.js";
+import { detectPackagePreset, discover } from "./discover.js";
 import { detectRootPackage } from "./headers.js";
+import { nativeSettings } from "./native.js";
 import { defaultTools, normalizeSelections } from "./normalize.js";
 import { suggestInstaller, withPythonInstaller } from "./python.js";
 import { composerPhpVersion, declaredVersions, isPackageFile, withDetectedDefaults } from "./wordpress.js";
@@ -50,6 +51,12 @@ export interface PackageNode {
 
   /** For a plugin or theme of a site, the content directories PHPStan scans, relative to the package. */
   scanParents: string[];
+
+  /** The directories the app around it generates inside it, relative to the package. */
+  generated: string[];
+
+  /** For a new frontend of a Wails app, the languages and UI frameworks its files use, which the project saves. */
+  detected?: Pick<PackageOverrides, "languages" | "ui">;
 
   /**
    * The text domain and prefix the project saves for it. A package inside a plugin or theme takes that
@@ -86,6 +93,25 @@ function detectPreset(snapshot: Snapshot, path: string, parent: PresetId): Prese
   return /(?:^|\/)(?:plugins|mu-plugins)\/[^/]+$/.test(path) || kind !== "theme"
     ? "wordpress-plugin"
     : "wordpress-theme";
+}
+
+/** The languages Configra sets up in an app's frontend directory. */
+const frontendLanguages: readonly LanguageId[] = ["javascript", "typescript", "css", "scss"];
+
+/**
+ * Returns what an app's frontend directory is set up with: the web frontend preset's languages, and the
+ * languages and UI frameworks its files use.
+ */
+function frontendSelections(snapshot: Snapshot): Pick<PackageOverrides, "languages" | "ui"> {
+  const found = discover(snapshot);
+  const defaults = projects["web-frontend"].languages;
+
+  return {
+    languages: languageIds.filter(
+      (id) => defaults.includes(id) || (frontendLanguages.includes(id) && found.languages.includes(id)),
+    ),
+    ...(found.ui.length > 0 ? { ui: found.ui } : {}),
+  };
 }
 
 /**
@@ -271,8 +297,18 @@ export function buildGraph(
     const parent = parentNode?.selections ?? root;
     const parentPath = parentNode?.path ?? ".";
     const relative = posix.relative(parentPath === "." ? "" : parentPath, path);
-    const overrides = root.overrides[path] ?? {};
-    const project = overrides.project ?? detectPreset(snapshot, path, parent.project);
+    const directory = snapshot.within(path);
+    const { wails, generated } = nativeSettings(parent.project, snapshot.within(parentPath));
+    const isFrontend = wails?.frontend === relative;
+    const detected = isFrontend && !planned.has(path) ? frontendSelections(directory) : undefined;
+    const overrides = { ...detected, ...root.overrides[path] };
+    const found = overrides.project ?? detectPreset(snapshot, path, parent.project);
+
+    // A frontend whose files don't name a preset still runs in the app's browser window.
+    const project =
+      isFrontend && overrides.project === undefined && (found === "node" || found === parent.project)
+        ? "web-frontend"
+        : found;
 
     if (projects[project].usesPackages) {
       diagnostics.push({
@@ -285,7 +321,7 @@ export function buildGraph(
       continue;
     }
 
-    const composerPhp = composerPhpVersion(snapshot.within(path));
+    const composerPhp = composerPhpVersion(directory);
     const versions = projects[project].rootPackage
       ? declaredVersions(snapshot, path)
       : composerPhp !== undefined
@@ -333,26 +369,23 @@ export function buildGraph(
       ),
     );
 
-    const detected = withDetectedDefaults({ ...normalized.selections, decisions }, snapshot.within(path));
+    const filled = withDetectedDefaults({ ...normalized.selections, decisions }, directory);
 
-    const names = ownNames ? detected.selections.wordpress.packages["."] : undefined;
+    const names = ownNames ? filled.selections.wordpress.packages["."] : undefined;
 
-    diagnostics.push(...detected.diagnostics.map((diagnostic) => ({ ...diagnostic, path })));
+    diagnostics.push(...filled.diagnostics.map((diagnostic) => ({ ...diagnostic, path })));
     packages.push({
       id: root.workspaces[path] ?? path,
       workspace: root.workspaces[path] !== undefined,
       path,
       parent: parentPath,
       children: [],
-      selections: withInheritedPython(
-        detected.selections,
-        overrides,
-        parent,
-        relative,
-        snapshot.within(path),
-        !planned.has(path),
-      ),
+      selections: withInheritedPython(filled.selections, overrides, parent, relative, directory, !planned.has(path)),
       scanParents: projects[root.project].usesPackages ? scanParentsOf(path) : [],
+      generated: generated.flatMap((entry) =>
+        entry.startsWith(`${relative}/`) ? [entry.slice(relative.length + 1)] : [],
+      ),
+      ...(detected ? { detected } : {}),
       ...(names ? { names } : {}),
     });
     parentNode?.children.push(relative);

@@ -214,7 +214,7 @@ export const viteTool: ToolDefinition = {
   label: "Vite",
   description: "Serves and builds a web frontend, or builds frontend assets for a WordPress plugin or theme.",
   languages: ["javascript", "typescript"],
-  presets: ["web-frontend", "wordpress-plugin", "wordpress-theme"],
+  presets: ["web-frontend", "tauri", "wordpress-plugin", "wordpress-theme"],
   optIn: true,
   checks: () => [],
   scripts: (settings) =>

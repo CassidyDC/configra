@@ -9,7 +9,7 @@ import { configPath } from "../../constants.js";
 import type { CommandName, ConflictAction, PresetId } from "../../contracts.js";
 import { projects } from "../../components/registry.js";
 import { pythonTools } from "../../components/tools/python/shared.js";
-import { discover, wordpressCandidates } from "../../generator/discover.js";
+import { discover, suggestedPackages, wordpressCandidates } from "../../generator/discover.js";
 import { hookPreflight } from "../../generator/preflight.js";
 import { suggestInstaller } from "../../generator/python.js";
 import { readPackageHeaders } from "../../generator/headers.js";
@@ -184,6 +184,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
   const discovery: Discovery = {
     ...found,
     candidatesUnder: (base) => wordpressCandidates(snapshot, base),
+    suggestPackages: (project) => suggestedPackages(project, snapshot),
     suggestNames: (path) => ({
       textDomain: readPackageHeaders(snapshot, path).textDomain ?? suggestTextDomain(snapshot, path),
       prefix: suggestPrefix(snapshot, path),

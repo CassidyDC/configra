@@ -14,6 +14,7 @@ const outputPath = fileURLToPath(new URL("src/components/dependency-ranges.ts", 
 const standards = ["community", "wordpress"] as const;
 const actions = [
   "actions/checkout",
+  "actions/setup-go",
   "actions/setup-node",
   "actions/setup-python",
   "astral-sh/setup-uv",

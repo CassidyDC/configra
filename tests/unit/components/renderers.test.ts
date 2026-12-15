@@ -44,6 +44,9 @@ function render(tool: ToolId, settings: ResolvedSettings): Contribution {
   });
 }
 
+/** A preset that has each language whose tools don't work with a WordPress site. */
+const presetFor: Record<string, string> = { python: "django", go: "go", rust: "rust" };
+
 /**
  * Returns the content of the file a contribution writes at a path.
  */
@@ -64,7 +67,7 @@ describe("tool renderers", () => {
       presets === undefined || presets.includes("wordpress-site")
         ? everything()
         : selectionsFor({
-            project: (tools[id].languages.some((language) => language === "python") ? "django" : presets[0]) as string,
+            project: presetFor[tools[id].languages[0] ?? ""] ?? (presets[0] as string),
             addTools: [id],
           });
     const contribution = render(id, settingsFor(selections));

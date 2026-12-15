@@ -26,16 +26,24 @@ export interface PackageChecks {
  * A program a tool's generated checks call that Configra never installs, such as `actionlint`.
  */
 export interface ToolPrerequisite {
-  /** The executable, which prints its version when run with `args`. */
+  /** The program's name, such as `actionlint` or `rustfmt`. */
   name: string;
+
+  /** The executable that runs it, when its name isn't one, such as `cargo` for `rustfmt`. */
+  executable?: string;
+
+  /** The arguments that print its version. */
   args: string[];
 
   /** The lowest version a generated command depends on, when there is one. */
   minimum?: string;
   neededFor: string;
 
-  /** The commands that install it in the generated GitHub Actions workflow, on Ubuntu. */
-  workflowInstall: string[];
+  /**
+   * The commands that install it in the generated GitHub Actions workflow, on Ubuntu. A program that another
+   * step of the workflow sets up leaves this out.
+   */
+  workflowInstall?: string[];
 }
 
 /**

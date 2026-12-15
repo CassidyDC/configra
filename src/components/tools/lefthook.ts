@@ -71,6 +71,14 @@ function commandExclusions(settings: ResolvedSettings, shared: readonly string[]
 }
 
 /**
+ * Returns whether a hook command runs only for the staged files its globs match. A pre-commit command that
+ * checks the whole project, such as one Cargo runs, is skipped when none of its files are staged.
+ */
+function followsStagedFiles(check: ResolvedCheck): boolean {
+  return check.usesStagedFiles || check.hook === "pre-commit";
+}
+
+/**
  * Renders one hook command. `npx --no` runs the project's installed binary without downloading anything,
  * and checks npm doesn't provide run as written. `--` ends the options before the staged files, so a file
  * named like an option, such as `--fix.js`, is checked as a file.
@@ -99,11 +107,11 @@ function renderHookCommand(
     lines.push(`      root: ${JSON.stringify(`${directory}/`)}`);
   }
 
-  if (check.usesStagedFiles && globs.length > 0) {
+  if (followsStagedFiles(check) && globs.length > 0) {
     lines.push("      glob:", ...globs.map((glob) => `        - ${within(glob)}`));
   }
 
-  const excluded = check.usesStagedFiles ? commandExclusions(settings, shared, directory) : [];
+  const excluded = followsStagedFiles(check) ? commandExclusions(settings, shared, directory) : [];
 
   if (excluded.length > 0) {
     lines.push("      exclude:", ...excluded.map((glob) => `        - ${JSON.stringify(glob)}`));
@@ -204,8 +212,8 @@ function renderLefthookFile(
       lines.push("  parallel: true");
     }
 
-    // Only a command that takes the staged files skips any of them.
-    const shared = commands.some((item) => item.check.usesStagedFiles) ? hookExclusions(settings, packages) : [];
+    // Only a command that follows the staged files skips any of them.
+    const shared = commands.some((item) => followsStagedFiles(item.check)) ? hookExclusions(settings, packages) : [];
 
     if (shared.length > 0) {
       lines.push("  exclude:", ...shared.map((glob) => `    - ${JSON.stringify(glob)}`));

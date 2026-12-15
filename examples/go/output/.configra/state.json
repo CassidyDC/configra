@@ -1,0 +1,89 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "f8330f2daaec15f527522aeca5d6299c43c3c5daa445f28a0293e297b05266d6",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/scripts/gofmt.mjs": {
+      "hash": "ccae6492618eae802a6c92f98f5e2c128d5b5d13ef839ca4663767508671d1f1",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "e5d00b33907651593de48e831c1ab744cb1652012f73c1caf7823ff59ca897d7",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".github/workflows/quality.yml": {
+      "hash": "3ef951e08ef0c9f0d994ab5e86b505f5ebe475f35c8b10e30ec26340403d024e",
+      "kind": "file"
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        "lefthook-local.yml"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "composer.lock",
+        "lefthook.yml",
+        ".github/workflows/quality.yml"
+      ]
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "20019310b4d9c7601657c58a189d9ac3846d9f001712d60777735d5068938f3a",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/gofmt.mjs --write",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/gofmt.mjs",
+        "/scripts/lint": "npm run lint:md && npm run lint:go",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\"",
+        "/scripts/lint:go": "go vet ./...",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\""
+      },
+      "kind": "fields"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    }
+  },
+  "version": 1
+}

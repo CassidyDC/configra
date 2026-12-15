@@ -51,6 +51,9 @@ export const environmentNames = [".venv", "venv"];
  */
 export const uvSync = { executable: "uv", args: ["sync", "--inexact", "--no-install-project"] };
 
+/** The directory that holds a Tauri app's Rust code and configuration. */
+export const tauriDirectory = "src-tauri";
+
 /** The Composer plugin that registers PHP_CodeSniffer standards, which needs explicit permission to run. */
 export const composerInstallerPlugin = "dealerdirect/phpcodesniffer-composer-installer";
 

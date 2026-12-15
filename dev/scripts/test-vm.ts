@@ -4,9 +4,9 @@
  *
  * These tests install npm, Composer, and Python packages and run their code, so they never run on the development
  * Mac itself. The script clones each base image under a name that starts with `configra-test-`, copies
- * the working tree into the clone through a read-only share, installs Node.js, PHP, Composer, Python, uv, and Git,
- * runs `npm run test:smoke` and `npm run test:consumer`, and deletes the clone by its exact name. It never
- * starts, changes, or deletes a VM it didn't create.
+ * the working tree into the clone through a read-only share, installs Node.js, PHP, Composer, Python, uv, Go,
+ * Rust, and Git, runs `npm run test:smoke` and `npm run test:consumer`, and deletes the clone by its exact name.
+ * It never starts, changes, or deletes a VM it didn't create.
  *
  * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one. `-- ubuntu-minimum`
  * runs Ubuntu with the lowest supported npm, PHP, Composer, Python, and uv, 11.0.0, 7.4, 2.7.0, 3.11, and
@@ -65,9 +65,16 @@ const installGoPrograms = [
   "actionlint -version",
 ];
 
+/** Installs the latest stable Rust with the two tools the generated checks run. */
+const installRust = [
+  "curl --proto '=https' -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --component rustfmt --component clippy",
+  'export PATH="$HOME/.cargo/bin:$PATH"',
+];
+
 /** The install tests, which fail instead of skipping when a program they need is missing. */
 const runTests = [
   ...installGoPrograms,
+  ...installRust,
   "export CONFIGRA_EXPECT_PROGRAMS=1",
   "npm run test:smoke",
   "npm run test:consumer",

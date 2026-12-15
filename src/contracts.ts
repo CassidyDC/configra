@@ -275,7 +275,10 @@ export interface ResolvedCheck {
   /** Arguments placed before the staged file list in the hook command. */
   stagedArgs?: string[];
 
-  /** Whether the hook passes staged files. PHPStan runs on the configured paths instead. */
+  /**
+   * Whether the hook passes staged files. PHPStan runs on the configured paths instead, and rustfmt on the whole
+   * crate, when a Rust file is staged.
+   */
   usesStagedFiles: boolean;
 
   /** Runs the command as written instead of through `npx`, for executables npm doesn't provide. */
@@ -339,6 +342,31 @@ export interface PythonSettings {
   /** Django's `manage.py`, and the settings module it names. */
   manage?: string;
   djangoSettings?: string;
+}
+
+/**
+ * What a directory says about its Go and Rust code, and the app framework around it.
+ */
+export interface NativeSettings {
+  /** The directory's Go module, with the version its `go.mod` names, if it has one. */
+  go?: { version?: string };
+
+  /** Where its `Cargo.toml` is: the directory itself, or a Tauri app's `src-tauri`. */
+  cargo?: { directory: string };
+
+  /** The Wails app at the directory's root, if it holds one. */
+  wails?: WailsSettings;
+
+  /** The directories the framework's own commands write, relative to the directory, which every check skips. */
+  generated: string[];
+}
+
+/**
+ * Where a Wails app keeps its frontend, and which major version of Wails it uses.
+ */
+export interface WailsSettings {
+  version: 2 | 3;
+  frontend: string;
 }
 
 /**
@@ -419,6 +447,9 @@ export interface ResolvedSettings {
 
   /** The directory's Python setup. */
   python: PythonSettings;
+
+  /** The directory's Go and Rust setup. */
+  native: NativeSettings;
 
   /** Glob prefixes for check scopes: `**\/` for the whole project, a directory path, or `` for root files only. */
   scopePrefixes: string[];

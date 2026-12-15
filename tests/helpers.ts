@@ -70,6 +70,8 @@ export const fakeRunner: ProcessRunner = {
       php: "8.3.0",
       composer: "Composer version 2.8.0",
       uv: "uv 0.13.15",
+      go: "go version go1.27.5 linux/arm64",
+      cargo: args.includes("fmt") ? "rustfmt 1.11.0-stable (20ddd01716 2026-11-25)" : "clippy 0.1.100 (20ddd01716)",
     };
 
     // A virtual environment's own interpreter, and its pip.

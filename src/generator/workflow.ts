@@ -32,7 +32,7 @@ import {
   type ApplyHooks,
   type RunFiles,
 } from "./apply.js";
-import { checkPrerequisites, discover, registeredWorkspaces, type PythonSetup } from "./discover.js";
+import { checkPrerequisites, discover, registeredWorkspaces, suggestedPackages, type PythonSetup } from "./discover.js";
 import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
 import { installWith } from "./install.js";
 import { plannedMinimumPhp, plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
@@ -298,6 +298,27 @@ function resolveWorkspaces(
 }
 
 /**
+ * Selects the directories a preset gives their own tooling when the request and the saved selections name
+ * none: a Wails app's frontend. A project that already uses the preset keeps what it saved.
+ */
+function withSuggestedPackages(
+  command: CommandName,
+  selections: Selections,
+  args: WorkflowRequest,
+  saved: SavedConfig | undefined,
+  snapshot: Snapshot,
+): Selections {
+  const isOpen =
+    args.packages === undefined &&
+    saved?.packages === undefined &&
+    (command === "init" || saved?.project !== selections.project) &&
+    (args.layout ?? saved?.layout) !== "single";
+  const packages = isOpen ? suggestedPackages(selections.project, snapshot) : [];
+
+  return packages.length === 0 ? selections : { ...selections, layout: "nested", packages };
+}
+
+/**
  * Validates selected plugin and theme paths against the project before resolving settings, and returns
  * them spelled the way the filesystem spells them.
  */
@@ -449,6 +470,7 @@ function planPackages(
       children: node.children,
       ownedScripts: ownedScripts(state, `${node.path}/package.json`),
       ...(node.scanParents.length > 0 ? { scanParents: node.scanParents } : {}),
+      ...(node.generated.length > 0 ? { generated: node.generated } : {}),
     });
 
     const pendingComposer = state?.packages?.[node.path]?.pendingComposer;
@@ -912,7 +934,10 @@ export function planWorkflow(
     return { ...result, report: fail(report, []) };
   }
 
-  const resolved = resolveWorkspaces(snapshot, normalized.selections);
+  const resolved = resolveWorkspaces(
+    snapshot,
+    withSuggestedPackages(command, normalized.selections, args, saved, snapshot),
+  );
 
   if (resolved.diagnostics.length > 0) {
     return { ...result, report: fail(report, resolved.diagnostics) };
@@ -987,6 +1012,7 @@ export function planWorkflow(
         graph.packages.map((node) => [
           node.path,
           {
+            ...node.detected,
             ...detected.selections.overrides[node.path],
             project: node.selections.project,
             ...savedPython(node.selections, detected.selections.overrides[node.path]),
