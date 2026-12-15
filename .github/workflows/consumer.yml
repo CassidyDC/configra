@@ -95,7 +95,8 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then
             curl -fsSL "$hadolint/hadolint-windows-x86_64.exe" -o hadolint.exe
             curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.zip -o shellcheck.zip
-            unzip -q shellcheck.zip
+            # Git Bash has no unzip, and its own tar can't read a zip file.
+            "$SYSTEMROOT/System32/tar.exe" -xf shellcheck.zip
           else
             curl -fsSL "$hadolint/hadolint-linux-x86_64" -o hadolint
             chmod +x hadolint
