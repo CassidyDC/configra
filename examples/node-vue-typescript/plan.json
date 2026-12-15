@@ -162,6 +162,134 @@
       ]
     },
     {
+      "path": ".vscode/extensions.json",
+      "action": "create",
+      "ownership": "settings",
+      "reason": "Settings for the selected tools",
+      "details": [
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "EditorConfig.EditorConfig"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "DavidAnson.vscode-markdownlint"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "dbaeumer.vscode-eslint"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "stylelint.vscode-stylelint"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "Vue.volar"
+        }
+      ]
+    },
+    {
+      "path": ".vscode/settings.json",
+      "action": "create",
+      "ownership": "settings",
+      "reason": "Settings for the selected tools",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/[scss]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[scss]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[typescript]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[typescript]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[vue]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[vue]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[json]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[json]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[jsonc]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[jsonc]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[markdown]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[markdown]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[yaml]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[yaml]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/stylelint.validate",
+          "value": [
+            "scss"
+          ]
+        },
+        {
+          "kind": "set-field",
+          "target": "/scss.validate",
+          "value": false
+        }
+      ]
+    },
+    {
       "path": "commitlint.config.js",
       "action": "create",
       "ownership": "entry",
@@ -540,7 +668,8 @@
       "tsc",
       "stylelint-scss",
       "lefthook",
-      "commitlint"
+      "commitlint",
+      "vscode"
     ],
     "commitMessages": "conventional"
   }

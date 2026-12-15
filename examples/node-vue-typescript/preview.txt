@@ -5,7 +5,7 @@ Selections
   languages        typescript, scss
   ui               vue
   standards        typescript=community, scss=community
-  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, eslint, tsc, stylelint-scss, lefthook, commitlint
+  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, eslint, tsc, stylelint-scss, lefthook, commitlint, vscode
   commit messages  conventional
 
 Changes
@@ -38,6 +38,30 @@ Changes
             + package-lock.json
             + composer.lock
             + lefthook.yml
+  create  .vscode/extensions.json          Settings for the selected tools
+            + recommendations EditorConfig.EditorConfig
+            + recommendations esbenp.prettier-vscode
+            + recommendations DavidAnson.vscode-markdownlint
+            + recommendations dbaeumer.vscode-eslint
+            + recommendations stylelint.vscode-stylelint
+            + recommendations Vue.volar
+  create  .vscode/settings.json            Settings for the selected tools
+            + [scss].editor.defaultFormatter esbenp.prettier-vscode
+            + [scss].editor.formatOnSave true
+            + [typescript].editor.defaultFormatter esbenp.prettier-vscode
+            + [typescript].editor.formatOnSave true
+            + [vue].editor.defaultFormatter esbenp.prettier-vscode
+            + [vue].editor.formatOnSave true
+            + [json].editor.defaultFormatter esbenp.prettier-vscode
+            + [json].editor.formatOnSave true
+            + [jsonc].editor.defaultFormatter esbenp.prettier-vscode
+            + [jsonc].editor.formatOnSave true
+            + [markdown].editor.defaultFormatter esbenp.prettier-vscode
+            + [markdown].editor.formatOnSave true
+            + [yaml].editor.defaultFormatter esbenp.prettier-vscode
+            + [yaml].editor.formatOnSave true
+            + stylelint.validate ["scss"]
+            + scss.validate false
   create  commitlint.config.js             Project commitlint entry file that loads .configra/commitlint.mjs
   create  eslint.config.js                 Project ESLint entry file that loads .configra/eslint.mjs
   create  lefthook-project.yml             Project hook settings that override lefthook.yml

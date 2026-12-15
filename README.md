@@ -25,7 +25,7 @@ Preview any run without writing anything with `--dry-run`, as text or as one JSO
 
 - **Presets:** Node.js projects and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, SCSS, React, and Vue.
 - **Tools:** EditorConfig, `.gitignore` rules, a `.gitattributes` line-ending rule, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, and PHPStan.
-- **Opt-in tools:** a TypeScript type check, SCSS linting, PHP compatibility checks, and commitlint, each set up only when you [select it](#languages-and-opt-in-tools).
+- **Opt-in tools:** a TypeScript type check, SCSS linting, PHP compatibility checks, commitlint, and VS Code settings, each set up only when you [select it](#languages-and-opt-in-tools).
 - **Scripts:** `lint` runs every read-only check, `lint:fix` applies fixes, and `format:check` and `format` run Prettier. Each tool also gets its own script, such as `lint:js`.
 - **Git hooks:** Lefthook checks staged files before each commit, runs PHPStan and the type check before each push, and checks commit-message subjects.
 - **Safe updates:** previews, ownership tracking, and conflict handling, so rerunning Configra never overwrites your changes.
@@ -58,7 +58,7 @@ Runs with selection flags or a saved config skip the wizard. In a terminal, they
 - **SCSS.** Prettier formats `.scss` files with the rest of the project. Linting them is the opt-in `stylelint-scss` tool.
 - **Vue.** ESLint checks `.vue` components with the essential rules of `eslint-plugin-vue` and reads JavaScript and TypeScript script blocks, and Prettier formats the components. Stylelint doesn't read the `<style>` blocks inside them. Vue is set up for the community JavaScript standard only, because the WordPress ESLint rules are written for React.
 
-Four tools are set up only when you select them. Add one to the tool list with `--add-tools`, take one out with `--remove-tools`, or select it in the wizard's tool list:
+These tools are set up only when you select them. Add one to the tool list with `--add-tools`, take one out with `--remove-tools`, or select it in the wizard's tool list:
 
 ```sh
 configra update --languages javascript,typescript --add-tools tsc
@@ -70,11 +70,13 @@ configra update --languages javascript,typescript --add-tools tsc
 | `stylelint-scss`    | `scss`       | The `lint:scss` script and a staged check, with the standard's SCSS rules.              |
 | `php-compatibility` | `php`        | The `lint:php-compatibility` script and a staged check against the minimum PHP version. |
 | `commitlint`        | Lefthook     | commitlint in the `commit-msg` hook, in place of the generated script.                  |
+| `vscode`            |              | Editor settings and extension recommendations in `.vscode/`.                            |
 
 - **Type check.** `typecheck` runs `tsc --noEmit` with the project's `tsconfig.json`, as part of `lint` and in the `pre-push` hook. When the project has no `tsconfig.json`, Configra creates a starter one with strict checks, and the file is the project's from then on. The starter resolves modules as Node.js does, or as a bundler does in a WordPress preset or with a UI framework. The starter names no type packages, so add the ones the project needs, such as `@types/node`. An existing `tsconfig.json` is used as it is, so it must cover the files to check: `tsc --noEmit` checks nothing in one that only lists `references`. With the community standard, ESLint also runs the typescript-eslint rules that read type information, and reports a TypeScript file that the `tsconfig.json` leaves out. With Vue, the script runs `vue-tsc --noEmit`, which also checks the components, and ESLint leaves the type-aware rules off, because TypeScript alone can't read a component that a TypeScript file imports. `tsc` stops with `TS18003` until the project has a TypeScript file. The WordPress standard gets the script without the type-aware rules, because `@wordpress/eslint-plugin` bundles its own TypeScript parser.
 - **SCSS linting.** The community standard uses `stylelint-config-standard-scss`, and the WordPress standard uses the SCSS config of `@wordpress/stylelint-config`. The rules apply to `.scss` files only, with or without the `stylelint` tool, which lints CSS.
 - **PHP compatibility.** PHP_CodeSniffer checks the code against the minimum PHP version in the saved selections, `php.targetVersion`, which a WordPress plugin's or theme's header sets, and reports what that version can't run. The WordPress PHP standard uses PHPCompatibilityWP, which leaves out what WordPress polyfills, and the community standard uses PHPCompatibility. Add your own exclusions to `php-compatibility.xml.dist`. See [PHP compatibility releases](#php-compatibility-releases) for what each standard's release covers.
 - **commitlint.** commitlint checks each commit message as a Conventional Commit with `@commitlint/config-conventional`, and limits the header to 72 characters, as the generated script does. Add your own rules to `commitlint.config.js`. It needs `--commit-messages conventional`, which a new setup that selects it gets by default, and only the project root sets it up.
+- **VS Code.** `.vscode/settings.json` has Prettier format the project's files on save, points PHP at PHP_CodeSniffer's fixer, and leaves CSS problems to Stylelint, for the tools you selected. `.vscode/extensions.json` recommends their extensions. Both files stay yours: Configra owns only the keys and recommendations it adds, keeps your comments and layout, asks before it changes a setting you already have, and doesn't recommend an extension listed under `unwantedRecommendations`. Only the project root sets it up, also for a nested layout, where VS Code's PHP extensions look for the tools at the root, so they're recommended only when the root has them.
 
 ### WordPress sites
 
