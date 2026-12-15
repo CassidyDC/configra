@@ -25,8 +25,10 @@ const diagnosticSchema = Type.Unsafe<Diagnostic>(
 
 const changeDetailSchema = Type.Object(
   {
-    kind: literals(["add-line", "remove-line", "set-field", "remove-field"]),
-    target: Type.String({ description: "The line, or a JSON Pointer to the field." }),
+    kind: literals(["add-line", "remove-line", "set-field", "remove-field", "add-item", "remove-item"]),
+    target: Type.String({
+      description: "The line, or a JSON Pointer to the field or to the array that holds the item.",
+    }),
     value: Type.Optional(jsonValue()),
     previous: Type.Optional(jsonValue()),
   },
@@ -40,7 +42,7 @@ const changeSchema = Type.Object(
   {
     path: Type.String(),
     action: literals(["create", "update", "delete"]),
-    ownership: literals(["file", "entry", "lines", "fields", "selections", "state"]),
+    ownership: literals(["file", "entry", "lines", "fields", "settings", "selections", "state"]),
     reason: Type.String(),
     details: Type.Array(changeDetailSchema),
   },
