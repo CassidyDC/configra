@@ -3,7 +3,7 @@
 ![Configra](dev/assets/logos/electric-iris/configra-icon-wordmark.svg#gh-light-mode-only)
 ![Configra](dev/assets/logos/electric-iris/configra-icon-wordmark-dark.svg#gh-dark-mode-only)
 
-Configra generates editable linting, formatting, and Git hook configuration for Node.js projects, PHP packages, Laravel applications, and WordPress sites, plugins, and themes. The generated checks run on their own, so a project keeps working without Configra installed.
+Configra generates editable linting, formatting, and Git hook configuration for Node.js projects, web frontends, Next.js applications, PHP packages, Laravel applications, and WordPress sites, plugins, and themes. The generated checks run on their own, so a project keeps working without Configra installed.
 
 ## Quickstart
 
@@ -23,9 +23,9 @@ Preview any run without writing anything with `--dry-run`, as text or as one JSO
 
 ## What Configra sets up
 
-- **Presets:** Node.js projects, PHP packages, Laravel applications, and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, SCSS, React, and Vue.
+- **Presets:** Node.js projects, web frontends, Next.js applications, PHP packages, Laravel applications, and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, SCSS, React, and Vue.
 - **Tools:** EditorConfig, `.gitignore` rules, a `.gitattributes` line-ending rule, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, Laravel Pint, and PHPStan.
-- **Opt-in tools:** a TypeScript type check, SCSS linting, PHP compatibility checks, commitlint, actionlint, VS Code settings, a GitHub Actions workflow, and an `AGENTS.md` guide, each set up only when you [select it](#languages-and-opt-in-tools).
+- **Opt-in tools:** a TypeScript type check, SCSS linting, PHP compatibility checks, commitlint, actionlint, VS Code settings, a GitHub Actions workflow, an `AGENTS.md` guide, and a Vite build, each set up only when you [select it](#languages-and-opt-in-tools).
 - **Scripts:** `lint` runs every read-only check, `lint:fix` applies fixes, and `format:check` and `format` run Prettier, and Pint in a Laravel application. Each tool also gets its own script, such as `lint:js`.
 - **Git hooks:** Lefthook checks staged files before each commit, runs PHPStan and the type check before each push, and checks commit-message subjects.
 - **Safe updates:** previews, ownership tracking, and conflict handling, so rerunning Configra never overwrites your changes.
@@ -66,24 +66,25 @@ These tools are set up only when you select them. Add one to the tool list with 
 configra update --languages javascript,typescript --add-tools tsc
 ```
 
-| Tool                | Needs        | Sets up                                                                                                 |
-| ------------------- | ------------ | ------------------------------------------------------------------------------------------------------- |
-| `tsc`               | `typescript` | The `typecheck` script, a starter `tsconfig.json`, and ESLint's type-aware rules.                       |
-| `stylelint-scss`    | `scss`       | The `lint:scss` script and a staged check, with the standard's SCSS rules.                              |
-| `php-compatibility` | `php`        | The `lint:php-compatibility` script and a staged check against the minimum PHP version.                 |
-| `commitlint`        | Lefthook     | commitlint in the `commit-msg` hook, in place of the generated script.                                  |
-| `pint`              | `php`        | Laravel Pint in `format` and a staged check, only in the `laravel` preset, which selects it by default. |
-| `actionlint`        |              | Checks of the GitHub Actions workflow files.                                                            |
-| `vscode`            |              | Editor settings and extension recommendations in `.vscode/`.                                            |
-| `github-actions`    |              | A workflow in `.github/workflows/quality.yml` that runs the checks on pull requests.                    |
-| `agents-md`         |              | A guide to the project's commands and commit policy in `AGENTS.md`.                                     |
+| Tool                | Needs                        | Sets up                                                                                                 |
+| ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `tsc`               | `typescript`                 | The `typecheck` script, a starter `tsconfig.json`, and ESLint's type-aware rules.                       |
+| `stylelint-scss`    | `scss`                       | The `lint:scss` script and a staged check, with the standard's SCSS rules.                              |
+| `php-compatibility` | `php`                        | The `lint:php-compatibility` script and a staged check against the minimum PHP version.                 |
+| `commitlint`        | Lefthook                     | commitlint in the `commit-msg` hook, in place of the generated script.                                  |
+| `pint`              | `php`                        | Laravel Pint in `format` and a staged check, only in the `laravel` preset, which selects it by default. |
+| `vite`              | `javascript` or `typescript` | The `dev`, `build`, and `preview` scripts and a Vite config, only in the `web-frontend` preset.         |
+| `actionlint`        |                              | Checks of the GitHub Actions workflow files.                                                            |
+| `vscode`            |                              | Editor settings and extension recommendations in `.vscode/`.                                            |
+| `github-actions`    |                              | A workflow in `.github/workflows/quality.yml` that runs the checks on pull requests.                    |
+| `agents-md`         |                              | A guide to the project's commands and commit policy in `AGENTS.md`.                                     |
 
 - **Type check.** `typecheck` runs `tsc --noEmit` with the project's `tsconfig.json`, as part of `lint` and in the `pre-push` hook. When the project has no `tsconfig.json`, Configra creates a starter one with strict checks, and the file is the project's from then on. The starter resolves modules as Node.js does, or as a bundler does in a WordPress preset or with a UI framework. The starter names no type packages, so add the ones the project needs, such as `@types/node`. An existing `tsconfig.json` is used as it is, so it must cover the files to check: `tsc --noEmit` checks nothing in one that only lists `references`. With the community standard, ESLint also runs the typescript-eslint rules that read type information, and reports a TypeScript file that the `tsconfig.json` leaves out. With Vue, the script runs `vue-tsc --noEmit`, which also checks the components, and ESLint leaves the type-aware rules off, because TypeScript alone can't read a component that a TypeScript file imports. `tsc` stops with `TS18003` until the project has a TypeScript file. The WordPress standard gets the script without the type-aware rules, because `@wordpress/eslint-plugin` bundles its own TypeScript parser.
 - **SCSS linting.** The community standard uses `stylelint-config-standard-scss`, and the WordPress standard uses the SCSS config of `@wordpress/stylelint-config`. The rules apply to `.scss` files only, with or without the `stylelint` tool, which lints CSS.
 - **PHP compatibility.** PHP_CodeSniffer checks the code against the minimum PHP version in the saved selections, `php.targetVersion`, which a WordPress plugin's or theme's header sets, and reports what that version can't run. The WordPress PHP standard uses PHPCompatibilityWP, which leaves out what WordPress polyfills, and the community standard uses PHPCompatibility. Add your own exclusions to `php-compatibility.xml.dist`. See [PHP compatibility releases](#php-compatibility-releases) for what each standard's release covers.
 - **commitlint.** commitlint checks each commit message as a Conventional Commit with `@commitlint/config-conventional`, and limits the header to 72 characters, as the generated script does. Add your own rules to `commitlint.config.js`. It needs `--commit-messages conventional`, which a new setup that selects it gets by default, and only the project root sets it up.
 - **VS Code.** `.vscode/settings.json` has Prettier format the project's files on save, points PHP at PHP_CodeSniffer's fixer, and leaves CSS problems to Stylelint, for the tools you selected. `.vscode/extensions.json` recommends their extensions. Both files stay yours: Configra owns only the keys and recommendations it adds, keeps your comments and layout, asks before it changes a setting you already have, and doesn't recommend an extension listed under `unwantedRecommendations`. Only the project root sets it up, also for a nested layout, where VS Code's PHP extensions look for the tools at the root, so they're recommended only when the root has them.
-- **GitHub Actions.** `.github/workflows/quality.yml` runs `lint` and `format:check` on each pull request. It installs the packages your lockfiles record, in the project and in each nested directory, so commit `package-lock.json` and `composer.lock`, or the install fails. It uses the Node.js minimum from `engines.node`, and PHP at the saved `php.targetVersion` when a PHP check is selected, or the highest among the nested directories, and raises either one to the minimum the checks need. When `composer.lock` was resolved on a newer PHP than the workflow's, set `config.platform.php` in `composer.json` to the target version. Each action is pinned to a commit, and `configra update` moves the pins to the ones the installed release ships. Configra owns the file, so put your own jobs in another workflow. GitHub reads workflows only from the root of a repository, so run Configra there.
+- **GitHub Actions.** `.github/workflows/quality.yml` runs `lint` and `format:check` on each pull request, and the Vite build when that's selected. It installs the packages your lockfiles record, in the project and in each nested directory, so commit `package-lock.json` and `composer.lock`, or the install fails. It uses the Node.js minimum from `engines.node`, and PHP at the saved `php.targetVersion` when a PHP check is selected, or the highest among the nested directories, and raises either one to the minimum the checks need. When `composer.lock` was resolved on a newer PHP than the workflow's, set `config.platform.php` in `composer.json` to the target version. Each action is pinned to a commit, and `configra update` moves the pins to the ones the installed release ships. Configra owns the file, so put your own jobs in another workflow. GitHub reads workflows only from the root of a repository, so run Configra there.
 - **actionlint.** `lint:actions` and the `pre-commit` hook check the workflow files with [actionlint](https://github.com/rhysd/actionlint). npm doesn't provide it, so each developer [installs it](https://github.com/rhysd/actionlint/blob/main/docs/install.md), such as with `brew install actionlint`, and the check fails without it. It needs a Git repository and at least one workflow file. The generated workflow installs a pinned version with Go. When ShellCheck is installed too, as it is on GitHub's runners, actionlint also checks the scripts inside the workflows with it.
 - **AGENTS.md.** The root `AGENTS.md` gives coding agents the project's layout, the commands that exist in it and in each nested directory, which files are generated, and the commit policy the hooks check. With `--agent-commits when-verified`, it tells agents to commit each completed task once the checks pass. Otherwise it tells them to commit only when asked. Configra never replaces an `AGENTS.md` it didn't create, whatever `--on-conflict` or `--decision` says. It shows the guide it would have written under `proposals` in the JSON output and at the end of the preview, so you can copy what you want. To take over a generated one, edit it and retain your version.
 
@@ -104,6 +105,20 @@ configra init --project wordpress-site --package wp-content/plugins/example --pa
 - Configra reads `Requires PHP`, `Requires at least`, and `Text Domain` from each selected plugin and theme, suggests a prefix from its directory name, and saves the results in `.configra/config.json`, where you can change them. PHPStan targets the lowest declared PHP version and scans the plugins and themes in whichever content directories exist when it runs, so it can resolve their functions and classes without reporting on them. A generated `.configra/phpstan-scan.php` lists those directories, so the committed files are the same on every checkout. List a directory PHPStan shouldn't scan in `php.scanDirectories.remove`.
 - Composer runs with `--no-scripts`. With an existing `composer.lock`, Configra updates only the packages it manages with `--minimal-changes`, so unrelated locked versions stay put. The WordPress standard needs Composer to allow `dealerdirect/phpcodesniffer-composer-installer`. Configra adds that entry to `config.allow-plugins`, keeps an existing denial, and checks that PHP_CodeSniffer lists the standard after installing. The Composer update that removes the plugin runs with `--no-plugins`, because Composer 2.7 refuses to run while a locked plugin isn't allowed.
 - Configra follows `config.vendor-dir` and `config.bin-dir` in `composer.json` in every generated file, ignores the vendor directory at the root in `.gitignore`, and skips it in every check. Both directories must be inside the project.
+
+### Web frontends and Next.js
+
+`configra init --project web-frontend` sets up a site or single-page app that runs in the browser, and `--project nextjs` sets up a Next.js application:
+
+```sh
+configra init --project web-frontend --ui react --add-tools vite
+configra init --project nextjs --languages typescript
+```
+
+- `init` without `--project` stops and names the `nextjs` preset when `package.json` depends on `next`, and the `web-frontend` preset when it depends on `vite` and the project has an `index.html` at its root. The wizard starts on that preset.
+- **Web frontend.** ESLint checks JavaScript and TypeScript with the browser's global variables, and Stylelint checks CSS. Choose React or Vue with `--ui`.
+- **Vite.** The opt-in `vite` tool installs [Vite](https://vite.dev/) and the plugin of each selected UI framework, and adds the `dev`, `build`, and `preview` scripts. `vite.config.js` merges your settings into `.configra/vite.mjs`. Configra writes no application code, so the build needs an `index.html` of yours, and React or Vue among your own dependencies. With SCSS, Configra also installs `sass-embedded`, which Vite compiles it with. A starter `tsconfig.json` that Configra creates with Vite selected includes Vite's types. Add `"types": ["vite/client"]` to one that exists already. A project that has a Vite setup of its own doesn't need the tool.
+- **Next.js.** ESLint uses Next.js's own config, [`eslint-config-next`](https://nextjs.org/docs/app/api-reference/config/eslint), in place of Configra's community rules: `core-web-vitals`, and `typescript` when TypeScript is selected. It runs through the ESLint CLI. The type-aware rules that the `tsc` tool turns on elsewhere stay off. The project's `dev`, `build`, and `start` scripts stay as they are, and the checks skip `.next/` and `next-env.d.ts`. Keep `eslint-config-next` on the same version as `next`. npm prints [peer warnings](#npm-peer-warnings-with-the-wordpress-and-nextjs-eslint-setups) when it installs the config.
 
 ### PHP packages and Laravel applications
 
@@ -147,7 +162,7 @@ configra init --project node --layout nested --package apps/web --package servic
 
 - Each selected directory gets its own `.configra/` folder, entry files, `package.json` scripts, and, for the PHP tools, `composer.json`. Its checks run from its own directory, so an editor opened on the directory alone finds its configuration. The root keeps the saved selections, the ownership state, `lefthook.yml`, and `.gitattributes` for every directory, so always run Configra from the root.
 - Select a directory by its path from the root. A selected directory can sit inside another one, such as `packages/api/tools/gen` inside `packages/api`. It then belongs to that directory in every way the others belong to the root. In a project that isn't a site, the wizard offers the directories that hold a `package.json` or `composer.json` of their own, and a dry run lists them under `discovery.packages`.
-- A directory inherits the languages, UI frameworks, standards, tools, formatting, and exclusions of the directory around it, or of the root. A plugin or theme of a site gets the `wordpress-plugin` or `wordpress-theme` preset. In another project, a directory with a plugin or theme header gets that preset, one whose `composer.json` requires `laravel/framework` gets `laravel`, and one with only a `composer.json` or only a `package.json` gets `php` or `node`. A directory whose preset differs from the project's starts from that preset's defaults. Any other directory gets the project's preset. Configra saves each directory's preset as `project` under `overrides`.
+- A directory inherits the languages, UI frameworks, standards, tools, formatting, and exclusions of the directory around it, or of the root. A plugin or theme of a site gets the `wordpress-plugin` or `wordpress-theme` preset. In another project, a directory with a plugin or theme header gets that preset, one whose manifests match the `laravel`, `nextjs`, or `web-frontend` preset gets that one, and one with only a `composer.json` or only a `package.json` gets `php` or `node`. A directory whose preset differs from the project's starts from that preset's defaults. Any other directory gets the project's preset. Configra saves each directory's preset as `project` under `overrides`.
 - Change one directory's settings under `overrides` in `.configra/config.json`, keyed by its path. `standards` and `formatting` merge with the inherited values. `languages`, `ui`, and `tools` replace the inherited lists, and a language the directory adds brings its default tools. `php.targetVersion`, `php.phpstanLevel`, and `wordpress.minimumVersion` replace the inherited or detected values. A Node.js project can give one directory TypeScript and React and another PHP:
 
   ```json
@@ -302,6 +317,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `SELECTION_TOOL_NEEDS_LANGUAGE`           | A selected tool needs a language that isn't selected.                                     |
 | `SELECTION_UI_NEEDS_LANGUAGE`             | A UI framework needs JavaScript or TypeScript.                                            |
 | `SELECTION_UI_STANDARD_UNSUPPORTED`       | A UI framework isn't set up for the selected JavaScript standard.                         |
+| `SELECTION_UI_PRESET_UNSUPPORTED`         | A UI framework doesn't work with the project preset.                                      |
 | `SELECTION_COMMITLINT_NEEDS_CONVENTIONAL` | commitlint is selected with a commit-message mode other than conventional.                |
 | `SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK` | A commit-message mode is set without the lefthook tool.                                   |
 | `SELECTION_PACKAGES_UNSUPPORTED`          | Packages were selected for a preset that doesn't use them.                                |
@@ -364,9 +380,9 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 
 ## Known issues
 
-### npm peer warnings with the WordPress ESLint setup
+### npm peer warnings with the WordPress and Next.js ESLint setups
 
-The WordPress JavaScript standard uses ESLint 10 with [`@wordpress/eslint-plugin`](https://www.npmjs.com/package/@wordpress/eslint-plugin). ESLint 9 reached [end of life](https://eslint.org/version-support/) on 2026-08-06. The plugin supports ESLint 10, but its `recommended` config bundles three plugins whose published peer ranges still stop at ESLint 9:
+The WordPress JavaScript standard uses ESLint 10 with [`@wordpress/eslint-plugin`](https://www.npmjs.com/package/@wordpress/eslint-plugin). ESLint 9 reached [end of life](https://eslint.org/version-support/) on 2026-08-06. The plugin supports ESLint 10, and so does Next.js's [`eslint-config-next`](https://www.npmjs.com/package/eslint-config-next), but both bundle three plugins whose published peer ranges still stop at ESLint 9:
 
 | Bundled plugin                                                                          | Used for                                                        | Upstream ESLint 10 work                                                                                                                                                                                                                            |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -374,12 +390,12 @@ The WordPress JavaScript standard uses ESLint 10 with [`@wordpress/eslint-plugin
 | [`eslint-plugin-import`](https://github.com/import-js/eslint-plugin-import) 2.32.0      | Import checks such as `import/no-unresolved` and `import/named` | Support merged in [#3230](https://github.com/import-js/eslint-plugin-import/pull/3230), waiting for a release ([#3278](https://github.com/import-js/eslint-plugin-import/issues/3278))                                                             |
 | [`eslint-plugin-jsx-a11y`](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y) 6.10.2 | Accessibility rules such as `jsx-a11y/alt-text`                 | Issue [#1075](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/1075), pull requests [#1081](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/pull/1081) and [#1079](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/pull/1079) |
 
-The `recommended` config loads all three for every WordPress setup, with or without React. As a result:
+Both load all three, with or without React. As a result:
 
 - `npm install` succeeds but prints `npm warn ERESOLVE overriding peer dependency`.
 - `npm ls` reports `eslint@10 invalid` for those three plugins.
 
-The warnings don't affect linting. The WordPress plugin wraps the React and import plugins in a compatibility layer, the accessibility plugin uses no removed ESLint APIs, and the React rule with a known ESLint 10 crash ([#3970](https://github.com/jsx-eslint/eslint-plugin-react/issues/3970)) is turned off. ESLint 10 and ESLint 9 report the same problems on the same files. Configra doesn't add npm `overrides` to hide the warnings. They will go away once the three plugins publish ESLint 10 support and `@wordpress/eslint-plugin` picks up those releases.
+The warnings don't affect linting. The WordPress plugin wraps the React and import plugins in a compatibility layer, the accessibility plugin uses no removed ESLint APIs, and the React rule with a known ESLint 10 crash ([#3970](https://github.com/jsx-eslint/eslint-plugin-react/issues/3970)) is turned off. ESLint 10 and ESLint 9 report the same problems on the same files, in both setups. Configra doesn't add npm `overrides` to hide the warnings. They will go away once the three plugins publish ESLint 10 support and `@wordpress/eslint-plugin` and `eslint-config-next` pick up those releases.
 
 ### PHP compatibility releases
 

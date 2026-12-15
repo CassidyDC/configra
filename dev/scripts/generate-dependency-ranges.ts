@@ -79,7 +79,7 @@ function readGoVersions(): Record<string, string> {
  */
 export function renderDependencyRanges(): string {
   const npm = Object.fromEntries(
-    standards.map((standard) => [
+    [...standards, "nextjs"].map((standard) => [
       standard,
       readRanges(`dev/dependency-sets/npm/${standard}/package.json`, "devDependencies"),
     ]),

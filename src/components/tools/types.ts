@@ -90,6 +90,9 @@ export interface ToolDefinition {
   /** Read-only checks the tool contributes to scripts and hooks. */
   checks: (settings: ResolvedSettings) => ResolvedCheck[];
 
+  /** Scripts the tool adds to `package.json` besides its checks, such as a build. */
+  scripts?: (settings: ResolvedSettings) => ScriptSummary[];
+
   /** Files, lines, and manifest fields the tool contributes, given every resolved check and the whole plan. */
   render: (settings: ResolvedSettings, checks: ResolvedCheck[], context: ProjectContext) => Contribution;
 }

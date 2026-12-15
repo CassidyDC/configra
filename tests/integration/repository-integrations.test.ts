@@ -371,8 +371,8 @@ describe("AGENTS.md", () => {
 
     const text = read(root, guide);
 
-    expect(section(text, "Project layout")).toContain("- `apps/web app`: Node.js, with TypeScript and CSS.");
-    expect(section(text, "Project layout")).toContain("- `services/billing`: Node.js, with PHP.");
+    expect(section(text, "Project layout")).toContain("- `apps/web app`: the Node.js preset, with TypeScript and CSS.");
+    expect(section(text, "Project layout")).toContain("- `services/billing`: the Node.js preset, with PHP.");
 
     const [, billing = ""] = section(text, "Commands").split("In `services/billing`:");
 

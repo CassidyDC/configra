@@ -4,7 +4,16 @@
  */
 
 /** Project presets. */
-export const presetIds = ["node", "php", "laravel", "wordpress-site", "wordpress-plugin", "wordpress-theme"] as const;
+export const presetIds = [
+  "node",
+  "web-frontend",
+  "nextjs",
+  "php",
+  "laravel",
+  "wordpress-site",
+  "wordpress-plugin",
+  "wordpress-theme",
+] as const;
 
 export type PresetId = (typeof presetIds)[number];
 
@@ -44,6 +53,7 @@ export const toolIds = [
   "php-compatibility",
   "pint",
   "phpstan",
+  "vite",
   "actionlint",
   "lefthook",
   "commitlint",

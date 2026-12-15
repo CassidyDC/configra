@@ -15,6 +15,17 @@ updates:
       dependency-sets:
         patterns:
           - "*"
+  # The range starts at the first release with Next.js's flat config, so an application on an earlier 16.x
+  # release keeps its matching config. It moves only when a release falls outside it.
+  - package-ecosystem: npm
+    directory: /dev/dependency-sets/npm/nextjs
+    versioning-strategy: increase-if-necessary
+    schedule:
+      interval: monthly
+    groups:
+      nextjs-set:
+        patterns:
+          - "*"
   - package-ecosystem: npm
     directory: /
     schedule:

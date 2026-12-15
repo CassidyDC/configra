@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "project": "web-frontend",
+  "languages": [
+    "typescript",
+    "css",
+    "scss"
+  ],
+  "ui": [
+    "react"
+  ],
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "tsc",
+    "stylelint",
+    "vite",
+    "lefthook",
+    "github-actions"
+  ]
+}

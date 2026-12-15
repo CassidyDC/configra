@@ -405,6 +405,16 @@ function childScripts(
 }
 
 /**
+ * Returns the names of the scripts Configra owns in a `package.json`.
+ */
+function ownedScripts(state: OwnershipState | undefined, manifest: string): Set<string> {
+  const entry = state?.files[manifest];
+  const fields = entry?.kind === "fields" ? Object.keys(entry.fields) : [];
+
+  return new Set(fields.flatMap((field) => /^\/scripts\/(.+)$/.exec(field)?.[1] ?? []));
+}
+
+/**
  * Plans each nested package in its own directory, the innermost first, so every package knows the scripts
  * of the packages inside it. Each plan reads the part of the project's state, decisions, and pending-run
  * marker that lies in its directory.
@@ -428,6 +438,7 @@ function planPackages(
 
     const settings = resolveSettings(node.selections, directory, pendingHere, {
       children: node.children,
+      ownedScripts: ownedScripts(state, `${node.path}/package.json`),
       ...(node.scanParents.length > 0 ? { scanParents: node.scanParents } : {}),
     });
 
@@ -782,7 +793,7 @@ export function planWorkflow(
         {
           code: "INIT_PRESET_DETECTED",
           severity: "error",
-          message: `This looks like a ${label} project. Pass --project ${discovery.project} to set it up as one, or pass --project node to set up a Node.js project.`,
+          message: `This project matches the ${label} preset. Pass --project ${discovery.project} to use it, or pass --project node to set up a Node.js project.`,
         },
       ]);
 
@@ -908,7 +919,10 @@ export function planWorkflow(
   };
 
   const packagePlans = planPackages(graph, snapshot, state, decisions, pendingPaths, planInput);
-  const settings = resolveSettings(selections, snapshot, pendingPaths, { children: graph.children });
+  const settings = resolveSettings(selections, snapshot, pendingPaths, {
+    children: graph.children,
+    ownedScripts: ownedScripts(state, "package.json"),
+  });
   const idle = idleDiagnostics(settings.idle, args, packagePlans);
 
   if (idle.some((diagnostic) => diagnostic.severity === "error")) {

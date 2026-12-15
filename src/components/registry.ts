@@ -25,6 +25,7 @@ import { prettierTool } from "./tools/prettier.js";
 import { stylelintScssTool, stylelintTool } from "./tools/stylelint.js";
 import { tscTool } from "./tools/tsc.js";
 import type { ToolDefinition } from "./tools/types.js";
+import { viteTool } from "./tools/vite.js";
 import { vscodeTool } from "./tools/vscode.js";
 import { uis } from "./ui/index.js";
 
@@ -46,6 +47,7 @@ export const tools = {
   "php-compatibility": phpCompatibilityTool,
   pint: pintTool,
   phpstan: phpstanTool,
+  vite: viteTool,
   actionlint: actionlintTool,
   lefthook: lefthookTool,
   commitlint: commitlintTool,

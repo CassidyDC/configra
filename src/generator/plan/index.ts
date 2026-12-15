@@ -45,7 +45,8 @@ export function createPlan(input: PlanInput): Plan {
   const packages = input.packages ?? [];
   const checks = settings.tools.flatMap((id) => tools[id].checks(settings));
   const programs = requiredPrograms([settings, ...packages.map((item) => item.settings)]);
-  const { fields: scripts, summary } = scriptFields(checks, input.children ?? []);
+  const projectScripts = settings.tools.flatMap((id) => (tools[id] as ToolDefinition).scripts?.(settings) ?? []);
+  const { fields: scripts, summary } = scriptFields(checks, input.children ?? [], projectScripts);
   const contributions: Contribution[] = [];
 
   for (const id of settings.tools) {

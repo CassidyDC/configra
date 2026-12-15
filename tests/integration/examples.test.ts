@@ -91,6 +91,39 @@ const examples: Array<{
     files: { "src/Invoice.php": "<?php\n\ndeclare(strict_types=1);\n" },
   },
   {
+    name: "web-frontend",
+    description:
+      "A React app in TypeScript and SCSS with the opt-in type check, Vite build, and GitHub Actions workflow.",
+    selections: {
+      version: 1,
+      project: "web-frontend",
+      languages: ["typescript", "css", "scss"],
+      ui: ["react"],
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "eslint",
+        "tsc",
+        "stylelint",
+        "vite",
+        "lefthook",
+        "github-actions",
+      ],
+    },
+  },
+  {
+    name: "nextjs",
+    description: "A Next.js application in TypeScript, linted with Next.js's own config and keeping its commands.",
+    selections: { version: 1, project: "nextjs", languages: ["typescript"] },
+    files: {
+      "package.json":
+        '{\n  "name": "shop",\n  "private": true,\n  "scripts": {\n    "dev": "next dev",\n    "build": "next build",\n    "start": "next start"\n  },\n  "dependencies": {\n    "next": "16.5.1",\n    "react": "19.3.1",\n    "react-dom": "19.3.1"\n  }\n}\n',
+    },
+  },
+  {
     name: "php",
     description: "A Composer package with the community standard, whose composer.json sets the PHP target.",
     selections: { version: 1, project: "php" },

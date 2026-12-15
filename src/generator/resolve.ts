@@ -121,9 +121,14 @@ function lowestNodeVersion(snapshot: Snapshot): string {
 
 /**
  * Returns which of `build` and `test` a manifest's own scripts have, without the `test` script npm writes
- * for a project that has no tests. Composer also takes a list of commands.
+ * for a project that has no tests and the `owned` ones Configra added. Composer also takes a list of
+ * commands.
  */
-function projectScripts(snapshot: Snapshot, manifest: "package.json" | "composer.json"): string[] {
+function projectScripts(
+  snapshot: Snapshot,
+  manifest: "package.json" | "composer.json",
+  owned?: ReadonlySet<string>,
+): string[] {
   const scripts = readJson(snapshot, manifest)?.scripts;
 
   if (scripts === null || typeof scripts !== "object") {
@@ -132,6 +137,10 @@ function projectScripts(snapshot: Snapshot, manifest: "package.json" | "composer
 
   return ["build", "test"].filter((name) => {
     const command = (scripts as Record<string, unknown>)[name];
+
+    if (owned?.has(name)) {
+      return false;
+    }
 
     return Array.isArray(command) || (typeof command === "string" && !command.includes("no test specified"));
   });
@@ -146,6 +155,9 @@ export interface PackageScope {
 
   /** For a nested plugin or theme of a site, the content directories PHPStan scans, relative to it. */
   scanParents?: string[];
+
+  /** The scripts in the directory's `package.json` that Configra added in an earlier run. */
+  ownedScripts?: ReadonlySet<string>;
 }
 
 /**
@@ -230,7 +242,7 @@ export function resolveSettings(
     phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
     nodeVersion: lowestNodeVersion(snapshot),
     projectScripts: {
-      npm: projectScripts(snapshot, "package.json"),
+      npm: projectScripts(snapshot, "package.json", scope.ownedScripts),
       composer: projectScripts(snapshot, "composer.json"),
     },
     hasWorkflows: snapshot.reader
