@@ -106,7 +106,7 @@ configra init --project wordpress-plugin
 - The checks cover the whole project with the WordPress coding standards for JavaScript, CSS, and PHP, and skip the same directories as in a Node.js project.
 - Configra reads `Requires PHP`, `Requires at least`, and `Text Domain` from the plugin's main file or the theme's `style.css`, and suggests a prefix from the project directory's name. It saves the text domain and prefix in `.configra/config.json` under `wordpress.packages` with the path `.`, so a checkout in a directory with another name generates the same files.
 - PHPStan reads WordPress's functions and classes from the WordPress stubs alone, because the repository doesn't hold the rest of a site. To resolve another plugin's functions, add its stubs or a `scanDirectories` entry to `phpstan.neon.dist`.
-- A plugin or theme that is its own Git repository inside a site checkout is set up the same way: run Configra in its directory. The site's setup can't select it with `--package`, and neither setup reads the other's files.
+- A plugin or theme that is its own Git repository inside a site checkout is set up the same way: run Configra in its directory. The site's setup can't select it with `--package`, so the site's checks report nothing about it. The site's PHPStan still scans it for functions and classes with the other plugins and themes, so the code that uses them resolves. List it in `php.scanDirectories.remove` to leave it out. The plugin's or theme's own setup reads nothing outside its directory.
 
 ### Nested layout
 
