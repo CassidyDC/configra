@@ -207,7 +207,7 @@ describe.skipIf(skip)("nested project consumer installs", () => {
 
     write(`${gen}/unused.js`, "const unused = 1;\n");
     expect(exec(join(root, api), "npm", "run", "lint:js").status).not.toBe(0);
-  }, 1_800_000);
+  });
 });
 
 describe.skipIf(skip)("npm workspace consumer installs", () => {
@@ -323,5 +323,5 @@ describe.skipIf(skip)("npm workspace consumer installs", () => {
 
     expect(repeated.exitCode, JSON.stringify(repeated.diagnostics)).toBe(0);
     expect(git(root, "status", "--porcelain").stdout).toBe("");
-  }, 1_800_000);
+  });
 });

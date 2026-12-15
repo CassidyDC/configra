@@ -631,7 +631,7 @@ describe.skipIf(skip)("nested WordPress site consumer installs", () => {
 
     expect(formatting.status, formatting.output).not.toBe(0);
     expect(formatting.output).toContain("main.js");
-  }, 1_800_000);
+  });
 });
 
 /** A plugin and a theme in their own repositories, each named after the directory that holds it. */

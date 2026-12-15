@@ -28,8 +28,9 @@ export default defineConfig({
         test: {
           name: "consumer",
           include: ["tests/consumer/**/*.test.ts"],
-          // Registry installs are slow on Windows, and removing each consumer's dependencies takes time too.
-          testTimeout: 1_200_000,
+          // Registry installs are about ten times as slow on GitHub's Windows runners, and removing each
+          // consumer's dependencies takes time too.
+          testTimeout: process.platform === "win32" ? 3_600_000 : 1_800_000,
           hookTimeout: 300_000,
           maxConcurrency: 4,
         },
