@@ -93,9 +93,10 @@ export function recordingRunner(statuses: number[] = []): ProcessRunner & { call
 }
 
 /**
- * Records each streamed command with the directory it ran in, relative to the project.
+ * Records each streamed command with the directory it ran in, relative to the project, and returns the
+ * given statuses in order, then 0.
  */
-export function directoryRunner(root: string): ProcessRunner & { calls: string[] } {
+export function directoryRunner(root: string, statuses: number[] = []): ProcessRunner & { calls: string[] } {
   const calls: string[] = [];
 
   return {
@@ -104,7 +105,7 @@ export function directoryRunner(root: string): ProcessRunner & { calls: string[]
     stream: (executable, args, cwd) => {
       calls.push(`${relative(root, cwd).replaceAll("\\", "/") || "."}: ${[executable, ...args].join(" ")}`);
 
-      return { status: 0 };
+      return { status: statuses.shift() ?? 0 };
     },
   };
 }

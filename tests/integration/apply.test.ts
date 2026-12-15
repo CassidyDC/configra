@@ -309,9 +309,13 @@ describe("interrupted and concurrent runs", () => {
     mkdirSync(files.directory, { recursive: true });
     writeFileSync(files.lock, JSON.stringify({ pid: process.pid, host: hostname() }));
 
-    const locked = await runJson(["init"], root);
+    const locked = await runJson(["init", "--install"], root);
 
     expect(locked.code).toBe(1);
+    expect(locked.document.phases).toMatchObject([
+      { phase: "apply", status: "failed" },
+      { phase: "install", manager: "npm", status: "skipped" },
+    ]);
     expect(locked.document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_LOCKED");
     expect(existsSync(join(root, "package.json"))).toBe(false);
 

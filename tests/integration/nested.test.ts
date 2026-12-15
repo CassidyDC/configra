@@ -257,6 +257,28 @@ describe("nested WordPress sites", () => {
     expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
   });
 
+  it("reports every approved install, including the ones a failed install didn't reach", async () => {
+    const root = tempProject(fullSite());
+    const runner = directoryRunner(root, [0, 0, 1]);
+    const { code, document } = await runJson([...nested, ...packages, "--install"], root, runner);
+    const place = (item: { cwd?: string; manager?: string }) => `${item.cwd ?? "."}: ${item.manager}`;
+    const installs = document.phases?.filter((phase) => phase.phase === "install") ?? [];
+
+    expect(code).toBe(1);
+    expect(runner.calls).toHaveLength(3);
+    expect(installs.map((phase) => `${place(phase)} ${phase.status}`)).toEqual([
+      ".: npm done",
+      ".: composer done",
+      `${shop}: npm failed`,
+      `${shop}: composer skipped`,
+      `${brand}: npm skipped`,
+      `${brand}: composer skipped`,
+    ]);
+    expect(installs.map(place)).toEqual(
+      document.commands.filter((command) => command.phase === "install" && command.approved).map(place),
+    );
+  });
+
   it("rejects a plugin with its own repository and keeps every check out of a repository inside a package", async () => {
     const root = tempProject({
       ...fullSite(),
