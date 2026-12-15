@@ -221,6 +221,9 @@ export function planManifest(
         message: `${path.join(".")} in ${manifestPath} is no longer needed but has been edited since Configra set it.`,
       });
 
+      // A retained field leaves Configra's ownership here, so there's no decision to save for later runs.
+      delete context.selections.decisions[`${manifestPath}#${pointer}`];
+
       if (decision !== "replace") {
         continue;
       }
