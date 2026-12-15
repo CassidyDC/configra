@@ -18,11 +18,11 @@
       "kind": "file"
     },
     ".configra/scripts/swift.mjs": {
-      "hash": "43c546de6a2ce506943c22589a30a062415e477f5c9fb7c11994bb8241c85122",
+      "hash": "c131d0a2794f2bfc71ff6fc6b0350cf0f9fa39c14ea881ddff2ab059848785ef",
       "kind": "file"
     },
     ".configra/swiftlint.yml": {
-      "hash": "689590c84d17850aba103a053cb80f26b5a3cbfdf7bc9b7cacc999d731a84537",
+      "hash": "96336844f2aced203f8c16060c40dee6e2475edabb215244c75269b61b93745f",
       "kind": "file"
     },
     ".editorconfig": {

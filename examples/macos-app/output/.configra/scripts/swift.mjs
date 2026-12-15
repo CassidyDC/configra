@@ -12,7 +12,7 @@ import { batches, collectFiles, nodeSupported, pathArguments } from "./files.mjs
 /** The directories and files the checks skip. */
 export const excluded = ["node_modules/", "vendor/", "build/", "dist/", ".configra/", ".cache/", "*.min.js", "*.min.css", ".build/", "DerivedData/", "*.xcodeproj/", "*.xcworkspace/", "*.xcassets/", "*.xcstrings", "*.entitlements", "Info.plist"];
 
-/** The commands that check and fix files with each program, and what to do when it's missing. */
+/** The commands that check and fix files with each program, and what to do when it's missing or crashes. */
 const programs = {
   "swift-format": {
     check: ["xcrun", "swift-format", "lint", "--strict", "--parallel"],
@@ -23,6 +23,7 @@ const programs = {
     check: ["swiftlint", "lint", "--strict", "--quiet", "--force-exclude"],
     fix: ["swiftlint", "lint", "--fix", "--quiet", "--force-exclude"],
     missing: "SwiftLint isn't installed or isn't on PATH. Install it with `brew install swiftlint`.",
+    crashed: "SwiftLint crashed. It needs Xcode itself, not only its Command Line Tools.",
   },
 };
 
@@ -30,7 +31,7 @@ const programs = {
  * Runs the program on the files and returns the exit code.
  */
 export function runSwift(program, files, fix, run = spawnSync) {
-  const { check, fix: fixer, missing } = programs[program];
+  const { check, fix: fixer, missing, crashed } = programs[program];
   const [executable, ...args] = fix ? fixer : check;
   let status = 0;
 
@@ -41,6 +42,12 @@ export function runSwift(program, files, fix, run = spawnSync) {
       process.stderr.write(
         result.error.code === "ENOENT" ? `${missing}\n` : `${program} didn't run: ${result.error.message}\n`,
       );
+
+      return 1;
+    }
+
+    if (result.signal && crashed) {
+      process.stderr.write(`${crashed}\n`);
 
       return 1;
     }

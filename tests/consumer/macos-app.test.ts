@@ -1,6 +1,6 @@
 /**
  * Clean consumer installs for the macOS app preset, with Apple's swift-format, SwiftLint, and Xcode. They run on
- * macOS alone, and the build needs Xcode itself, where swift-format also comes with the Command Line Tools. These
+ * macOS alone. SwiftLint and the build need Xcode itself, where swift-format also comes with the Command Line Tools. These
  * tests install from the npm registry, so they need network access. Run them with `npm run test:consumer`.
  */
 
@@ -21,8 +21,8 @@ const expected = process.env.CONFIGRA_EXPECT_PROGRAMS === "1";
 const expectsXcode = process.env.CONFIGRA_EXPECT_XCODE === "1";
 
 const hasSwiftFormat = isMac && (expected || runs("xcrun", "swift-format", "--version"));
-const hasSwiftLint = isMac && (expected || runs("swiftlint", "version"));
 const hasXcode = isMac && (expectsXcode || runs("xcodebuild", "-version"));
+const hasSwiftLint = hasXcode && (expectsXcode || runs("swiftlint", "version"));
 
 const badFormat = "struct Widget {\n  let size: Int = 1;\n}\n";
 

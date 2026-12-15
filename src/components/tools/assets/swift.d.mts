@@ -10,5 +10,5 @@ export function runSwift(
     executable: string,
     args: string[],
     options: SpawnSyncOptions,
-  ) => { status: number | null; error?: NodeJS.ErrnoException },
+  ) => { status: number | null; signal?: NodeJS.Signals | null; error?: NodeJS.ErrnoException },
 ): number;
