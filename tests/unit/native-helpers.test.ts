@@ -145,6 +145,13 @@ describe("the Swift helper", () => {
     expect(errors.join("")).toContain("needs macOS with Xcode 16 or later");
     expect(errors.join("")).toContain("brew install swiftlint");
   });
+
+  it("says that SwiftLint needs Xcode when it crashes", () => {
+    const errors = captured("stderr");
+
+    expect(runSwift("swiftlint", ["a.swift"], false, () => ({ status: null, signal: "SIGTRAP" }))).toBe(1);
+    expect(errors.join("")).toContain("needs Xcode itself");
+  });
 });
 
 describe("the Cargo helper", () => {

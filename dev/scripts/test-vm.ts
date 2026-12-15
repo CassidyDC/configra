@@ -80,11 +80,11 @@ const runTests = [
   "npm run test:consumer",
 ];
 
-/** Provisions macOS with Node.js, PHP, Composer, Python, uv, Go, Git, and SwiftLint. */
+/** Provisions macOS with Node.js, PHP, Composer, Python, uv, Go, and Git. */
 const macosProvision = [
   'eval "$(/opt/homebrew/bin/brew shellenv)"',
   "export NONINTERACTIVE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1",
-  "brew install php composer python uv go git swiftlint",
+  "brew install php composer python uv go git",
   `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-darwin-arm64.tar.gz | tar -xz -C "$HOME"`,
   `export PATH="$HOME/node-v${nodeVersion}-darwin-arm64/bin:$PATH"`,
 ].join("\n");
