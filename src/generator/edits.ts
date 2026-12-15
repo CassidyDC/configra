@@ -113,19 +113,18 @@ export function deleteAt(object: JsonObject, path: readonly string[]): JsonObjec
 }
 
 /**
- * Detects the indentation of a JSON document, defaulting to two spaces.
+ * Detects the indentation of a JSON document, or undefined when no line shows one, as in `{}`.
  */
-function detectIndent(text: string): string {
-  const match = /^([ \t]+)"/m.exec(text);
-
-  return match?.[1] ?? "  ";
+function detectIndent(text: string): string | undefined {
+  return /^([ \t]+)"/m.exec(text)?.[1];
 }
 
 /**
  * Serializes JSON with the original document's indentation, line endings, final newline, and byte-order mark.
+ * `newIndent` is the indentation for a new document and for an original that shows none.
  */
 export function serializeJson(value: JsonValue, original?: string, newIndent = "  "): string {
-  const indent = original ? detectIndent(original) : newIndent;
+  const indent = detectIndent(original ?? "") ?? newIndent;
   const eol = original?.includes("\r\n") ? "\r\n" : "\n";
   const mark = original?.startsWith(byteOrderMark) ? byteOrderMark : "";
   const text = JSON.stringify(value, null, indent);

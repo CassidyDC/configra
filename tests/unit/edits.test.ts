@@ -27,6 +27,12 @@ describe("JSON edits", () => {
   it("keeps the original indentation and line endings", () => {
     expect(serializeJson({ a: 1 }, '{\r\n\t"b": 2\r\n}\r\n')).toBe('{\r\n\t"a": 1\r\n}\r\n');
   });
+
+  it("uses the given indentation when the original shows none", () => {
+    expect(serializeJson({ a: 1 }, "{}\n", "\t")).toBe('{\n\t"a": 1\n}\n');
+    expect(serializeJson({ a: 1 }, '{"b":2}', "\t")).toBe('{\n\t"a": 1\n}\n');
+    expect(serializeJson({ a: 1 }, '{\n  "b": 2\n}\n', "\t")).toBe('{\n  "a": 1\n}\n');
+  });
 });
 
 describe("line edits", () => {
