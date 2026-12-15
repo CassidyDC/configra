@@ -4,13 +4,13 @@ This is the working plan for publishing the first release. It holds the features
 
 ## Current state
 
-Recorded on 2026-12-15.
+Recorded on 2026-12-16.
 
 - Milestones A to L of the rebuild plan are complete, and every defect in the archived [defects.md](../archive/defects.md) is fixed.
 - `refactor` has draft PR #1 into `main` open. Nothing is merged, staged, or published.
 - The [test and release gates](../archive/rebuild-plan.md#test-and-release-gates) passed on `95d6970`, as the rebuild plan's "Launch gates passed" decision records. CI and the consumer workflow passed on `956a780` too, which changed only the rebuild plan.
-- The [features before the release](#features-before-the-release) are in progress, and their [Progress](#progress) list shows which have landed. Steps 1 to 8 have passed, and steps 9 to 11 are committed on `refactor`. `npm run test:vm` passed on all three targets up to step 8, at `1bc0f16`. Steps 9 to 11 wait for all three targets, and step 10 also for the consumer workflow's macOS job. Those steps changed the source, so the launch gates that passed on `95d6970` no longer cover what `0.1.0` ships, and step 12 runs them again before milestone M.
-- CI's Windows cells pass on `57a91d4`, with the fix from `9f0df7d` for a Windows path in the Django example. The consumer workflow's Windows cells now split the test files over four runners, with PHP's `fileinfo` turned on for Laravel.
+- The [features before the release](#features-before-the-release) are in progress, and their [Progress](#progress) list shows which have landed. Steps 1 to 9 have passed, and steps 10 and 11 are committed on `refactor`. `npm run test:vm` passed on all three targets with steps 9 to 11, at `42abce3`, where Ubuntu's file-linter cases passed in a run of their own after a fix to the test. Step 10 waits for the consumer workflow's macOS job, which GitHub had no runner for on `57a91d4`, and step 11 for the workflow's Windows cells, where the file linters haven't run yet. Those steps changed the source, so the launch gates that passed on `95d6970` no longer cover what `0.1.0` ships, and step 12 runs them again before milestone M.
+- CI's Windows cells pass on `57a91d4`, with the fix from `9f0df7d` for a Windows path in the Django example. The consumer workflow's Windows cells now split the test files over four runners, and on `57a91d4` they passed except for the Laravel case. Larastan misread `config/` there, because the runner's temporary directory has a short name. `349df88` runs that case from the long path, and no Windows cell has run it yet, so step 5's Laravel preset is still unconfirmed on Windows.
 - Devella's stage 5 has started and is uncommitted in its checkout, whose `HEAD` is `5e5177c`. That commit and the two before it, `2364fe8` and `e5bdc34`, change only Devella's plan, on top of `52573d3`. The gate command that step 12 names, `npm run test:vm -- --configra <tarball>`, isn't in a Devella commit yet.
 - The rebuild plan's [decisions](../archive/rebuild-plan.md#decisions) still apply where this plan's decisions don't replace them, in particular "Release order", "First publish", "Image history", and "Release jobs". This plan replaces two parts of its "Devella integration" decision: the plugin and theme presets, the nested layout, and the minimum versions ship in `0.1.0`, and Devella settles conflicts with `--decision` instead of taking over the terminal.
 
@@ -32,7 +32,7 @@ Check a step when its verification passes, and add the date.
 - [x] 6. Web frontend presets and Vite (2026-12-15)
 - [x] 7. WordPress builds (2026-12-15)
 - [x] 8. Python and Django presets (2026-12-15)
-- [ ] 9. Go, Rust, Tauri, and Wails presets
+- [x] 9. Go, Rust, Tauri, and Wails presets (2026-12-16)
 - [ ] 10. macOS app preset
 - [ ] 11. Opt-in file linters
 - [ ] 12. Launch gates
