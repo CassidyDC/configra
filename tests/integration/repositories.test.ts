@@ -6,7 +6,7 @@
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { devellaSelections, devellaSite } from "../fixtures/wordpress.js";
+import { devellaSelections, devellaSite, fullSite } from "../fixtures/wordpress.js";
 import { runJson, tempProject } from "../helpers.js";
 
 /**
@@ -92,7 +92,28 @@ describe("nested Git repositories", () => {
     expect(savedConfig(root).repositories).toBeUndefined();
   });
 
-  it("records none in a WordPress site", async () => {
+  it("saves the ones inside a WordPress site's selected directories and excludes them from every tool", async () => {
+    const shop = "wp-content/plugins/shop";
+    const root = tempProject({
+      ...fullSite(),
+      [`${shop}/library/.git/HEAD`]: "ref: refs/heads/main\n",
+      [`${shop}/library/index.js`]: "const  messy = {a:1}\n",
+      "wp-content/plugins/standalone/.git/HEAD": "ref: refs/heads/main\n",
+    });
+    const result = await runJson(["init", "--project", "wordpress-site", "--package", shop], root);
+
+    expect(result.code, JSON.stringify(result.document.diagnostics)).toBe(0);
+    expect(savedConfig(root).repositories).toEqual([`${shop}/library`]);
+
+    for (const path of [".prettierignore", ".configra/eslint.mjs", ".configra/phpcs.xml", ".configra/phpstan.neon"]) {
+      expect(readFileSync(join(root, path), "utf8"), path).toContain(`${shop}/library/`);
+    }
+
+    expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain(`"${shop}/library/**"`);
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+  });
+
+  it("records none outside a WordPress site's selected directories", async () => {
     const root = tempProject({
       ...devellaSite(),
       "wp-content/plugins/standalone/.git/HEAD": "ref: refs/heads/main\n",

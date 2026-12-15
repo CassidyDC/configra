@@ -990,10 +990,10 @@ export function planWorkflow(
 }
 
 /**
- * Adds the nested Git repositories discovery found to the saved ones of a project whose checks cover the
- * whole tree, so every check skips them. A WordPress site checks only its selected packages, so it records
- * none. Saved entries are never dropped, and a discovered path the generated ignore rules can't hold gets a
- * warning instead.
+ * Adds the nested Git repositories discovery found to the saved ones, so every check skips them. A
+ * WordPress site checks only its selected packages, so it records only the repositories inside its selected
+ * directories, in either layout. Saved entries are never dropped, and a discovered path the generated ignore
+ * rules can't hold gets a warning instead.
  */
 function savedRepositories(
   selections: Selections,
@@ -1001,12 +1001,10 @@ function savedRepositories(
 ): { paths: string[]; diagnostics: Diagnostic[] } {
   const paths = [...selections.repositories];
   const diagnostics: Diagnostic[] = [];
-  const nested = selections.layout === "nested" ? selections.packages.filter((path) => !isPackageFile(path)) : [];
+  const directories = selections.packages.filter((path) => !isPackageFile(path));
 
-  // A site's own checks cover only its root files and selected single files, so it records the
-  // repositories inside its nested packages, whose checks cover their whole directories.
   const checked = (path: string) =>
-    !projects[selections.project].usesPackages || nested.some((directory) => path.startsWith(`${directory}/`));
+    !projects[selections.project].usesPackages || directories.some((directory) => path.startsWith(`${directory}/`));
 
   for (const path of discovered.filter(checked)) {
     const problem = unsupportedPathCharacter(path);
