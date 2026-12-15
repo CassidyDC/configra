@@ -10,6 +10,7 @@ import type {
   LayoutId,
   PresetId,
   PythonInstaller,
+  SqlDialect,
   StandardId,
   ToolId,
   UiId,
@@ -43,6 +44,7 @@ export type {
   PresetId,
   PythonInstaller,
   Severity,
+  SqlDialect,
   StandardId,
   ToolId,
   UiId,
@@ -95,6 +97,13 @@ export interface XcodeSelections {
 }
 
 /**
+ * The dialect SQLFluff reads the project's SQL files in.
+ */
+export interface SqlSelections {
+  dialect?: SqlDialect;
+}
+
+/**
  * The settings one package of a nested layout sets for itself. Everything it leaves out comes from the
  * nearest selected package that contains it, or from the project.
  */
@@ -108,6 +117,7 @@ export interface PackageOverrides {
   php?: { targetVersion?: string; phpstanLevel?: number };
   python?: PythonSelections;
   xcode?: XcodeSelections;
+  sql?: SqlSelections;
   wordpress?: { minimumVersion?: string };
 }
 
@@ -146,6 +156,7 @@ export interface Selections {
   php: { targetVersion?: string; phpstanLevel?: number; scanDirectories: { remove: string[] } };
   python: PythonSelections;
   xcode: XcodeSelections;
+  sql: SqlSelections;
   wordpress: { minimumVersion?: string; packages: Record<string, WordPressPackageSettings> };
   decisions: Record<string, "retain">;
 }
@@ -387,6 +398,17 @@ export interface XcodeSettings extends XcodeSelections {
 }
 
 /**
+ * The TOML tools a directory already sets up, which Tombi's own configuration would undo or hide.
+ */
+export interface TomlSetup {
+  /** Taplo's configuration file. */
+  taplo?: string;
+
+  /** Whether `pyproject.toml` has a `[tool.tombi]` table, which Tombi ignores next to a `tombi.toml`. */
+  tombiTable: boolean;
+}
+
+/**
  * Settings resolved once per plan from the selections and the captured project snapshot, then shared by
  * every tool renderer. Renderers never read the filesystem or run processes themselves.
  */
@@ -470,6 +492,9 @@ export interface ResolvedSettings {
 
   /** The directory's Xcode setup. */
   xcode: XcodeSettings;
+
+  /** The TOML tools the directory already sets up. */
+  tomlSetup: TomlSetup;
 
   /** Glob prefixes for check scopes: `**\/` for the whole project, a directory path, or `` for root files only. */
   scopePrefixes: string[];

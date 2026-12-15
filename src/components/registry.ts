@@ -10,6 +10,7 @@ import { projects } from "./projects/index.js";
 import { agentsMdTool } from "./tools/agents-md.js";
 import { actionlintTool } from "./tools/actionlint.js";
 import { commitlintTool } from "./tools/commitlint.js";
+import { cspellTool } from "./tools/cspell.js";
 import { editorconfigTool } from "./tools/editorconfig.js";
 import { eslintTool } from "./tools/eslint.js";
 import { gitattributesTool } from "./tools/gitattributes.js";
@@ -17,6 +18,7 @@ import { githubActionsTool } from "./tools/github-actions.js";
 import { gitignoreTool } from "./tools/gitignore.js";
 import { gofmtTool, goVetTool } from "./tools/go.js";
 import { lefthookTool } from "./tools/lefthook.js";
+import { hadolintTool, psscriptanalyzerTool, shellcheckTool, shfmtTool, sqlfluffTool } from "./tools/linters.js";
 import { markdownlintTool } from "./tools/markdownlint.js";
 import { phpCompatibilityTool } from "./tools/php/compatibility.js";
 import { phpLintTool } from "./tools/php/lint.js";
@@ -30,6 +32,7 @@ import { ruffTool } from "./tools/python/ruff.js";
 import { clippyTool, rustfmtTool } from "./tools/rust.js";
 import { stylelintScssTool, stylelintTool } from "./tools/stylelint.js";
 import { swiftFormatTool, swiftlintTool, xcodebuildTool } from "./tools/swift.js";
+import { tombiTool } from "./tools/tombi.js";
 import { tscTool } from "./tools/tsc.js";
 import type { ToolDefinition } from "./tools/types.js";
 import { viteTool } from "./tools/vite.js";
@@ -66,6 +69,13 @@ export const tools = {
   "swift-format": swiftFormatTool,
   swiftlint: swiftlintTool,
   xcodebuild: xcodebuildTool,
+  shellcheck: shellcheckTool,
+  shfmt: shfmtTool,
+  sqlfluff: sqlfluffTool,
+  hadolint: hadolintTool,
+  psscriptanalyzer: psscriptanalyzerTool,
+  tombi: tombiTool,
+  cspell: cspellTool,
   "wp-scripts": wpScriptsTool,
   "wp-build": wpBuildTool,
   webpack: webpackTool,

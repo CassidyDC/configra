@@ -21,6 +21,12 @@ const actions = [
   "shivammathur/setup-php",
 ];
 
+/** The Go programs the generated workflow installs, with the module each one comes from. */
+const goPrograms = {
+  actionlint: "github.com/rhysd/actionlint",
+  shfmt: "mvdan.cc/sh/v3",
+};
+
 /**
  * Reads one development dependency table from a fixture manifest.
  */
@@ -85,13 +91,41 @@ function readActionPins(): Record<string, { commit: string; version: string }> {
  */
 function readGoVersions(): Record<string, string> {
   const manifest = readFileSync(new URL("dev/dependency-sets/go/go.mod", root), "utf8");
-  const version = /^\s*(?:require )?github\.com\/rhysd\/actionlint (v\S+)/m.exec(manifest)?.[1];
 
-  if (version === undefined) {
-    throw new Error("dev/dependency-sets/go/go.mod doesn't require github.com/rhysd/actionlint");
-  }
+  return Object.fromEntries(
+    Object.entries(goPrograms).map(([name, module]) => {
+      const version = [...manifest.matchAll(/^\s*(?:require )?(\S+) (v\S+)/gm)].find(
+        ([, path]) => path === module,
+      )?.[2];
 
-  return { actionlint: version };
+      if (version === undefined) {
+        throw new Error(`dev/dependency-sets/go/go.mod doesn't require ${module}`);
+      }
+
+      return [name, version];
+    }),
+  );
+}
+
+/**
+ * Reads the release of each other program the generated workflow installs: SQLFluff's version, and the image
+ * that holds Hadolint.
+ */
+function readProgramVersions(): Record<string, string> {
+  const read = (path: string, pattern: RegExp) => {
+    const value = pattern.exec(readFileSync(new URL(`dev/dependency-sets/programs/${path}`, root), "utf8"))?.[1];
+
+    if (value === undefined) {
+      throw new Error(`dev/dependency-sets/programs/${path} doesn't match ${String(pattern)}`);
+    }
+
+    return value;
+  };
+
+  return {
+    hadolint: read("Dockerfile", /^FROM (hadolint\/hadolint:\S+@sha256:[0-9a-f]{64})$/m),
+    sqlfluff: read("requirements.txt", /^sqlfluff==(\S+)$/m),
+  };
 }
 
 /**
@@ -123,6 +157,8 @@ export function renderDependencyRanges(): string {
     `export const pythonRanges = ${JSON.stringify(readPythonRanges(), null, 2)} as const;`,
     "",
     `export const goVersions = ${JSON.stringify(readGoVersions(), null, 2)} as const;`,
+    "",
+    `export const programVersions = ${JSON.stringify(readProgramVersions(), null, 2)} as const;`,
     "",
     `export const actionPins = ${JSON.stringify(readActionPins(), null, 2)} as const;`,
     "",

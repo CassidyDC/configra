@@ -70,6 +70,13 @@ export const toolIds = [
   "swift-format",
   "swiftlint",
   "xcodebuild",
+  "shellcheck",
+  "shfmt",
+  "sqlfluff",
+  "hadolint",
+  "psscriptanalyzer",
+  "tombi",
+  "cspell",
   "wp-scripts",
   "wp-build",
   "webpack",
@@ -88,6 +95,40 @@ export type ToolId = (typeof toolIds)[number];
 export const pythonInstallers = ["uv", "pip"] as const;
 
 export type PythonInstaller = (typeof pythonInstallers)[number];
+
+/** The SQL dialects SQLFluff reads, with the most common ones first. */
+export const sqlDialects = [
+  "mysql",
+  "postgres",
+  "sqlite",
+  "mariadb",
+  "tsql",
+  "oracle",
+  "ansi",
+  "athena",
+  "bigquery",
+  "clickhouse",
+  "databricks",
+  "db2",
+  "doris",
+  "duckdb",
+  "exasol",
+  "flink",
+  "greenplum",
+  "hive",
+  "impala",
+  "materialize",
+  "redshift",
+  "snowflake",
+  "soql",
+  "sparksql",
+  "starrocks",
+  "teradata",
+  "trino",
+  "vertica",
+] as const;
+
+export type SqlDialect = (typeof sqlDialects)[number];
 
 /** How the commit-msg hook checks subjects. */
 export const commitMessageModes = ["plain", "conventional", "off"] as const;

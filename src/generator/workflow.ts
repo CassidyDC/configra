@@ -69,6 +69,7 @@ import { enclosingWorkspaceRoot, npmInstall } from "../platform/package-managers
 import { findEnvironment, pipInstall } from "../platform/package-managers/python.js";
 import type { ProcessRunner } from "../platform/process.js";
 import type { OutputDocument } from "../schemas/output.js";
+import { withSqlDialect } from "./linters.js";
 import { withXcodeScheme } from "./xcode.js";
 
 /**
@@ -126,6 +127,9 @@ export interface WorkflowRequest {
 
   /** The scheme the Xcode build builds. */
   xcodeScheme?: string;
+
+  /** The dialect SQLFluff reads. */
+  sqlDialect?: string;
   onConflict?: string;
 
   /** Decisions for individual conflicts from `--decision`, by conflict ID. They outrank `onConflict`. */
@@ -928,6 +932,7 @@ export function planWorkflow(
       ...(args.pythonInstaller !== undefined ? { pythonInstaller: args.pythonInstaller } : {}),
       ...(args.pythonEnvironment !== undefined ? { pythonEnvironment: args.pythonEnvironment } : {}),
       ...(args.xcodeScheme !== undefined ? { xcodeScheme: args.xcodeScheme } : {}),
+      ...(args.sqlDialect !== undefined ? { sqlDialect: args.sqlDialect } : {}),
     },
     saved,
     "node",
@@ -989,7 +994,8 @@ export function planWorkflow(
 
   // A later run keeps the installer open once a run set up the Python tools without one.
   const isSetUp = command === "update" && (saved?.tools ?? []).some((tool) => pythonTools.includes(tool));
-  const detected = { selections: withXcodeScheme(withPythonInstaller(filled, snapshot, !isSetUp), snapshot) };
+  const installed = withPythonInstaller(filled, snapshot, !isSetUp);
+  const detected = { selections: withSqlDialect(withXcodeScheme(installed, snapshot), snapshot) };
 
   const graph: PackageGraph =
     detected.selections.layout === "nested"
@@ -1007,8 +1013,8 @@ export function planWorkflow(
 
   report.diagnostics.push(...graph.diagnostics);
 
-  // Each nested package saves its preset, Python installer, and Xcode scheme with the project, so a later run doesn't
-  // detect them again, and a plugin or theme saves its text domain and prefix there, as a site's selected directories do.
+  // Each nested package saves its preset, Python installer, Xcode scheme, and SQL dialect with the project, so a later
+  // run doesn't detect them again, and a plugin or theme saves its text domain and prefix there, as a site's selected directories do.
   const selections: Selections = {
     ...detected.selections,
     overrides: {
@@ -1022,6 +1028,9 @@ export function planWorkflow(
             project: node.selections.project,
             ...savedPython(node.selections, detected.selections.overrides[node.path]),
             ...(node.selections.xcode.scheme === undefined ? {} : { xcode: node.selections.xcode }),
+
+            // A package inherits the dialect, so it saves only one of its own.
+            ...(node.selections.sql.dialect === detected.selections.sql.dialect ? {} : { sql: node.selections.sql }),
           },
         ]),
       ),

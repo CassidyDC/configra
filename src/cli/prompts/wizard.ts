@@ -12,6 +12,7 @@ import { pythonTools } from "../../components/tools/python/shared.js";
 import { discover, suggestedPackages, wordpressCandidates } from "../../generator/discover.js";
 import { hookPreflight } from "../../generator/preflight.js";
 import { suggestInstaller } from "../../generator/python.js";
+import { ownSqlDialect } from "../../generator/linters.js";
 import { sharedSchemes } from "../../generator/xcode.js";
 import { readPackageHeaders } from "../../generator/headers.js";
 import { isPackageFile, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";
@@ -72,6 +73,7 @@ function plannedAnswers(planned: PlannedWorkflow): Answers | undefined {
     agentCommits: selections.agentCommits ?? "on-request",
     python: selections.python ?? {},
     xcode: selections.xcode ?? {},
+    sql: selections.sql ?? {},
     wordpress: selections.wordpress?.packages ?? {},
   };
 }
@@ -114,9 +116,14 @@ function answersToArgs(args: ParsedArgs, answers: Answers): ParsedArgs {
   delete selected.addTools;
   delete selected.removeTools;
   delete selected.pythonInstaller;
+  delete selected.sqlDialect;
 
   if (answers.python.installer !== undefined) {
     selected.pythonInstaller = answers.python.installer;
+  }
+
+  if (answers.sql.dialect !== undefined) {
+    selected.sqlDialect = answers.sql.dialect;
   }
 
   return selected;
@@ -176,6 +183,8 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
   );
   const environmentFound = findEnvironment(root, undefined, snapshot.reader);
 
+  const dialect = ownSqlDialect(snapshot);
+
   const discovery: Discovery = {
     ...found,
     candidatesUnder: (base) => wordpressCandidates(snapshot, base),
@@ -190,6 +199,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
       requirementsFile: developmentRequirements((path) => snapshot.exists(path)),
     },
     schemes: sharedSchemes(snapshot),
+    ...(dialect === undefined ? {} : { sqlDialect: dialect }),
   };
 
   const fallback: PresetId = (context.args.project as PresetId | undefined) ?? discovery.project;
@@ -197,7 +207,17 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
 
   prompter.intro(command === "init" ? "Set up Configra" : "Change the Configra setup");
 
-  for (const step of ["project", "packages", "nested", "layout", "customize", "python", "xcode", "names"] as const) {
+  for (const step of [
+    "project",
+    "packages",
+    "nested",
+    "layout",
+    "customize",
+    "python",
+    "xcode",
+    "sql",
+    "names",
+  ] as const) {
     if (!asksStep(step, answers, discovery) || isSettled(step, answers, discovery)) {
       continue;
     }

@@ -26,6 +26,7 @@ export interface ParsedArgs {
   pythonInstaller?: string;
   pythonEnvironment?: string;
   xcodeScheme?: string;
+  sqlDialect?: string;
   interactive: boolean;
   yes: boolean;
   onConflict?: string;
@@ -62,6 +63,7 @@ const selectionFlags = [
   "python-installer",
   "python-environment",
   "xcode-scheme",
+  "sql-dialect",
 ];
 
 /**
@@ -270,6 +272,7 @@ export function parseCliArgs(argv: readonly string[]): ParseResult {
   assign("pythonInstaller", str("python-installer"));
   assign("pythonEnvironment", str("python-environment"));
   assign("xcodeScheme", str("xcode-scheme"));
+  assign("sqlDialect", str("sql-dialect"));
   assign("onConflict", str("on-conflict"));
 
   const decisionValues = list("decision");

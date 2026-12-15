@@ -11,6 +11,7 @@ import {
   layoutIds,
   presetIds,
   pythonInstallers,
+  sqlDialects,
   standardIds,
   toolIds,
   uiIds,
@@ -297,6 +298,15 @@ export const options: OptionSpec[] = [
     commands: workflow,
     description: "Select the scheme the xcodebuild tool builds. Pass --xcode-scheme= to clear it.",
     defaultText: "the only scheme the project shares",
+  },
+  {
+    name: "sql-dialect",
+    type: "string",
+    placeholder: "<dialect>",
+    commands: workflow,
+    description: "Select the dialect the sqlfluff tool reads.",
+    values: sqlDialects,
+    defaultText: "the one the project's .sqlfluff names",
   },
   {
     name: "interactive",

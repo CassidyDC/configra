@@ -38,6 +38,7 @@ import {
   layoutIds,
   presetIds,
   pythonInstallers,
+  sqlDialects,
   standardIds,
   toolIds,
   uiIds,
@@ -75,6 +76,9 @@ export interface SelectionInput {
 
   /** The scheme the Xcode build builds. An empty value clears the saved one. */
   xcodeScheme?: string;
+
+  /** The dialect SQLFluff reads. */
+  sqlDialect?: string;
 }
 
 export interface NormalizeResult {
@@ -552,6 +556,17 @@ export function normalizeSelections(
   const python = pythonSelections(input, saved?.python, diagnostics);
   const scheme = input.xcodeScheme ?? saved?.xcode?.scheme ?? "";
 
+  const dialectValue = input.sqlDialect ?? saved?.sql?.dialect;
+  const dialect = sqlDialects.find((id) => id === dialectValue);
+
+  if (dialectValue !== undefined && dialect === undefined) {
+    diagnostics.push({
+      code: "SELECTION_UNKNOWN_ID",
+      severity: "error",
+      message: `Unknown SQL dialect "${dialectValue}". Use ${sqlDialects.slice(0, -1).join(", ")}, or ${String(sqlDialects.at(-1))}.`,
+    });
+  }
+
   if (scheme !== "" && !isSchemeName(scheme)) {
     diagnostics.push({
       code: "SELECTION_INVALID_XCODE_SCHEME",
@@ -597,6 +612,7 @@ export function normalizeSelections(
       },
       python,
       xcode: scheme === "" ? {} : { scheme },
+      sql: dialect === undefined ? {} : { dialect },
       wordpress: {
         ...(saved?.wordpress?.minimumVersion ? { minimumVersion: saved.wordpress.minimumVersion } : {}),
         packages: Object.fromEntries(Object.entries(wordpressPackages).filter(([path]) => namedPaths.includes(path))),
@@ -675,6 +691,10 @@ export function toSavedConfig(selections: Selections, schemaUrl: string): SavedC
 
   if (selections.xcode.scheme !== undefined) {
     config.xcode = selections.xcode;
+  }
+
+  if (selections.sql.dialect !== undefined) {
+    config.sql = selections.sql;
   }
 
   const wordpress = {

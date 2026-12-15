@@ -12,6 +12,7 @@ import {
   layoutIds,
   presetIds,
   pythonInstallers,
+  sqlDialects,
   toolIds,
   uiIds,
   type LanguageId,
@@ -67,6 +68,11 @@ const xcodeSchema = Type.Object(
   { additionalProperties: false },
 );
 
+const sqlSchema = Type.Object(
+  { dialect: Type.Optional(literals(sqlDialects, "The dialect the sqlfluff tool reads.")) },
+  { additionalProperties: false },
+);
+
 const phpstanLevel = Type.Integer({ minimum: 0, maximum: 10 });
 const wordpressMinimumVersion = Type.String({ pattern: "^\\d+\\.\\d+(\\.\\d+)?$" });
 
@@ -99,6 +105,7 @@ const overridesSchema = Type.Object(
     ),
     python: Type.Optional(pythonSchema),
     xcode: Type.Optional(xcodeSchema),
+    sql: Type.Optional(sqlSchema),
     wordpress: Type.Optional(
       Type.Object({ minimumVersion: Type.Optional(wordpressMinimumVersion) }, { additionalProperties: false }),
     ),
@@ -208,6 +215,7 @@ export const configSchema = Type.Object(
     ),
     python: Type.Optional(pythonSchema),
     xcode: Type.Optional(xcodeSchema),
+    sql: Type.Optional(sqlSchema),
     wordpress: Type.Optional(
       Type.Object(
         {

@@ -60,6 +60,11 @@ function renderEditorConfig(settings: ResolvedSettings): string {
     lines.push("", "[*.rs]", "indent_size = 4", "indent_style = space", "max_line_length = 100");
   }
 
+  // shfmt reads these two here. Both follow Google's shell style, and shfmt's own defaults do neither.
+  if (settings.tools.includes("shfmt")) {
+    lines.push("", "[*.{sh,bash}]", "binary_next_line = true", "switch_case_indent = true");
+  }
+
   // Xcode's own indentation, which swift-format gets here too, and Xcode writes its own files as it likes.
   if (settings.selections.languages.includes("swift")) {
     if (formatting.indentStyle === "tab" || formatting.indentSize !== 4) {

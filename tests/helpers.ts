@@ -75,6 +75,11 @@ export const fakeRunner: ProcessRunner = {
       xcrun: "6.4.4",
       xcodebuild: "Xcode 26.4\nBuild version 17E190",
       swiftlint: "0.63.2",
+      shellcheck: "ShellCheck - shell script analysis tool\nversion: 0.12.0\nlicense: GNU General Public License",
+      shfmt: "v3.15.0",
+      sqlfluff: "sqlfluff, version 4.6.0",
+      hadolint: "Haskell Dockerfile Linter 2.16.1",
+      pwsh: "1.25.0",
     };
 
     // A virtual environment's own interpreter, and its pip.

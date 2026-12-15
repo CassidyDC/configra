@@ -50,7 +50,7 @@ Run `npm run check` before committing. It runs `npm run typecheck`, `npm run lin
 
 - Configra manages this repository's EditorConfig, Prettier, markdownlint, ESLint, and Lefthook setup. Don't edit `.configra/`, `.editorconfig`, or `lefthook.yml` by hand.
 - Change shared settings, such as the line width and exclusions, in `.configra/config.json`, then run `npm run build` and `node dist/cli/index.js update`. Put repository-specific rules in `eslint.config.js`, `prettier.config.js`, `.markdownlint-cli2.mjs`, and `lefthook-project.yml`.
-- `dev/dependency-sets/` holds the npm, Composer, and Python packages each standard installs and the Go programs the generated workflow installs, and Dependabot proposes updates to them. The generated workflow pins its actions to the commits `.github/workflows/` uses, which Dependabot updates too. On an update's branch, run `npm run generate:ranges` to regenerate `src/components/dependency-ranges.ts` and `npm run examples:update` to regenerate `examples/` and `tests/scenarios/`, then run `npm run check` and `npm run test:vm`, and commit the results. Until both run, the tests fail.
+- `dev/dependency-sets/` holds the npm, Composer, and Python packages each standard installs and the Go programs, SQLFluff, and the Hadolint image the generated workflow installs, and Dependabot proposes updates to them. The generated workflow pins its actions to the commits `.github/workflows/` uses, which Dependabot updates too. On an update's branch, run `npm run generate:ranges` to regenerate `src/components/dependency-ranges.ts` and `npm run examples:update` to regenerate `examples/` and `tests/scenarios/`, then run `npm run check` and `npm run test:vm`, and commit the results. Until both run, the tests fail.
 
 ## Commits
 

@@ -79,12 +79,30 @@ jobs:
       - name: Install the minimum npm
         if: matrix.versions.npm
         run: npm install --global --ignore-scripts npm@${{ matrix.versions.npm }}
-      - name: Install actionlint
+      - name: Install actionlint and shfmt
         shell: bash
         working-directory: dev/dependency-sets/go
         run: |
           go install tool
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # Both runners have PowerShell 7 with PSScriptAnalyzer, and Ubuntu's has ShellCheck. shfmt came with actionlint.
+      - name: Install the file linters
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/linters"
+          cd "$RUNNER_TEMP/linters"
+          hadolint=https://github.com/hadolint/hadolint/releases/latest/download
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -fsSL "$hadolint/hadolint-windows-x86_64.exe" -o hadolint.exe
+            curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.zip -o shellcheck.zip
+            unzip -q shellcheck.zip
+          else
+            curl -fsSL "$hadolint/hadolint-linux-x86_64" -o hadolint
+            chmod +x hadolint
+          fi
+          uv tool install sqlfluff
+          echo "$RUNNER_TEMP/linters" >> "$GITHUB_PATH"
+          uv tool dir --bin >> "$GITHUB_PATH"
       - run: npm --version
       - run: npm run test:consumer -- --shard=${{ matrix.runner.shard }}
 

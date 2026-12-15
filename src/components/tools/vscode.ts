@@ -17,6 +17,8 @@ const phpcsExtension = "ValeryanM.vscode-phpsab";
 const goExtension = "golang.go";
 const rustExtension = "rust-lang.rust-analyzer";
 const swiftExtension = "swiftlang.swift-vscode";
+const tombiExtension = "tombi-toml.tombi";
+const shfmtExtension = "mkhl.shfmt";
 const pintExtension = "open-southeners.laravel-pint";
 
 /** The extension each tool's editor support comes from. */
@@ -39,6 +41,13 @@ const extensions: Partial<Record<ToolId, string>> = {
   clippy: rustExtension,
   "swift-format": swiftExtension,
   swiftlint: "vknabel.vscode-swiftlint",
+  shellcheck: "timonwong.shellcheck",
+  shfmt: shfmtExtension,
+  sqlfluff: "sqlfluff.vscode-sqlfluff",
+  hadolint: "exiasr.hadolint",
+  psscriptanalyzer: "ms-vscode.powershell",
+  tombi: tombiExtension,
+  cspell: "streetsidesoftware.code-spell-checker",
   actionlint: "GitHub.vscode-github-actions",
   "github-actions": "GitHub.vscode-github-actions",
 };
@@ -103,6 +112,8 @@ function editorSettings(setups: Setups): Array<[key: string[], value: JsonValue]
     ["gofmt", "go", goExtension],
     ["rustfmt", "rust", rustExtension],
     ["swift-format", "swift", swiftExtension],
+    ["shfmt", "shellscript", shfmtExtension],
+    ["tombi", "toml", tombiExtension],
   ] as const) {
     if (uses(setups, tool)) {
       entries.push([[`[${language}]`, "editor.defaultFormatter"], extension]);
