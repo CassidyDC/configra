@@ -9,8 +9,8 @@
  * starts, changes, or deletes a VM it didn't create.
  *
  * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one. `-- ubuntu-minimum`
- * runs Ubuntu with the lowest supported PHP and Composer, 7.4 and 2.7.0, as the consumer workflow's minimum
- * cell does. `-- macos-quickstart` runs `dev/scripts/quickstart.sh` on macOS instead of the tests: the
+ * runs Ubuntu with the lowest supported npm, PHP, and Composer, 11.0.0, 7.4, and 2.7.0, as the consumer
+ * workflow's minimum cell does. `-- macos-quickstart` runs `dev/scripts/quickstart.sh` on macOS instead of the tests: the
  * README's quickstart from the packed tarball in a terminal, with real commits through the generated hooks.
  * Node.js is always the lowest supported release.
  * Each VM's output is also written to `.cache/test-vm/<os>.log`.
@@ -25,6 +25,10 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const nodeVersion = "24.15.0";
+
+/** The lowest supported npm, `minimums.npm` in `src/constants.ts`, which is older than the one Node.js bundles. */
+const minimumNpm = "11.0.0";
+
 const shareName = "configra";
 
 interface Target {
@@ -126,7 +130,7 @@ const targets: Target[] = [
     cpu: 4,
     share: `/mnt/shared/${shareName}`,
     provision: ubuntuProvision("7.4", "2.7.0"),
-    commands: runTests,
+    commands: [`npm install --global npm@${minimumNpm}`, `test "$(npm --version)" = ${minimumNpm}`, ...runTests],
   },
 ];
 
