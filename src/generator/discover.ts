@@ -289,14 +289,35 @@ export function hasTypeDependentScripts(snapshot: Snapshot, ignored: ReadonlySet
 }
 
 /**
+ * Returns whether the directory's `package.json` depends on an npm package.
+ */
+function dependsOn(snapshot: Snapshot, name: string): boolean {
+  const manifest = readJson(snapshot, "package.json");
+
+  return [manifest?.dependencies, manifest?.devDependencies].some(
+    (dependencies) => dependencies !== null && typeof dependencies === "object" && name in dependencies,
+  );
+}
+
+/**
  * Returns the preset a directory's manifests name: Laravel for an application that requires the framework,
- * PHP or Node.js for a directory with only that one's manifest, and none when they don't settle it.
+ * Next.js for one that depends on it, a web frontend for one whose page Vite serves, PHP or Node.js for a directory with only that one's
+ * manifest, and none when they don't settle it.
  */
 export function detectPackagePreset(snapshot: Snapshot): PresetId | undefined {
   const requires = readJson(snapshot, "composer.json")?.require;
 
   if (requires !== null && typeof requires === "object" && "laravel/framework" in requires) {
     return "laravel";
+  }
+
+  if (dependsOn(snapshot, "next")) {
+    return "nextjs";
+  }
+
+  // Vite also builds libraries and runs tests. With an index.html at the root, it serves an app.
+  if (dependsOn(snapshot, "vite") && snapshot.exists("index.html")) {
+    return "web-frontend";
   }
 
   const php = snapshot.exists("composer.json");

@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Contribution, ResolvedSettings, Selections, ToolId } from "../../../src/contracts.js";
 import { tools } from "../../../src/components/registry.js";
+import type { ToolDefinition } from "../../../src/components/tools/types.js";
 import { resolveSettings } from "../../../src/generator/resolve.js";
 import { toolIds } from "../../../src/ids.js";
 import { memorySnapshot, selectionsFor } from "../../fixtures/memory.js";
 
 const shop = "wp-content/plugins/shop";
+
+/** The only presets a tool works with, when it doesn't work with every one. */
+const presetsOf = (id: ToolId) => (tools[id] as ToolDefinition).presets;
 
 /** A site that selects every tool a site can use, so each renderer runs. */
 const everything = (): Selections =>
@@ -14,7 +18,7 @@ const everything = (): Selections =>
     packages: [shop],
     languages: ["javascript", "typescript", "css", "scss", "php"],
     ui: ["react"],
-    tools: toolIds.filter((id) => id !== "pint"),
+    tools: toolIds.filter((id) => presetsOf(id)?.includes("wordpress-site") !== false),
     commitMessages: "conventional",
   });
 
@@ -49,7 +53,11 @@ function content(contribution: Contribution, path: string): string {
 
 describe("tool renderers", () => {
   it.each(toolIds)("%s contributes only its own items, and its entry files load Configra's", (id) => {
-    const selections = id === "pint" ? selectionsFor({ project: "laravel" }) : everything();
+    const presets = presetsOf(id);
+    const selections =
+      presets === undefined || presets.includes("wordpress-site")
+        ? everything()
+        : selectionsFor({ project: presets[0] as string, addTools: [id] });
     const contribution = render(id, settingsFor(selections));
     const items = [...contribution.files, ...contribution.lines, ...contribution.fields, ...contribution.competing];
 

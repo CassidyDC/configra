@@ -70,6 +70,8 @@ function renderTsconfig(settings: ResolvedSettings): string {
         ] as Array<[string, string | string[]]>)
       : ([["module", "NodeNext"]] as Array<[string, string]>)),
     ...(settings.selections.ui.includes("react") ? ([["jsx", "react-jsx"]] as Array<[string, string]>) : []),
+    // Vite's types cover what it adds, such as imported CSS files and `import.meta.env`.
+    ...(settings.tools.includes("vite") ? ([["types", ["vite/client"]]] as Array<[string, string[]]>) : []),
     ["strict", true],
     ["noEmit", true],
     ["skipLibCheck", true],

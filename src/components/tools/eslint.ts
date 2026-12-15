@@ -263,6 +263,39 @@ function renderWordPress(settings: ResolvedSettings, entryFile: string): string 
 }
 
 /**
+ * Renders the configuration for a Next.js application from `eslint-config-next`, which brings the React,
+ * import, and accessibility rules with it.
+ */
+function renderNext(settings: ResolvedSettings, entryFile: string): string {
+  const typescript = settings.selections.languages.includes("typescript");
+
+  return [
+    `// ${managedHeader(entryFile)}`,
+    "",
+    ...gitignoreImports,
+    'import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";',
+    'import nextVitals from "eslint-config-next/core-web-vitals";',
+    ...(typescript ? ['import nextTypescript from "eslint-config-next/typescript";'] : []),
+    "",
+    gitignoreConstant,
+    "",
+    "export default defineConfig([",
+    ...ignoreBlocks(settings),
+    "  nextVitals,",
+    ...(typescript ? ["  nextTypescript,"] : []),
+    "]);",
+    "",
+  ].join("\n");
+}
+
+/**
+ * Returns whether ESLint uses Next.js's own config, which takes the place of the community rules.
+ */
+function usesNextConfig(settings: ResolvedSettings): boolean {
+  return settings.selections.project === "nextjs" && scriptStandard(settings) === "community";
+}
+
+/**
  * Renders the project-owned entry file, created once.
  */
 function renderEntryFile(managed: string): string {
@@ -325,14 +358,19 @@ export const eslintTool: ToolDefinition = {
     const typescript = (settings.extensions.typescript ?? []).length > 0;
     const react = settings.selections.ui.includes("react");
     const vue = settings.selections.ui.includes("vue");
+    const next = usesNextConfig(settings);
 
     contribution.files.push(
       {
         tool: "eslint",
         path: managed,
         ownership: "file",
-        content: standard === "wordpress" ? renderWordPress(settings, entryFile) : renderCommunity(settings, entryFile),
-        reason: `ESLint rules for the ${standard} standard`,
+        content: next
+          ? renderNext(settings, entryFile)
+          : standard === "wordpress"
+            ? renderWordPress(settings, entryFile)
+            : renderCommunity(settings, entryFile),
+        reason: next ? "Next.js's own ESLint config" : `ESLint rules for the ${standard} standard`,
       },
       {
         tool: "eslint",
@@ -344,8 +382,9 @@ export const eslintTool: ToolDefinition = {
       },
     );
 
-    const dependencies =
-      standard === "wordpress"
+    const dependencies = next
+      ? ["eslint", "eslint-config-next", ...(typescript ? ["typescript"] : [])]
+      : standard === "wordpress"
         ? ["eslint", "@wordpress/eslint-plugin", ...(typescript ? ["typescript"] : [])]
         : [
             "eslint",
@@ -360,7 +399,7 @@ export const eslintTool: ToolDefinition = {
 
     contribution.fields.push(
       ...dependencies.map((name) => ({
-        ...npmDependency("eslint", name, settings.npmRange(name, standard)),
+        ...npmDependency("eslint", name, settings.npmRange(name, name === "eslint-config-next" ? "nextjs" : standard)),
         ...(name === "typescript" ? { newerNote: newerTypeScript } : {}),
       })),
     );

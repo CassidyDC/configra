@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { presetIds } from "../../src/ids.js";
 import { parseCliArgs } from "../../src/cli/args.js";
 
 describe("parseCliArgs", () => {
@@ -121,6 +122,6 @@ describe("parseCliArgs", () => {
   it("validates single-value options against the registry", () => {
     const result = parseCliArgs(["init", "--project", "rails"]);
 
-    expect(!result.ok && result.diagnostics[0]?.message).toContain("node, php, laravel, wordpress-site");
+    expect(!result.ok && result.diagnostics[0]?.message).toContain(presetIds.join(", "));
   });
 });

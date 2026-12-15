@@ -350,6 +350,6 @@ export interface ResolvedSettings {
   scopePrefixes: string[];
 
   /** Development dependency ranges for the given standard. */
-  npmRange: (name: string, standard?: StandardId) => string;
+  npmRange: (name: string, set?: StandardId | "nextjs") => string;
   composerRange: (name: string, set?: StandardId | "laravel") => string;
 }

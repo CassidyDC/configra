@@ -19,7 +19,9 @@ const scriptPurposes: ReadonlyArray<[script: string, purpose: string]> = [
   ["lint:fix", "apply the fixes the linters can make."],
   ["format:check", "check the formatting without changing files."],
   ["format", "format the files."],
+  ["dev", "start the development server."],
   ["build", "build the project."],
+  ["preview", "serve the last build."],
   ["test", "run the tests."],
 ];
 
@@ -63,12 +65,12 @@ function sentence(items: readonly string[]): string {
 const code = (text: string) => `\`${text}\``;
 
 /**
- * Names a setup's preset and languages, such as `Node.js, with JavaScript and CSS`.
+ * Names a setup's preset and languages, such as `the Node.js preset, with JavaScript and CSS`.
  */
 function describe({ selections }: ResolvedSettings): string {
   const named = selections.languages.map((id) => languages[id].label);
 
-  return `${projects[selections.project].label}${named.length > 0 ? `, with ${sentence(named)}` : ""}`;
+  return `the ${projects[selections.project].label} preset${named.length > 0 ? `, with ${sentence(named)}` : ""}`;
 }
 
 /**
@@ -91,7 +93,7 @@ function modules(settings: ResolvedSettings): string[] {
  */
 function layout(settings: ResolvedSettings, packages: readonly PackageChecks[]): string[] {
   const { selections } = settings;
-  const root = [`The project root is set up for ${describe(settings)}.`, ...modules(settings)];
+  const root = [`The project root uses ${describe(settings)}.`, ...modules(settings)];
 
   if (packages.length > 0) {
     return [

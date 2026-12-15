@@ -41,6 +41,7 @@ export const diagnosticCatalog = {
   SELECTION_TOOL_NEEDS_LANGUAGE: "A selected tool needs a language that isn't selected.",
   SELECTION_UI_NEEDS_LANGUAGE: "A UI framework needs JavaScript or TypeScript.",
   SELECTION_UI_STANDARD_UNSUPPORTED: "A UI framework isn't set up for the selected JavaScript standard.",
+  SELECTION_UI_PRESET_UNSUPPORTED: "A UI framework doesn't work with the project preset.",
   SELECTION_COMMITLINT_NEEDS_CONVENTIONAL: "commitlint is selected with a commit-message mode other than conventional.",
   SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK: "A commit-message mode is set without the lefthook tool.",
   SELECTION_PACKAGES_UNSUPPORTED: "Packages were selected for a preset that doesn't use them.",

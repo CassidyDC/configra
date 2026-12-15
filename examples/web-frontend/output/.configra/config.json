@@ -1,0 +1,32 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "web-frontend",
+  "languages": [
+    "typescript",
+    "css",
+    "scss"
+  ],
+  "ui": [
+    "react"
+  ],
+  "standards": {
+    "typescript": "community",
+    "css": "community",
+    "scss": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "tsc",
+    "stylelint",
+    "vite",
+    "lefthook",
+    "github-actions"
+  ],
+  "commitMessages": "plain"
+}

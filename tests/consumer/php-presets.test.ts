@@ -8,10 +8,8 @@ import spawn from "cross-spawn";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { run } from "../../src/cli/main.js";
-import type { OutputDocument } from "../../src/cli/output/document.js";
-import { systemRunner } from "../../src/platform/process.js";
-import { tempProject, writeFiles } from "../helpers.js";
+import { tempProject } from "../helpers.js";
+import { configra, exec, expectFailures, expectPass, expectScriptsPass } from "./commands.js";
 
 const phpVersion = spawn.sync("php", ["-r", "echo PHP_VERSION_ID;"], { encoding: "utf8" });
 const hasPhp = phpVersion.status === 0 && spawn.sync("composer", ["--version"]).status === 0;
@@ -22,62 +20,6 @@ const skipPhp = !hasPhp && process.env.CONFIGRA_EXPECT_PROGRAMS !== "1";
 // Laravel 13 needs PHP 8.3, which is newer than the lowest version Configra supports.
 const skipLaravel = skipPhp || (hasPhp && Number(phpVersion.stdout) < 80300);
 
-/**
- * Runs a command in the project without a shell and returns its status and output.
- */
-function exec(root: string, command: string, ...args: string[]): { status: number | null; output: string } {
-  const result = spawn.sync(command, args, { cwd: root, encoding: "utf8" });
-
-  return { status: result.status, output: `${result.stdout}${result.stderr}` };
-}
-
-/**
- * Runs a command and expects it to pass.
- */
-function pass(root: string, command: string, ...args: string[]): void {
-  const result = exec(root, command, ...args);
-
-  expect(result.status, `${[command, ...args].join(" ")}: ${result.output}`).toBe(0);
-}
-
-/**
- * Runs Configra in-process with real executables and expects it to succeed.
- */
-async function configra(root: string, ...argv: string[]): Promise<OutputDocument> {
-  let stdout = "";
-
-  await run([...argv, "--json"], {
-    stdout: (text) => (stdout += text),
-    stderr: () => undefined,
-    cwd: root,
-    stdinIsTTY: false,
-    stdoutIsTTY: false,
-    env: {},
-    runner: systemRunner,
-  });
-
-  const document = JSON.parse(stdout) as OutputDocument;
-
-  expect(document.exitCode, JSON.stringify([document.diagnostics, document.conflicts, document.phases])).toBe(0);
-
-  return document;
-}
-
-/**
- * Writes each file in turn and expects its script to fail with the given text in the output.
- */
-function expectFailures(root: string, failures: Array<[script: string, path: string, content: string, text: string]>) {
-  for (const [script, path, content, text] of failures) {
-    writeFiles(root, { [path]: content });
-
-    const result = exec(root, "npm", "run", script);
-
-    expect(result.status, `${script} with ${path}: ${result.output}`).not.toBe(0);
-    expect(result.output, `${script} with ${path}`).toContain(text);
-    rmSync(join(root, path));
-  }
-}
-
 describe.skipIf(skipPhp)("PHP preset consumer install", () => {
   it("checks a standalone package with the community standard", async () => {
     const root = tempProject({
@@ -87,8 +29,7 @@ describe.skipIf(skipPhp)("PHP preset consumer install", () => {
     });
 
     await configra(root, "init", "--project", "php", "--install");
-    pass(root, "npm", "run", "lint");
-    pass(root, "npm", "run", "format:check");
+    expectScriptsPass(root);
 
     expectFailures(root, [
       ["lint:php-syntax", "src/Broken.php", "<?php\n\nfunction {\n", "Broken.php"],
@@ -109,7 +50,7 @@ describe.skipIf(skipLaravel)("Laravel preset consumer install", () => {
   it("checks Laravel's own skeleton with Pint and Larastan, and leaves its Vite config alone", async () => {
     const parent = tempProject();
 
-    pass(
+    expectPass(
       parent,
       "composer",
       ...["create-project", "laravel/laravel:^13.0", "app", "--no-install", "--no-scripts", "--no-interaction"],
@@ -125,7 +66,7 @@ describe.skipIf(skipLaravel)("Laravel preset consumer install", () => {
     );
 
     // Formatting belongs to the application's own files, which Configra leaves as they are.
-    pass(root, "npm", "run", "format");
+    expectPass(root, "npm", "run", "format");
     expect(readFileSync(join(root, viteConfig), "utf8")).toBe(vite);
 
     // The skeleton's placeholder test asserts that true is true, which is PHPStan's only finding in it.
@@ -136,9 +77,7 @@ describe.skipIf(skipLaravel)("Laravel preset consumer install", () => {
     expect(analysis.output).toContain("ExampleTest.php");
     rmSync(join(root, "tests/Unit/ExampleTest.php"));
 
-    for (const script of ["lint:php-syntax", "lint:phpstan", "format:check"]) {
-      pass(root, "npm", "run", script);
-    }
+    expectScriptsPass(root, ["lint:php-syntax", "lint:phpstan", "format:check"]);
 
     // Each formatter finds and fixes a problem the other one doesn't read.
     for (const [path, broken, fixed] of [
@@ -155,9 +94,9 @@ describe.skipIf(skipLaravel)("Laravel preset consumer install", () => {
 
       expect(result.status, `format:check with ${path}: ${result.output}`).not.toBe(0);
       expect(result.output).toContain(path.split("/").at(-1));
-      pass(root, "npm", "run", "format");
+      expectPass(root, "npm", "run", "format");
       expect(readFileSync(join(root, path), "utf8")).toBe(fixed);
-      pass(root, "npm", "run", "format:check");
+      expectPass(root, "npm", "run", "format:check");
       rmSync(join(root, path));
     }
 

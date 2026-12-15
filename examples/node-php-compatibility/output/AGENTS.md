@@ -5,7 +5,7 @@
 
 ## Project layout
 
-- The project root is set up for Node.js, with PHP.
+- The project root uses the Node.js preset, with PHP.
 
 ## Commands
 

@@ -131,6 +131,9 @@ function renderWorkflow(
       ...workflowInstall.map((line) => `          ${line}`),
     ]),
     ...scripts.flatMap((script) => run(`npm run ${script}`)),
+    ...packages
+      .filter((item) => item.plan.scripts.some((script) => script.name === "build"))
+      .flatMap((item) => run("npm run build", item.path)),
     "",
   ].join("\n");
 }
@@ -145,8 +148,8 @@ export const githubActionsTool: ToolDefinition = {
   checks: () => [],
   render: (settings, _checks, { packages, programs, scripts: available }) => {
     const contribution = emptyContribution();
-    // The project's own scripts run each nested package's.
-    const scripts = ["lint", "format:check"].filter((script) => available.includes(script));
+    // The project's own check scripts run each nested package's. A build is here only when Configra set it up.
+    const scripts = ["lint", "format:check", "build"].filter((script) => available.includes(script));
 
     if (scripts.length === 0) {
       contribution.diagnostics.push({

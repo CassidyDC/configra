@@ -23,11 +23,13 @@ export const aggregateScripts = ["lint", "lint:fix", "format:check", "format"];
 
 /**
  * Builds the package scripts from the resolved checks. A package with nested packages inside it runs its
- * own checks through `lint:local`, and each aggregate script then runs the same script in each of them.
+ * own checks through `lint:local`, and each aggregate script then runs the same script in each of them. The
+ * tools' other scripts, such as a build, follow.
  */
 export function scriptFields(
   checks: readonly ResolvedCheck[],
   children: readonly ChildScripts[] = [],
+  extra: readonly ScriptSummary[] = [],
 ): {
   fields: ManifestFieldContribution[];
   summary: ScriptSummary[];
@@ -82,12 +84,14 @@ export function scriptFields(
     true,
   );
 
+  summary.push(...extra);
+
   const fields = summary.map((script) => ({
     tool: "configra" as const,
     manifest: "package.json" as const,
     path: ["scripts", script.name],
     value: script.command,
-    reason: "Check script",
+    reason: extra.includes(script) ? "Project script" : "Check script",
     kind: "script" as const,
   }));
 

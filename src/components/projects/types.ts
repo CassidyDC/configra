@@ -9,6 +9,9 @@ export interface ProjectDefinition {
   description: string;
   languages: LanguageId[];
   ui: UiId[];
+
+  /** The only UI frameworks the preset works with. A preset that works with every one leaves this out. */
+  onlyUi?: UiId[];
   standard: StandardId;
 
   /** The global variables community JavaScript rules assume. */

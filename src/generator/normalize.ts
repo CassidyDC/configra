@@ -288,6 +288,15 @@ export function normalizeSelections(
   for (const id of ui) {
     const framework = uis[id];
 
+    if (preset.onlyUi !== undefined && !preset.onlyUi.includes(id)) {
+      diagnostics.push({
+        code: "SELECTION_UI_PRESET_UNSUPPORTED",
+        severity: "error",
+        message: `${framework.label} doesn't work with the ${project} preset. Leave ${id} out of --ui.`,
+        wizard: `${framework.label} doesn't work with the ${preset.label} preset. Clear it under "UI frameworks".`,
+      });
+    }
+
     if (scriptStandard === undefined) {
       diagnostics.push({
         code: "SELECTION_UI_NEEDS_LANGUAGE",

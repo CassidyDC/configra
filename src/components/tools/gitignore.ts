@@ -3,6 +3,7 @@ import type { ResolvedSettings } from "../../contracts.js";
 import { composerTools } from "./php/shared.js";
 import { emptyContribution } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
+import { viteOutput } from "./vite.js";
 
 /**
  * Lists the ignore lines the selected tools need. WordPress core and uploads are never ignored by default.
@@ -21,6 +22,14 @@ function ignoreLines(settings: ResolvedSettings): string[] {
     const { vendor, bin } = settings.composerDirectories;
 
     lines.push(`/${vendor}/`, ...(bin.startsWith(`${vendor}/`) ? [] : [`/${bin}/`]));
+  }
+
+  if (tools.includes("vite")) {
+    lines.push(`/${viteOutput}`);
+  }
+
+  if (settings.selections.project === "nextjs") {
+    lines.push("/.next/", "/out/", "next-env.d.ts");
   }
 
   if (tools.includes("lefthook")) {

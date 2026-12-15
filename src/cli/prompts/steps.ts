@@ -176,7 +176,7 @@ export function presetDefaults(project: PresetId, discovery: Discovery): Answers
     packages: [],
     layout: "single",
     languages: selectedLanguages,
-    ui: ordered(uiIds, [...preset.ui, ...discovery.ui]),
+    ui: ordered(preset.onlyUi ?? uiIds, [...preset.ui, ...discovery.ui]),
     standards: Object.fromEntries(selectedLanguages.map((language) => [language, preset.standard])),
     tools: defaultTools(selectedLanguages, project),
     commitMessages: "plain",
@@ -416,7 +416,7 @@ export const steps: Record<StepId, Step> = {
     async ask(answers, discovery, prompter) {
       const selected = await prompter.multiselect<UiId>({
         message: "Which UI frameworks does the project use?",
-        choices: uiIds.map((id) => ({
+        choices: (projects[answers.project].onlyUi ?? uiIds).map((id) => ({
           value: id,
           label: uis[id].label,
           ...(discovery.ui.includes(id) ? { hint: "detected" } : {}),
