@@ -35,7 +35,13 @@ function settingsFor(selections: Selections, files: Record<string, string> = {})
 function render(tool: ToolId, settings: ResolvedSettings): Contribution {
   const checks = settings.selections.tools.flatMap((id) => tools[id].checks(settings));
 
-  return tools[tool].render(settings, checks, { packages: [], programs: [], scripts: [], files: [] });
+  return tools[tool].render(settings, checks, {
+    packages: [],
+    programs: [],
+    scripts: [],
+    files: [],
+    settingFiles: [],
+  });
 }
 
 /**
@@ -57,7 +63,10 @@ describe("tool renderers", () => {
     const selections =
       presets === undefined || presets.includes("wordpress-site")
         ? everything()
-        : selectionsFor({ project: presets[0] as string, addTools: [id] });
+        : selectionsFor({
+            project: (tools[id].languages.some((language) => language === "python") ? "django" : presets[0]) as string,
+            addTools: [id],
+          });
     const contribution = render(id, settingsFor(selections));
     const items = [...contribution.files, ...contribution.lines, ...contribution.fields, ...contribution.competing];
 

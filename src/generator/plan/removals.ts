@@ -12,6 +12,13 @@ import { planLines } from "./lines.js";
 import { planManifest, type ManifestPlan } from "./manifest.js";
 import { planSettings } from "./settings.js";
 
+/**
+ * Returns whether a path lies in a directory that had its own tooling, which isn't installed from here.
+ */
+function isPackagePath(context: PlanContext, path: string): boolean {
+  return Object.keys(context.input.state?.packages ?? {}).some((directory) => path.startsWith(`${directory}/`));
+}
+
 /** Why the plan removes something Configra owned. */
 const noLongerNeeded = "No longer needed by the selected tools";
 
@@ -29,6 +36,11 @@ export function planRemovals(base: PlanContext, desiredPaths: ReadonlySet<string
     }
 
     if (entry.kind === "entry") {
+      // The project already deleted the file, so there's nothing left to mention.
+      if (!context.input.snapshot.exists(path)) {
+        continue;
+      }
+
       context.diagnostics.push({
         code: "ENTRY_ORPHANED",
         severity: "warning",
@@ -82,7 +94,13 @@ export function planRemovals(base: PlanContext, desiredPaths: ReadonlySet<string
     }
 
     if (entry.kind === "settings") {
-      absorb(context, planSettings(context, path, [], noLongerNeeded));
+      const settings = planSettings(context, path, [], noLongerNeeded);
+
+      absorb(context, settings);
+
+      if (!isPackagePath(context, path)) {
+        mergeDependencies(dependencies, settings.dependencies);
+      }
     }
 
     if (entry.kind === "fields") {

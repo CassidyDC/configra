@@ -55,6 +55,17 @@ updates:
       laravel-set:
         patterns:
           - "*"
+  # The Python ranges name a lowest release and the one that could change Configra's settings, so they move
+  # only when a release falls outside them.
+  - package-ecosystem: pip
+    directory: /dev/dependency-sets/python
+    versioning-strategy: increase-if-necessary
+    schedule:
+      interval: monthly
+    groups:
+      python-set:
+        patterns:
+          - "*"
   # The Go programs the generated workflow installs.
   - package-ecosystem: gomod
     directory: /dev/dependency-sets/go

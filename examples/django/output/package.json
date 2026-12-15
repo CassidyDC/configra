@@ -1,0 +1,22 @@
+{
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=24.15"
+    },
+    "scripts": {
+        "lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "lint:python": "node .configra/scripts/python-tool.mjs ruff check",
+        "lint:mypy": "node .configra/scripts/python-tool.mjs mypy .",
+        "lint:django": "node .configra/scripts/python-tool.mjs manage.py check",
+        "lint": "npm run lint:md && npm run lint:python && npm run lint:mypy && npm run lint:django",
+        "lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && node .configra/scripts/python-tool.mjs ruff check --fix",
+        "format:check": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/python-tool.mjs ruff format --check",
+        "format": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/python-tool.mjs ruff format"
+    },
+    "devDependencies": {
+        "lefthook": "^2.2.2",
+        "markdownlint-cli2": "^0.24.2",
+        "prettier": "^3.10.1"
+    }
+}

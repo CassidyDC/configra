@@ -413,6 +413,10 @@
         "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1"
       },
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [

@@ -55,7 +55,10 @@ export function installWith(
   plan: Plan,
 ): PhaseOutcome {
   const directory = resolve(root, command.cwd);
-  const outcome = runPhase(runner, command, directory, target);
+
+  // A virtual environment's interpreter is named by its path from the working directory.
+  const executable = command.executable.includes("/") ? resolve(directory, command.executable) : command.executable;
+  const outcome = runPhase(runner, { ...command, executable }, directory, target);
   const standards = registeredStandards(plan.tools, plan.selections.standards.php);
 
   if (!outcome.ok || command.manager !== "composer" || standards.length === 0) {

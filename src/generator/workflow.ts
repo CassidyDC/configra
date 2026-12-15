@@ -9,7 +9,9 @@ import type {
   Conflict,
   ConflictAction,
   Diagnostic,
+  PackageOverrides,
   PlannedCommand,
+  PythonInstaller,
   ResolvedSettings,
   Selections,
   WordPressPackageSettings,
@@ -17,6 +19,7 @@ import type {
 import { projects, tools } from "../components/registry.js";
 import type { ToolDefinition } from "../components/tools/types.js";
 import { hookSummary } from "../components/tools/lefthook.js";
+import { pythonTools } from "../components/tools/python/shared.js";
 import { tsconfigFile } from "../components/tools/tsc.js";
 import { error, warning } from "../diagnostics.js";
 import {
@@ -29,18 +32,19 @@ import {
   type ApplyHooks,
   type RunFiles,
 } from "./apply.js";
-import { checkPrerequisites, discover, registeredWorkspaces } from "./discover.js";
+import { checkPrerequisites, discover, registeredWorkspaces, type PythonSetup } from "./discover.js";
 import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
 import { installWith } from "./install.js";
 import { plannedMinimumPhp, plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
 import { normalizeSelections } from "./normalize.js";
-import { composerInstallerPlugin, configPath, schemaUrlFor, statePath } from "../constants.js";
+import { composerInstallerPlugin, configPath, schemaUrlFor, statePath, uvSync } from "../constants.js";
 import { buildGraph, type PackageGraph } from "./graph.js";
 import { emptyDependencies, mergeDependencies, sortDependencies } from "./plan/dependencies.js";
 import { createPlan, type PackagePlan, type Plan } from "./plan/index.js";
 import { aggregateScripts } from "./plan/scripts.js";
 import { serializeState } from "./serialize.js";
 import { resolveSettings } from "./resolve.js";
+import { withPythonInstaller } from "./python.js";
 import { isPackageFile, withDetectedDefaults } from "./wordpress.js";
 import { duplicateWorkspaces, scopedName } from "./workspaces.js";
 import { configSchema, type SavedConfig } from "../schemas/config.js";
@@ -62,6 +66,7 @@ import {
   composerPackagesInstalled,
 } from "../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, npmInstall } from "../platform/package-managers/npm.js";
+import { findEnvironment, pipInstall } from "../platform/package-managers/python.js";
 import type { ProcessRunner } from "../platform/process.js";
 import type { OutputDocument } from "../schemas/output.js";
 
@@ -113,6 +118,10 @@ export interface WorkflowRequest {
   removeTools?: string[];
   commitMessages?: string;
   agentCommits?: string;
+
+  /** What installs the Python tools, and the virtual environment pip installs into. */
+  pythonInstaller?: string;
+  pythonEnvironment?: string;
   onConflict?: string;
 
   /** Decisions for individual conflicts from `--decision`, by conflict ID. They outrank `onConflict`. */
@@ -153,7 +162,7 @@ export function emptyReport(): WorkflowReport {
     changes: [],
     conflicts: [],
     proposals: [],
-    dependencies: { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] } },
+    dependencies: emptyDependencies(),
     scripts: [],
     hooks: [],
     prerequisites: [],
@@ -502,7 +511,7 @@ function removedToolingNotes(
     .filter((path) => !nested.has(path))
     .sort()
     .map((path) => {
-      const { project: _project, ...overrides } = selections.overrides[path] ?? {};
+      const { project: _project, python: _python, ...overrides } = selections.overrides[path] ?? {};
       const settings = Object.keys(overrides);
       const selected = selections.packages.includes(path);
 
@@ -532,6 +541,69 @@ function removedToolingNotes(
         message: `${path} no longer has its own tooling. ${checkedBy} Configra leaves the files it doesn't own there. Delete ${broken}the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs.`,
       };
     });
+}
+
+/**
+ * Returns the Python settings a nested package saves: its own, with the installer its plan uses.
+ */
+function savedPython(selections: Selections, own: PackageOverrides | undefined): Pick<PackageOverrides, "python"> {
+  const { installer } = selections.python;
+
+  return installer === undefined || !selections.tools.some((tool) => pythonTools.includes(tool))
+    ? {}
+    : { python: { ...own?.python, installer } };
+}
+
+/**
+ * Lists the directories whose plans run Python tools, each with the virtual environment found for it.
+ */
+function pythonSetups(root: string, plan: Plan, reader: ProjectReader): PythonSetup[] {
+  return [{ path: ".", plan }, ...plan.packages]
+    .filter((owner) => owner.plan.tools.some((tool) => pythonTools.includes(tool)))
+    .map(({ path, plan: { python } }) => {
+      const directory = join(root, path);
+      const environment = findEnvironment(directory, python.environment, reader);
+
+      return {
+        directory,
+        ...(python.installer === undefined ? {} : { installer: python.installer }),
+        ...(environment === undefined ? {} : { environment }),
+      };
+    });
+}
+
+/**
+ * Returns the command that installs a plan's Python packages, if any: after a change to their declarations,
+ * or when the run installs.
+ */
+function pythonCommand(
+  plan: Plan,
+  args: WorkflowRequest,
+  snapshot: Snapshot,
+): (CommandSpec & { manager: PythonInstaller }) | undefined {
+  const { installer, environment, requirements } = plan.python;
+  const { add, remove } = plan.dependencies.python;
+  const isChanged = Object.keys(add).length > 0 || remove.length > 0;
+  const managed = plan.managedPackages.python.length > 0;
+
+  if (installer === undefined || !(isChanged || (args.install && managed))) {
+    return undefined;
+  }
+
+  if (installer === "uv") {
+    return { manager: installer, ...uvSync, args: [...uvSync.args] };
+  }
+
+  // pip doesn't remove the packages a requirements file no longer lists.
+  return managed
+    ? {
+        manager: installer,
+        ...pipInstall(
+          findEnvironment(snapshot.root, environment, snapshot.reader) ?? environment ?? ".venv",
+          requirements,
+        ),
+      }
+    : undefined;
 }
 
 /**
@@ -566,6 +638,12 @@ function plannedCommands(plan: Plan, args: WorkflowRequest, snapshot: Snapshot):
     commands.push({ phase: "install", manager: "composer", ...composer, cwd: ".", approved: args.install });
   }
 
+  const python = pythonCommand(plan, args, snapshot);
+
+  if (python) {
+    commands.push({ phase: "install", ...python, cwd: ".", approved: args.install });
+  }
+
   // Each nested package installs its own tools in its own directory, except a workspace's npm packages.
   for (const { path, plan: nested, workspace } of plan.packages) {
     const independent = workspace !== true && nested.managedPackages.npm.length > 0;
@@ -585,6 +663,12 @@ function plannedCommands(plan: Plan, args: WorkflowRequest, snapshot: Snapshot):
 
     if (nestedComposer) {
       commands.push({ phase: "install", manager: "composer", ...nestedComposer, cwd: path, approved: args.install });
+    }
+
+    const nestedPython = pythonCommand(nested, args, snapshot.within(path));
+
+    if (nestedPython) {
+      commands.push({ phase: "install", ...nestedPython, cwd: path, approved: args.install });
     }
   }
 
@@ -616,6 +700,7 @@ function allDependencies(plan: Plan): Plan["dependencies"] {
 
   total.npm.remove = [...new Set(total.npm.remove)];
   total.composer.remove = [...new Set(total.composer.remove)];
+  total.python.remove = [...new Set(total.python.remove)];
 
   return sortDependencies(total);
 }
@@ -814,6 +899,8 @@ export function planWorkflow(
       ...(args.removeTools !== undefined ? { removeTools: args.removeTools } : {}),
       ...(args.commitMessages !== undefined ? { commitMessages: args.commitMessages } : {}),
       ...(args.agentCommits !== undefined ? { agentCommits: args.agentCommits } : {}),
+      ...(args.pythonInstaller !== undefined ? { pythonInstaller: args.pythonInstaller } : {}),
+      ...(args.pythonEnvironment !== undefined ? { pythonEnvironment: args.pythonEnvironment } : {}),
     },
     saved,
     "node",
@@ -866,13 +953,22 @@ export function planWorkflow(
       }
     : spelled;
 
-  const detected = withDetectedDefaults(answered, snapshot);
+  const { selections: filled, diagnostics: versionDiagnostics } = withDetectedDefaults(answered, snapshot);
 
-  report.diagnostics.push(...detected.diagnostics);
+  report.diagnostics.push(...versionDiagnostics);
+
+  // A later run keeps the installer open once a run set up the Python tools without one.
+  const isSetUp = command === "update" && (saved?.tools ?? []).some((tool) => pythonTools.includes(tool));
+  const detected = { selections: withPythonInstaller(filled, snapshot, !isSetUp) };
 
   const graph: PackageGraph =
     detected.selections.layout === "nested"
-      ? buildGraph(detected.selections, snapshot, detected.selections.repositories)
+      ? buildGraph(
+          detected.selections,
+          snapshot,
+          detected.selections.repositories,
+          new Set(Object.keys(state?.packages ?? {})),
+        )
       : { packages: [], children: [], diagnostics: [] };
 
   if (graph.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
@@ -881,8 +977,8 @@ export function planWorkflow(
 
   report.diagnostics.push(...graph.diagnostics);
 
-  // Each nested package saves its preset with the project, so a later run doesn't detect it again, and a
-  // plugin or theme saves its text domain and prefix there, as a site's selected directories do.
+  // Each nested package saves its preset and its Python installer with the project, so a later run doesn't
+  // detect them again, and a plugin or theme saves its text domain and prefix there, as a site's selected directories do.
   const selections: Selections = {
     ...detected.selections,
     overrides: {
@@ -890,7 +986,11 @@ export function planWorkflow(
       ...Object.fromEntries(
         graph.packages.map((node) => [
           node.path,
-          { ...detected.selections.overrides[node.path], project: node.selections.project },
+          {
+            ...detected.selections.overrides[node.path],
+            project: node.selections.project,
+            ...savedPython(node.selections, detected.selections.overrides[node.path]),
+          },
         ]),
       ),
     },
@@ -996,7 +1096,14 @@ export function planWorkflow(
   }
 
   const requested = args.install || args.installHooks;
-  const prerequisites = checkPrerequisites(plannedTools(plan), environment.runner, root, plannedMinimumPhp(plan));
+  const prerequisites = checkPrerequisites(
+    plannedTools(plan),
+    environment.runner,
+    root,
+    plannedMinimumPhp(plan),
+    process.versions.node,
+    pythonSetups(root, plan, reader),
+  );
 
   report.prerequisites = prerequisites;
 

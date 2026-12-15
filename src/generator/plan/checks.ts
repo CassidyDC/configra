@@ -8,6 +8,7 @@ import type { Diagnostic } from "../../contracts.js";
 import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php/phpstan.js";
 import { workflowFile } from "../../components/tools/github-actions.js";
 import { composerTools } from "../../components/tools/php/shared.js";
+import { packagesMinimumPython, pythonPackages, pythonPackageTools } from "../../components/tools/python/shared.js";
 import { scriptModulesVersion, supportsScriptModules, viteAssetsFile } from "../../components/tools/vite.js";
 import { configPath, packageName, statePath } from "../../constants.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
@@ -61,6 +62,47 @@ export function planChecks(input: PlanInput): Diagnostic[] {
       severity: "warning",
       path: ".configra/phpstan.neon",
       message: `The checked code targets PHP ${settings.phpTargetVersion}, but PHPStan analyses for PHP ${phpstanMinimumVersion} and later, so PHPStan targets ${phpstanMinimumVersion}. Code that only older PHP versions accept may not be reported.`,
+    });
+  }
+
+  if (settings.python.installer === undefined && settings.tools.some((id) => pythonPackageTools.includes(id))) {
+    const names = pythonPackages(settings).map(({ name }) => name);
+    const workflow = settings.tools.includes("github-actions")
+      ? " Until then, the generated workflow doesn't install them, so its Python checks fail."
+      : "";
+
+    if (names.length > 0) {
+      diagnostics.push({
+        code: "PLAN_PYTHON_INSTALLER_UNSELECTED",
+        severity: "warning",
+        message: `Configra can't tell how this project installs its Python packages, so it doesn't declare ${names.join(" and ")}. ${
+          input.nested
+            ? `Set this package's python.installer under overrides in ${configPath} to uv or pip`
+            : "Pass --python-installer uv or --python-installer pip"
+        } to declare them, or add them to the project's development packages yourself.${workflow}`,
+        ...(input.nested
+          ? {}
+          : {
+              wizard: `Configra can't tell how this project installs its Python packages, so it doesn't declare ${names.join(" and ")}. Choose uv or pip under "Python installer", or add them to the project's development packages yourself.${workflow}`,
+            }),
+      });
+    }
+  }
+
+  const neededPython = packagesMinimumPython(settings);
+
+  // uv locks packages for every Python version the project supports, so one that's too old has no solution.
+  if (
+    settings.python.installer === "uv" &&
+    settings.python.namesVersion &&
+    neededPython !== undefined &&
+    Number(settings.python.version.split(".")[1]) < Number(neededPython.split(".")[1])
+  ) {
+    diagnostics.push({
+      code: "PLAN_PYTHON_BELOW_MINIMUM",
+      severity: "warning",
+      path: "pyproject.toml",
+      message: `The project supports Python ${settings.python.version}, and the packages mypy needs run on Python ${neededPython} and later, so uv can't lock them. Raise requires-python in pyproject.toml, or leave mypy out of the tool list.`,
     });
   }
 

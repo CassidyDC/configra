@@ -1,0 +1,48 @@
+# Managed by Configra. Put your changes in lefthook-project.yml, which overrides this file.
+# Put personal overrides in lefthook-local.yml, which overrides both.
+# Activate the hooks with `npx lefthook install`. See https://lefthook.dev/configuration/
+
+glob_matcher: doublestar
+
+extends:
+  - lefthook-project.yml
+
+pre-commit:
+  parallel: true
+  exclude:
+    - "**/node_modules/**"
+    - "**/vendor/**"
+    - "**/build/**"
+    - "**/dist/**"
+    - "**/.configra/**"
+    - "**/.cache/**"
+    - "**/*.min.js"
+    - "**/*.min.css"
+    - "**/.venv/**"
+    - "**/venv/**"
+    - "**/__pycache__/**"
+  commands:
+    prettier:
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    markdownlint:
+      glob:
+        - "**/*.md"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    ruff:
+      glob:
+        - "**/*.{py,pyi,ipynb}"
+      run: node .configra/scripts/python-tool.mjs ruff check --force-exclude -- {staged_files}
+    ruff-format:
+      glob:
+        - "**/*.{py,pyi,ipynb}"
+      run: node .configra/scripts/python-tool.mjs ruff format --check --force-exclude -- {staged_files}
+
+pre-push:
+  commands:
+    mypy:
+      run: node .configra/scripts/python-tool.mjs mypy .
+
+commit-msg:
+  commands:
+    commit-message:
+      run: node .configra/scripts/commit-msg.mjs --mode plain {1}

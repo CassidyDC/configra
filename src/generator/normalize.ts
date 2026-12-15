@@ -13,12 +13,16 @@ import type {
   LayoutId,
   PackageOverrides,
   PresetId,
+  PythonInstaller,
+  PythonSelections,
   Selections,
   StandardId,
   ToolId,
   UiId,
 } from "../contracts.js";
 import {
+  defaultStandard,
+  languages as languageRegistry,
   presetExclusions,
   projects,
   sharedStandardGroups,
@@ -33,6 +37,7 @@ import {
   languageIds,
   layoutIds,
   presetIds,
+  pythonInstallers,
   standardIds,
   toolIds,
   uiIds,
@@ -62,6 +67,10 @@ export interface SelectionInput {
   removeTools?: string[];
   commitMessages?: string;
   agentCommits?: string;
+  pythonInstaller?: string;
+
+  /** The virtual environment pip installs into. An empty value clears the saved one. */
+  pythonEnvironment?: string;
 }
 
 export interface NormalizeResult {
@@ -80,7 +89,9 @@ export function defaultTools(languages: readonly LanguageId[], project: PresetId
   for (const id of toolIds) {
     const tool: ToolDefinition = tools[id];
 
-    const isDefault = add.includes(id) || (tool.optIn !== true && !remove.includes(id));
+    const isDefault =
+      (tool.presets === undefined || tool.presets.includes(project)) &&
+      (add.includes(id) || (tool.optIn !== true && !remove.includes(id)));
 
     if (isDefault && tool.languages.some((language) => languages.includes(language))) {
       selected.add(id);
@@ -133,6 +144,62 @@ function supportedCombinationsText(): string {
         .join(" with "),
     )
     .join("; ");
+}
+
+/**
+ * Returns the normalized path of a virtual environment that can be saved, or undefined for one that isn't a
+ * directory inside the project.
+ */
+export function environmentPath(environment: string): string | undefined {
+  const path = normalizeProjectPath(environment);
+
+  return path === undefined || path === "." || unsupportedPathCharacter(path) !== undefined ? undefined : path;
+}
+
+/**
+ * Validates the Python installer and virtual environment, from flags or the saved selections. An environment
+ * outside the project differs on every machine, so it can't be saved.
+ */
+function pythonSelections(
+  input: SelectionInput,
+  saved: SavedConfig["python"],
+  diagnostics: Diagnostic[],
+): PythonSelections {
+  const installer = input.pythonInstaller ?? saved?.installer;
+  const environment = input.pythonEnvironment ?? saved?.environment;
+
+  if (installer !== undefined && !pythonInstallers.includes(installer as PythonInstaller)) {
+    diagnostics.push({
+      code: "SELECTION_UNKNOWN_ID",
+      severity: "error",
+      message: `Unknown Python installer "${installer}". Use ${pythonInstallers.join(" or ")}.`,
+    });
+  }
+
+  const path = environment === undefined || environment === "" ? undefined : environmentPath(environment);
+
+  if (environment !== undefined && environment !== "" && path === undefined) {
+    diagnostics.push({
+      code: "SELECTION_INVALID_PYTHON_ENVIRONMENT",
+      severity: "error",
+      path: environment,
+      message: `The Python environment ${JSON.stringify(environment)} must be a directory inside the project whose path holds only letters, digits, spaces, ".", "_", and "-". To use one elsewhere, leave the environment out and activate it before you run Configra and the checks.`,
+    });
+  }
+
+  if (path !== undefined && installer === "uv") {
+    diagnostics.push({
+      code: "SELECTION_PYTHON_ENVIRONMENT_UNUSED",
+      severity: "warning",
+      path,
+      message: `uv manages the project's .venv itself, so the saved environment ${path} isn't used. Select it with --python-installer pip, or clear it with --python-environment=.`,
+    });
+  }
+
+  return {
+    ...(installer === undefined ? {} : { installer: installer as PythonInstaller }),
+    ...(path === undefined ? {} : { environment: path }),
+  };
 }
 
 /**
@@ -213,12 +280,12 @@ export function normalizeSelections(
 
   // Standards merge by language: the preset's standard, then saved values, then flags.
   const merged: Partial<Record<LanguageId, StandardId>> = Object.fromEntries(
-    languages.map((language) => [language, preset.standard]),
+    languages.map((language) => [language, defaultStandard(language, preset.standard)]),
   );
   const explicit = new Set<LanguageId>();
 
   for (const [language, standard] of Object.entries(saved?.standards ?? {})) {
-    merged[language as LanguageId] = standard;
+    merged[language as LanguageId] = defaultStandard(language as LanguageId, standard);
   }
 
   for (const entry of input.standards ?? []) {
@@ -247,6 +314,12 @@ export function normalizeSelections(
         code: "SELECTION_UNKNOWN_ID",
         severity: "error",
         message: `Unknown standard "${standard}" in --standard. Use ${standardIds.join(", ")}.`,
+      });
+    } else if (languageRegistry[language].standards[standard] === undefined) {
+      diagnostics.push({
+        code: "SELECTION_INVALID_STANDARD",
+        severity: "error",
+        message: `${languageRegistry[language].label} has only the ${Object.keys(languageRegistry[language].standards).join(" and ")} standard, not ${standard}.`,
       });
     } else {
       merged[language] = standard;
@@ -409,8 +482,8 @@ export function normalizeSelections(
 
     if (packages.includes(path)) {
       overrides[path] = value;
-    } else if (Object.keys(value).some((setting) => setting !== "project")) {
-      // An entry that holds only the preset Configra filled in goes without a note.
+    } else if (Object.keys(value).some((setting) => setting !== "project" && setting !== "python")) {
+      // An entry that holds only the preset and Python installer Configra filled in goes without a note.
       diagnostics.push({
         code: "SELECTION_OVERRIDE_UNUSED",
         severity: "warning",
@@ -472,6 +545,8 @@ export function normalizeSelections(
     });
   }
 
+  const python = pythonSelections(input, saved?.python, diagnostics);
+
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     return { diagnostics };
   }
@@ -507,6 +582,7 @@ export function normalizeSelections(
         ...(saved?.php?.phpstanLevel !== undefined ? { phpstanLevel: saved.php.phpstanLevel } : {}),
         scanDirectories: { remove: saved?.php?.scanDirectories?.remove ?? [] },
       },
+      python,
       wordpress: {
         ...(saved?.wordpress?.minimumVersion ? { minimumVersion: saved.wordpress.minimumVersion } : {}),
         packages: Object.fromEntries(Object.entries(wordpressPackages).filter(([path]) => namedPaths.includes(path))),
@@ -577,6 +653,10 @@ export function toSavedConfig(selections: Selections, schemaUrl: string): SavedC
 
   if (Object.keys(php).length > 0) {
     config.php = php;
+  }
+
+  if (Object.keys(selections.python).length > 0) {
+    config.python = selections.python;
   }
 
   const wordpress = {

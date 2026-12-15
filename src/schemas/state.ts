@@ -25,6 +25,9 @@ const settingsEntry = Type.Object(
     kind: Type.Literal("settings"),
     keys: Type.Record(Type.String(), jsonValue()),
     items: Type.Record(Type.String(), Type.Array(Type.String())),
+    starter: Type.Optional(
+      Type.String({ description: "The comments Configra started the file with, which go with its last setting." }),
+    ),
   },
   { additionalProperties: false },
 );

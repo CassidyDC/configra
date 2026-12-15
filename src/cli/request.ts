@@ -23,6 +23,8 @@ export function workflowRequest(args: ParsedArgs): WorkflowRequest {
     ...(args.removeTools !== undefined ? { removeTools: args.removeTools } : {}),
     ...(args.commitMessages !== undefined ? { commitMessages: args.commitMessages } : {}),
     ...(args.agentCommits !== undefined ? { agentCommits: args.agentCommits } : {}),
+    ...(args.pythonInstaller !== undefined ? { pythonInstaller: args.pythonInstaller } : {}),
+    ...(args.pythonEnvironment !== undefined ? { pythonEnvironment: args.pythonEnvironment } : {}),
     ...(args.onConflict !== undefined ? { onConflict: args.onConflict } : {}),
     ...(args.decisions !== undefined ? { decisions: args.decisions } : {}),
     dryRun: args.dryRun,

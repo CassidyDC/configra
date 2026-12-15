@@ -11,10 +11,12 @@ import { describe, expect, it } from "vitest";
 import * as commitMsg from "../../src/components/tools/assets/commit-msg.mjs";
 import * as phpLint from "../../src/components/tools/php/assets/php-lint.mjs";
 import * as phpTool from "../../src/components/tools/php/assets/php-tool.mjs";
+import * as pythonTool from "../../src/components/tools/python/assets/python-tool.mjs";
 import { minimums } from "../../src/constants.js";
 import { tempProject } from "../helpers.js";
 
 const assets = fileURLToPath(new URL("../../src/components/tools/assets/", import.meta.url));
+const pythonAssets = fileURLToPath(new URL("../../src/components/tools/python/assets/", import.meta.url));
 const phpAssets = fileURLToPath(new URL("../../src/components/tools/php/assets/", import.meta.url));
 
 /**
@@ -67,6 +69,14 @@ describe("helper scripts started through a symbolic link", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("phpcs isn't installed");
   });
+
+  it("runs python-tool.mjs", () => {
+    const root = tempProject({ ".git/HEAD": "" });
+    const result = runLinked(pythonAssets, "python-tool.mjs", ["ruff", "check"], root);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("The project has no Python virtual environment in .venv or venv");
+  });
 });
 
 describe("helper scripts on an older Node.js release", () => {
@@ -74,6 +84,7 @@ describe("helper scripts on an older Node.js release", () => {
     ["commit-msg.mjs", commitMsg.nodeSupported],
     ["php-lint.mjs", phpLint.nodeSupported],
     ["php-tool.mjs", phpTool.nodeSupported],
+    ["python-tool.mjs", pythonTool.nodeSupported],
   ])("%s accepts only the minimum and later", (_name, nodeSupported) => {
     const [major, minor] = minimums.node.split(".").map(Number) as [number, number];
 

@@ -23,6 +23,8 @@ export interface ParsedArgs {
   removeTools?: string[];
   commitMessages?: string;
   agentCommits?: string;
+  pythonInstaller?: string;
+  pythonEnvironment?: string;
   interactive: boolean;
   yes: boolean;
   onConflict?: string;
@@ -56,6 +58,8 @@ const selectionFlags = [
   "remove-tools",
   "commit-messages",
   "agent-commits",
+  "python-installer",
+  "python-environment",
 ];
 
 /**
@@ -261,6 +265,8 @@ export function parseCliArgs(argv: readonly string[]): ParseResult {
   assign("removeTools", splitList(str("remove-tools")));
   assign("commitMessages", str("commit-messages"));
   assign("agentCommits", str("agent-commits"));
+  assign("pythonInstaller", str("python-installer"));
+  assign("pythonEnvironment", str("python-environment"));
   assign("onConflict", str("on-conflict"));
 
   const decisionValues = list("decision");

@@ -1,0 +1,125 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "06474e2156c88bf94a8056c61d573f0c99510019806c3bced13d5adfb8a76c55",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "ef11179f379073efbc021412430bd857eaf22794ece74b9dbf83cc65bae5894b",
+      "kind": "file"
+    },
+    ".configra/ruff.toml": {
+      "hash": "f3b6270883598d036ac456aa685a46217dd2287f8c1543f783abad4b2234d28b",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/scripts/python-tool.mjs": {
+      "hash": "739c843d0298f4a34be7e6ba91223119d537a8fd82c9cbaabef599bbbbebf030",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "ead5d5b6e987dff0876eeecc581ba472cf8a040838715b157dbba355c73dea0b",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".github/workflows/quality.yml": {
+      "hash": "edd5bf68301f100699f079ecad8d180fd74199a80850be91bfb3fa515c162a79",
+      "kind": "file"
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "__pycache__/",
+        "*.py[cod]",
+        ".venv/",
+        "venv/",
+        "lefthook-local.yml"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        ".venv/",
+        "venv/",
+        "__pycache__/",
+        "package-lock.json",
+        "composer.lock",
+        "lefthook.yml",
+        ".github/workflows/quality.yml"
+      ]
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "9c2a64822196b6009a56f3b1a5ef8c72b4eafbccc308a48f71f63f4b56929db5",
+      "kind": "file"
+    },
+    "mypy.ini": {
+      "kind": "entry"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/python-tool.mjs ruff format",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/python-tool.mjs ruff format --check",
+        "/scripts/lint": "npm run lint:md && npm run lint:python && npm run lint:mypy && npm run lint:django",
+        "/scripts/lint:django": "node .configra/scripts/python-tool.mjs manage.py check",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && node .configra/scripts/python-tool.mjs ruff check --fix",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "/scripts/lint:mypy": "node .configra/scripts/python-tool.mjs mypy .",
+        "/scripts/lint:python": "node .configra/scripts/python-tool.mjs ruff check"
+      },
+      "kind": "fields"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    },
+    "requirements-dev.txt": {
+      "items": {
+        "/requirements": [
+          "ruff>=0.17.7,<0.18",
+          "mypy>=2.4.1,<3",
+          "django-stubs[compatible-mypy]>=6.1.3,<7"
+        ]
+      },
+      "keys": {},
+      "kind": "settings"
+    },
+    "ruff.toml": {
+      "items": {},
+      "keys": {
+        "/extend": ".configra/ruff.toml"
+      },
+      "kind": "settings",
+      "starter": "# Ruff configuration.\n#\n# Configra manages .configra/ruff.toml, and the settings in this file override it.\n# See https://docs.astral.sh/ruff/configuration/\n\n"
+    }
+  },
+  "version": 1
+}

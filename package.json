@@ -2,7 +2,7 @@
   "name": "@cassidydc/configra",
   "displayName": "Configra",
   "version": "0.1.0",
-  "description": "Generate editable linting, formatting, and Git hook configuration for Node.js, web frontend, PHP, Laravel, and WordPress projects.",
+  "description": "Generate editable linting, formatting, and Git hook configuration for Node.js, web frontend, PHP, Laravel, WordPress, Python, and Django projects.",
   "author": {
     "name": "CassidyDC",
     "email": "hello@cassidydc.com",
@@ -28,6 +28,8 @@
     "php_codesniffer",
     "phpstan",
     "prettier",
+    "python",
+    "ruff",
     "stylelint",
     "wordpress"
   ],
@@ -94,6 +96,7 @@
     "cross-spawn": "^7.1.2",
     "jsonc-parser": "^3.3.1",
     "semver": "^7.8.6",
+    "smol-toml": "^1.9.1",
     "typebox": "^1.4.7"
   }
 }

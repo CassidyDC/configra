@@ -6,7 +6,7 @@ import type { DiagnosticCode } from "../../contracts.js";
 import { projects } from "../../components/registry.js";
 import type { PlannedWorkflow } from "../../generator/workflow.js";
 import { canceled, type Canceled, type Prompter } from "./prompter.js";
-import { answerSteps, askAgain, steps, type Answers, type Discovery, type StepId } from "./steps.js";
+import { answerSteps, askAgain, asksStep, steps, type Answers, type Discovery, type StepId } from "./steps.js";
 
 /**
  * Wizard wording for selection errors, which name the answers that fix them.
@@ -40,6 +40,19 @@ function fixableByAction(code: string): boolean {
 }
 
 /**
+ * Lists the steps whose answers can fix the errors.
+ */
+function fixingSteps(codes: readonly string[], answers: Answers, discovery: Discovery): StepId[] {
+  if (codes.some(fixableByAnswer)) {
+    return answerSteps(answers, discovery);
+  }
+
+  return codes.some((code) => code.startsWith("INSTALL_PYTHON_")) && asksStep("python", answers, discovery)
+    ? ["python"]
+    : [];
+}
+
+/**
  * Says why a plan can't run and asks how to fix it: change an answer, choose another action, or
  * exit to fix the problem outside Configra. Exits when nothing in the wizard can fix it.
  */
@@ -63,17 +76,17 @@ export async function askAfterErrors(
     return "exit";
   }
 
-  const byAnswer = codes.some(fixableByAnswer);
+  const changes = fixingSteps(codes, answers, discovery);
   const byAction = codes.some(fixableByAction);
-  const fixes = [byAnswer ? "change an answer" : "", byAction ? "choose a different action" : ""].filter(Boolean);
+  const fixes = [changes.length > 0 ? "change an answer" : "", byAction ? "choose a different action" : ""].filter(
+    Boolean,
+  );
   const fix = fixes.join(" or ");
 
   const choice = await prompter.select<StepId | "review" | "exit">({
     message: [...reasons, `${fix[0]?.toUpperCase()}${fix.slice(1)} to fix this, or ${exit}.`].join("\n"),
     choices: [
-      ...(byAnswer
-        ? answerSteps(answers, discovery).map((id) => ({ value: id, label: `Change: ${steps[id].label}` }))
-        : []),
+      ...changes.map((id) => ({ value: id, label: `Change: ${steps[id].label}` })),
       ...(byAction ? [{ value: "review" as const, label: "Choose a different action" }] : []),
       { value: "exit", label: "Exit", hint: `fix the problem, then run \`${rerun}\` again` },
     ],

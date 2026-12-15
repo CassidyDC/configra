@@ -10,6 +10,8 @@ export const presetIds = [
   "nextjs",
   "php",
   "laravel",
+  "python",
+  "django",
   "wordpress-site",
   "wordpress-plugin",
   "wordpress-theme",
@@ -23,7 +25,7 @@ export const layoutIds = ["single", "nested"] as const;
 export type LayoutId = (typeof layoutIds)[number];
 
 /** Languages. */
-export const languageIds = ["javascript", "typescript", "css", "scss", "php"] as const;
+export const languageIds = ["javascript", "typescript", "css", "scss", "php", "python"] as const;
 
 export type LanguageId = (typeof languageIds)[number];
 
@@ -53,6 +55,9 @@ export const toolIds = [
   "php-compatibility",
   "pint",
   "phpstan",
+  "ruff",
+  "mypy",
+  "django-check",
   "wp-scripts",
   "wp-build",
   "webpack",
@@ -66,6 +71,11 @@ export const toolIds = [
 ] as const;
 
 export type ToolId = (typeof toolIds)[number];
+
+/** What installs the Python tools. */
+export const pythonInstallers = ["uv", "pip"] as const;
+
+export type PythonInstaller = (typeof pythonInstallers)[number];
 
 /** How the commit-msg hook checks subjects. */
 export const commitMessageModes = ["plain", "conventional", "off"] as const;

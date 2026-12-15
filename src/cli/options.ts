@@ -10,6 +10,7 @@ import {
   languageIds,
   layoutIds,
   presetIds,
+  pythonInstallers,
   standardIds,
   toolIds,
   uiIds,
@@ -83,6 +84,10 @@ export const commands: CommandDefinition[] = [
       {
         command: "configra init --project wordpress-plugin",
         description: "Set up a plugin's own repository",
+      },
+      {
+        command: "configra init --project django --add-tools mypy --install",
+        description: "Set up a Django project with Ruff, mypy, and Django's own checks",
       },
       {
         command: "configra init --project wordpress-plugin --add-tools wp-scripts",
@@ -235,7 +240,7 @@ export const options: OptionSpec[] = [
     placeholder: "<ids>",
     commands: workflow,
     description:
-      "Add the comma-separated tools to the tool list, such as the opt-in tsc, stylelint-scss, php-compatibility, commitlint, actionlint, vscode, github-actions, and agents-md.",
+      "Add the comma-separated tools to the tool list, such as the opt-in tsc, stylelint-scss, php-compatibility, mypy, commitlint, actionlint, vscode, github-actions, and agents-md.",
     values: toolIds,
   },
   {
@@ -265,6 +270,25 @@ export const options: OptionSpec[] = [
       "Have the generated AGENTS.md tell agents to commit only when asked, or each task once the checks pass.",
     values: agentCommitModes,
     defaultText: "on-request",
+  },
+  {
+    name: "python-installer",
+    type: "string",
+    placeholder: "<id>",
+    commands: workflow,
+    description:
+      "Declare and install the Python tools with uv, or with the pip of a virtual environment the project has.",
+    values: pythonInstallers,
+    defaultText: "uv for a fresh setup or a project that uses it",
+  },
+  {
+    name: "python-environment",
+    type: "string",
+    placeholder: "<path>",
+    commands: workflow,
+    description:
+      "Select the virtual environment pip installs into, relative to the target. Pass --python-environment= to clear it.",
+    defaultText: ".venv, venv, or the activated one",
   },
   {
     name: "interactive",

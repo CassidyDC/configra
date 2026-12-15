@@ -2,7 +2,9 @@ import type { PresetId } from "../../contracts.js";
 import { nextjsProject } from "./nextjs.js";
 import { nodeProject } from "./node.js";
 import { laravelProject } from "./laravel.js";
+import { djangoProject } from "./django.js";
 import { phpProject } from "./php.js";
+import { pythonProject } from "./python.js";
 import type { ProjectDefinition } from "./types.js";
 import { webFrontendProject } from "./web-frontend.js";
 import { wordpressPluginProject } from "./wordpress-plugin.js";
@@ -15,6 +17,8 @@ export const projects: Record<PresetId, ProjectDefinition> = {
   nextjs: nextjsProject,
   php: phpProject,
   laravel: laravelProject,
+  python: pythonProject,
+  django: djangoProject,
   "wordpress-site": wordpressSiteProject,
   "wordpress-plugin": wordpressPluginProject,
   "wordpress-theme": wordpressThemeProject,

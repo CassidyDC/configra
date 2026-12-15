@@ -12,6 +12,9 @@ import { systemRunner, type ProcessRunner } from "../src/platform/process.js";
 
 const created: string[] = [];
 
+// An activated Python environment on the developer's machine would change what a run finds.
+delete process.env.VIRTUAL_ENV;
+
 afterEach(() => {
   // Retry because Git can still be writing in the background, such as for automatic maintenance after a commit.
   for (const dir of created.splice(0)) {
@@ -66,8 +69,12 @@ export const fakeRunner: ProcessRunner = {
       git: "git version 2.50.0",
       php: "8.3.0",
       composer: "Composer version 2.8.0",
+      uv: "uv 0.13.15",
     };
-    const version = versions[executable];
+
+    // A virtual environment's own interpreter, and its pip.
+    const python = args.includes("pip") ? "pip 24.0" : "Python 3.12.3";
+    const version = versions[executable] ?? (/[\\/]python(?:\.exe)?$/.test(executable) ? python : undefined);
 
     return version
       ? { status: 0, stdout: version, stderr: "" }

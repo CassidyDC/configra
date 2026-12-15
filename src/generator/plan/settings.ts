@@ -1,12 +1,12 @@
 /**
- * Plans the keys and array items Configra manages in a shared JSON file with comments, such as
- * `.vscode/settings.json`. The file belongs to the project, and Configra owns only what it adds.
+ * Plans the keys and array items Configra manages in a shared file, such as `.vscode/settings.json` or
+ * `pyproject.toml`. The file belongs to the project, and Configra owns only what it adds.
  */
 
 import type { ChangeDetail, Contribution, JsonValue, SettingContribution } from "../../contracts.js";
-import { byteOrderMark } from "../../platform/json.js";
+import { requirementName } from "../../platform/package-managers/python.js";
+import { documentFormat, requirementsKey } from "../documents.js";
 import { fromPointer, getAt, jsonEqual, toPointer } from "../edits.js";
-import { addJsoncItem, parseJsonc, removeJsoncItem, removeJsoncKey, setJsoncKey, type JsoncStyle } from "../jsonc.js";
 import {
   addConflict,
   isPending,
@@ -15,8 +15,19 @@ import {
   startPlanning,
   unwritable,
   type PlanContext,
-  type PlanResult,
 } from "./context.js";
+import { emptyDependencies } from "./dependencies.js";
+import type { ManifestPlan } from "./manifest.js";
+
+/** The lists that hold Python requirements, by JSON Pointer. */
+const requirementLists = new Set([toPointer(["dependency-groups", "dev"]), toPointer(requirementsKey)]);
+
+/**
+ * Returns the package an item of a requirement list names, or undefined for any other item.
+ */
+function packageOf(key: readonly string[], item: JsonValue): string | undefined {
+  return typeof item === "string" && requirementLists.has(toPointer(key)) ? requirementName(item) : undefined;
+}
 
 /**
  * Groups the tools' settings by file, in path order. A key or an item several tools set is planned once, as
@@ -43,30 +54,33 @@ export function settingFiles(contributions: readonly Contribution[]): Map<string
 
 /**
  * Returns the part of a conflict ID after the file's path: the key as a JSON Pointer, followed by the item
- * when the setting is one.
+ * when the setting is one. A requirement goes by its package, so its ID stays the same when the version changes.
  */
-function settingId(setting: Pick<SettingContribution, "key" | "item">): string {
-  return `#${toPointer(setting.item === undefined ? setting.key : [...setting.key, setting.item])}`;
+function settingId({ key, item }: Pick<SettingContribution, "key" | "item">): string {
+  return `#${toPointer(item === undefined ? key : [...key, packageOf(key, item) ?? item])}`;
 }
 
 /**
- * Plans the settings of one shared JSON file: the ones the selected tools set, and the owned ones they no
- * longer need.
+ * Plans the settings of one shared file: the ones the selected tools set, and the owned ones they no longer
+ * need. The requirements it adds and removes are returned as dependency changes.
  */
 export function planSettings(
   base: PlanContext,
   path: string,
   desired: readonly SettingContribution[],
   reason: string,
-): PlanResult {
+): ManifestPlan {
   const context = startPlanning(base);
+  const dependencies = emptyDependencies();
+  const finish = (): ManifestPlan => ({ ...resultOf(context), dependencies });
 
   if (unwritable(context, path)) {
-    return resultOf(context);
+    return finish();
   }
 
   const { snapshot, settings } = context.input;
-  const style: JsoncStyle = settings.formatting;
+  const style = settings.formatting;
+  const format = documentFormat(path);
   const current = snapshot.read(path);
   const previous = context.previous[path];
   let ownedKeys: Record<string, JsonValue> =
@@ -76,7 +90,7 @@ export function planSettings(
   // A deleted file is one decision, not one for each setting in it.
   if (current === undefined && (previous?.kind === "settings" || savedRetain(context, path))) {
     if (desired.length === 0) {
-      return resultOf(context);
+      return finish();
     }
 
     const decision = addConflict(context, {
@@ -87,36 +101,68 @@ export function planSettings(
     });
 
     if (decision !== "replace") {
-      return resultOf(context);
+      return finish();
     }
 
     ownedKeys = {};
     ownedItems = {};
   }
 
-  const parsed = parseJsonc(current ?? "");
+  const parsed = format.parse(current ?? "");
 
   if (parsed === undefined) {
     context.diagnostics.push({
       code: "PLAN_SETTINGS_INVALID",
       severity: "error",
       path,
-      message: `${path} isn't a valid JSON object with comments, so Configra can't update its settings.`,
+      message: `${path} isn't ${format.description}, so Configra can't update its settings.`,
     });
 
-    return resultOf(context);
+    return finish();
   }
 
   const details: ChangeDetail[] = [];
   const keys: Record<string, JsonValue> = {};
   const items: Record<string, string[]> = {};
-  let text = current ?? "";
+  let text = current ?? desired.find((setting) => setting.starter !== undefined)?.starter ?? "";
+
+  /** Takes an edit's result, or reports the setting the document's layout has no place for. */
+  const edit = (edited: string | undefined, setting: Pick<SettingContribution, "key" | "item">): boolean => {
+    if (edited === undefined) {
+      const message = `Configra can't change ${setting.key.join(".")} in ${path} without rewriting the lines around it, such as an inline table. Give it a table or a list of its own, then run Configra again.`;
+
+      // Two items of one list fail for the same reason.
+      if (!context.diagnostics.some((diagnostic) => diagnostic.message === message)) {
+        context.diagnostics.push({ code: "PLAN_SETTINGS_INVALID", severity: "error", path, message });
+      }
+
+      return false;
+    }
+
+    text = edited;
+
+    return true;
+  };
+
+  /** Records an added requirement, or a removed one when it's given without a setting. */
+  const recordItem = (key: readonly string[], item: string, added: boolean) => {
+    const name = packageOf(key, item);
+
+    if (name !== undefined && added) {
+      dependencies.python.add[name] = item.replace(/^[\w.-]+/, "");
+    } else if (name !== undefined) {
+      dependencies.python.remove.push(name);
+    }
+  };
 
   const own = (setting: SettingContribution) => {
     const pointer = toPointer(setting.key);
 
     if (setting.item === undefined) {
-      keys[pointer] = setting.value;
+      // A value that only fills a gap, such as a new project's name, is the project's from then on.
+      if (setting.fill !== true) {
+        keys[pointer] = setting.value;
+      }
     } else {
       items[pointer] = [...(items[pointer] ?? []), setting.item];
     }
@@ -140,10 +186,41 @@ export function planSettings(
       continue;
     }
 
-    const isOwned =
-      setting.item === undefined ? pointer in ownedKeys : (ownedItems[pointer]?.includes(setting.item) ?? false);
-    const present =
-      setting.item === undefined ? value !== undefined : (value as JsonValue[] | undefined)?.includes(setting.item);
+    if (setting.item === undefined && setting.fill === true && value !== undefined) {
+      continue;
+    }
+
+    const listed = setting.item === undefined ? [] : ((value as JsonValue[] | undefined) ?? []);
+    const packageName = setting.item === undefined ? undefined : packageOf(setting.key, setting.item);
+
+    // A requirement stands for its package, whichever version it names.
+    const matches = (item: JsonValue) =>
+      item === setting.item || (packageName !== undefined && packageOf(setting.key, item) === packageName);
+    const owned = (ownedItems[pointer] ?? []).filter(matches);
+    const isOwned = setting.item === undefined ? pointer in ownedKeys : owned.length > 0;
+    const existing = listed.find(matches);
+    const present = setting.item === undefined ? value !== undefined : existing !== undefined;
+
+    if (setting.item !== undefined && existing !== undefined && existing !== setting.item) {
+      // The project's own declaration of a package stays, and only Configra's moves to another version.
+      if (!owned.includes(existing as string)) {
+        continue;
+      }
+
+      const removed = format.removeItem(text, setting.key, existing as string, style);
+
+      if (edit(removed && format.addItem(removed, setting.key, setting.item, style), setting)) {
+        details.push(
+          { kind: "remove-item", target: pointer, previous: existing },
+          { kind: "add-item", target: pointer, value: setting.item },
+        );
+        recordItem(setting.key, setting.item, true);
+      }
+
+      own(setting);
+
+      continue;
+    }
 
     // The project's own list of what it doesn't want, such as `unwantedRecommendations`, has the last word.
     if (present !== true && setting.item !== undefined && setting.unlessIn !== undefined) {
@@ -172,11 +249,12 @@ export function planSettings(
       }
 
       if (setting.item === undefined) {
-        text = setJsoncKey(text, setting.key, setting.value, style);
-        details.push({ kind: "set-field", target: pointer, value: setting.value });
-      } else {
-        text = addJsoncItem(text, setting.key, setting.item, style);
+        if (edit(format.setKey(text, setting.key, setting.value, style), setting)) {
+          details.push({ kind: "set-field", target: pointer, value: setting.value });
+        }
+      } else if (edit(format.addItem(text, setting.key, setting.item, style), setting)) {
         details.push({ kind: "add-item", target: pointer, value: setting.item });
+        recordItem(setting.key, setting.item, true);
       }
 
       own(setting);
@@ -207,8 +285,10 @@ export function planSettings(
       }
     }
 
-    text = setJsoncKey(text, setting.key, setting.value, style);
-    details.push({ kind: "set-field", target: pointer, value: setting.value, previous: value as JsonValue });
+    if (edit(format.setKey(text, setting.key, setting.value, style), setting)) {
+      details.push({ kind: "set-field", target: pointer, value: setting.value, previous: value as JsonValue });
+    }
+
     own(setting);
   }
 
@@ -240,8 +320,9 @@ export function planSettings(
       }
     }
 
-    text = removeJsoncKey(text, key);
-    details.push({ kind: "remove-field", target: pointer, previous: value });
+    if (edit(format.removeKey(text, key), { key })) {
+      details.push({ kind: "remove-field", target: pointer, previous: value });
+    }
   }
 
   for (const [pointer, listed] of Object.entries(ownedItems)) {
@@ -253,13 +334,17 @@ export function planSettings(
         continue;
       }
 
-      text = removeJsoncItem(text, key, item, style);
-      details.push({ kind: "remove-item", target: pointer, previous: item });
+      if (edit(format.removeItem(text, key, item, style), { key, item })) {
+        details.push({ kind: "remove-item", target: pointer, previous: item });
+        recordItem(key, item, false);
+      }
     }
   }
 
   if (details.length > 0) {
-    const empty = /^\{\s*\}$/.test(text.replace(byteOrderMark, "").trim());
+    // A file that holds only the comments Configra started it with is empty too.
+    const starter = previous?.kind === "settings" ? (previous.starter ?? "") : "";
+    const empty = format.isEmpty(text.startsWith(starter) ? text.slice(starter.length) : text);
 
     context.changes.push({
       path,
@@ -272,10 +357,17 @@ export function planSettings(
   }
 
   if (Object.keys(keys).length > 0 || Object.keys(items).length > 0) {
-    context.files[path] = { kind: "settings", keys, items };
+    const starter =
+      current === undefined
+        ? desired.find((setting) => setting.starter !== undefined)?.starter
+        : previous?.kind === "settings"
+          ? previous.starter
+          : undefined;
+
+    context.files[path] = { kind: "settings", keys, items, ...(starter === undefined ? {} : { starter }) };
   }
 
-  return resultOf(context);
+  return finish();
 }
 
 /**

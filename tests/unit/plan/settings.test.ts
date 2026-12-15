@@ -134,3 +134,62 @@ describe("planning shared settings", () => {
     }
   });
 });
+
+describe("planning settings in TOML and requirements files", () => {
+  const ruff = (requirement: string): SettingContribution[] => [
+    { tool: "ruff", path: "pyproject.toml", key: ["dependency-groups", "dev"], item: requirement },
+  ];
+
+  /**
+   * Plans the settings of one file that isn't JSON.
+   */
+  function planAt(file: string, text: string, settings: SettingContribution[], after?: PlanResult) {
+    const selections = selectionsFor();
+    const context = startPlanning({
+      input: inputFor({ [file]: text }, selections),
+      selections,
+      previous: after?.files ?? {},
+    });
+    const result = planSettings(context, file, settings, "Python settings");
+
+    return { result, text: result.writes[0]?.content ?? text };
+  }
+
+  it("raises its own requirement when its range changes, and leaves one the project edited to it", () => {
+    const start = '[dependency-groups]\ndev = ["pytest"]\n';
+    const first = planAt("pyproject.toml", start, ruff("ruff>=0.16,<0.17"));
+    const second = planAt("pyproject.toml", first.text, ruff("ruff>=0.17,<0.18"), first.result);
+
+    expect(second.result.conflicts).toEqual([]);
+    expect(second.text).toBe('[dependency-groups]\ndev = ["pytest", "ruff>=0.17,<0.18"]\n');
+    expect(second.result.dependencies?.python.add).toEqual({ ruff: ">=0.17,<0.18" });
+
+    const edited = planAt(
+      "pyproject.toml",
+      first.text.replace("ruff>=0.16,<0.17", "ruff==0.16.3"),
+      ruff("ruff>=0.17,<0.18"),
+      first.result,
+    );
+
+    expect(edited.result.conflicts).toEqual([]);
+    expect(edited.result.files).toEqual({});
+    expect(edited.text).toContain("ruff==0.16.3");
+  });
+
+  it("reports a file it can't read instead of changing it", () => {
+    const { result, text } = planAt("pyproject.toml", "[project\n", ruff("ruff"));
+
+    expect(result.diagnostics).toMatchObject([{ code: "PLAN_SETTINGS_INVALID", path: "pyproject.toml" }]);
+    expect(text).toBe("[project\n");
+  });
+
+  it("keeps the line endings and the missing final newline of a requirements file", () => {
+    const settings: SettingContribution[] = [
+      { tool: "ruff", path: "requirements-dev.txt", key: ["requirements"], item: "ruff>=0.17,<0.18" },
+    ];
+
+    expect(planAt("requirements-dev.txt", "pytest\r\n", settings).text).toBe("pytest\r\nruff>=0.17,<0.18\r\n");
+    expect(planAt("requirements-dev.txt", "pytest", settings).text).toBe("pytest\nruff>=0.17,<0.18\n");
+    expect(planAt("requirements-dev.txt", "RUFF\n", settings).text).toBe("RUFF\n");
+  });
+});

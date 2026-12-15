@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "python",
+  "languages": [
+    "python"
+  ],
+  "ui": [],
+  "standards": {
+    "python": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "ruff",
+    "mypy",
+    "lefthook",
+    "vscode",
+    "github-actions",
+    "agents-md"
+  ],
+  "commitMessages": "plain",
+  "agentCommits": "on-request",
+  "python": {
+    "installer": "uv"
+  }
+}

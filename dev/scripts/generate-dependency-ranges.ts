@@ -12,7 +12,13 @@ import { fileURLToPath } from "node:url";
 const root = new URL("../../", import.meta.url);
 const outputPath = fileURLToPath(new URL("src/components/dependency-ranges.ts", root));
 const standards = ["community", "wordpress"] as const;
-const actions = ["actions/checkout", "actions/setup-node", "shivammathur/setup-php"];
+const actions = [
+  "actions/checkout",
+  "actions/setup-node",
+  "actions/setup-python",
+  "astral-sh/setup-uv",
+  "shivammathur/setup-php",
+];
 
 /**
  * Reads one development dependency table from a fixture manifest.
@@ -22,6 +28,19 @@ function readRanges(path: string, field: "devDependencies" | "require-dev"): Rec
   const ranges = manifest[field] ?? {};
 
   return Object.fromEntries(Object.entries(ranges).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+/**
+ * Reads the range of each Python package from the fixture's requirements file.
+ */
+function readPythonRanges(): Record<string, string> {
+  const text = readFileSync(new URL("dev/dependency-sets/python/requirements.txt", root), "utf8");
+
+  return Object.fromEntries(
+    [...text.matchAll(/^([\w.-]+)(\S+)$/gm)]
+      .map(([, name, range]): [string, string] => [name as string, range as string])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
 }
 
 /**
@@ -99,6 +118,8 @@ export function renderDependencyRanges(): string {
     `export const npmRanges = ${JSON.stringify(npm, null, 2)} as const;`,
     "",
     `export const composerRanges = ${JSON.stringify(composer, null, 2)} as const;`,
+    "",
+    `export const pythonRanges = ${JSON.stringify(readPythonRanges(), null, 2)} as const;`,
     "",
     `export const goVersions = ${JSON.stringify(readGoVersions(), null, 2)} as const;`,
     "",

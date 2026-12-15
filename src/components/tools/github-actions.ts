@@ -3,12 +3,14 @@
  * lockfiles record and runs the same scripts a developer runs.
  */
 
-import { highestVersion, minimums } from "../../constants.js";
+import { posix } from "node:path";
+import { highestVersion, minimums, uvSync } from "../../constants.js";
 import type { ResolvedSettings } from "../../contracts.js";
 import { actionPins } from "../dependency-ranges.js";
 import { projects } from "../projects/index.js";
 import { composerTools } from "./php/shared.js";
-import { emptyContribution } from "./shared.js";
+import { packagesMinimumPython, pythonTools } from "./python/shared.js";
+import { emptyContribution, quoteArg } from "./shared.js";
 import type { PackageChecks, ToolDefinition, ToolPrerequisite } from "./types.js";
 
 /** Where GitHub reads workflows from, which is only the repository's root. */
@@ -33,11 +35,14 @@ function uses(action: keyof typeof actionPins): string {
  * Renders a step that runs one command, in a nested package's directory when one is given.
  */
 function run(command: string, directory?: string): string[] {
+  // YAML would end a command that starts with a quoted path at its closing quote.
+  const value = command.startsWith('"') ? JSON.stringify(command) : command;
+
   return directory === undefined
-    ? [`      - run: ${command}`]
+    ? [`      - run: ${value}`]
     : [
         `      - name: ${JSON.stringify(`${command} (${directory})`)}`,
-        `        run: ${command}`,
+        `        run: ${value}`,
         `        working-directory: ${JSON.stringify(directory)}`,
       ];
 }
@@ -58,6 +63,53 @@ function phpVersion(setups: readonly ResolvedSettings[]): string | undefined {
         ...checked.map((settings) => settings.phpTargetVersion),
         ...checked.flatMap((settings) => projects[settings.selections.project].minimumPhp ?? []),
       ]);
+}
+
+/**
+ * Renders the steps that set up Python and install each setup's packages, with the project's own setup first.
+ * uv picks the Python version itself, from the same files a developer's uv reads.
+ */
+function pythonSteps(root: ResolvedSettings, packages: readonly PackageChecks[]): string[] {
+  const setups = [
+    { path: undefined, settings: root },
+    ...packages.map((item) => ({ path: item.path, settings: item.settings })),
+  ].filter(({ settings }) => settings.tools.some((tool) => pythonTools.includes(tool)));
+
+  const uv = setups.filter(({ settings }) => settings.python.installer === "uv");
+  const pip = setups.filter(({ settings }) => settings.python.installer === "pip");
+  const version = highestVersion([
+    minimums.python.replace(/\.0$/, ""),
+    ...pip.flatMap(({ settings }) => [settings.python.version, packagesMinimumPython(settings) ?? []].flat()),
+  ]);
+
+  const created = new Set<string>();
+
+  return [
+    ...(uv.length > 0 ? [uses("astral-sh/setup-uv")] : []),
+    ...(pip.length > 0
+      ? [uses("actions/setup-python"), "        with:", `          python-version: ${JSON.stringify(version)}`]
+      : []),
+    ...uv.flatMap(({ path }) => run(`uv ${[...uvSync.args, "--locked"].join(" ")}`, path)),
+    ...pip.flatMap(({ path = ".", settings: { python } }) => {
+      // A package without an environment of its own uses the project's, as the checks do.
+      const shared = python.environment === undefined && created.has(".venv");
+      const environment = python.environment ?? (shared ? posix.relative(path, ".venv") : ".venv");
+      const location = posix.join(path, environment);
+      const create = !created.has(location);
+      const directory = path === "." ? undefined : path;
+      const files = [
+        ...(python.installsProject ? ["-e", "."] : []),
+        ...python.requirements.flatMap((file) => ["-r", file]),
+      ];
+
+      created.add(location);
+
+      return [
+        ...(create ? run(`python -m venv ${quoteArg(environment)}`, directory) : []),
+        ...run([`${environment}/bin/python`, "-m", "pip", "install", ...files].map(quoteArg).join(" "), directory),
+      ];
+    }),
+  ];
 }
 
 /**
@@ -128,6 +180,7 @@ function renderWorkflow(
       ...(npmPackages.includes(item) ? run(npmInstall, item.path) : []),
       ...(usesComposer(item.settings) ? run(composerInstall, item.path) : []),
     ]),
+    ...pythonSteps(settings, packages),
     ...programs.flatMap(({ name, workflowInstall }) => [
       `      - name: Install ${name}`,
       "        run: |",

@@ -15,7 +15,7 @@ import type {
   ToolId,
   WordPressPackageSettings,
 } from "../contracts.js";
-import { projects, tools } from "../components/registry.js";
+import { defaultStandard, projects, tools } from "../components/registry.js";
 import type { ToolDefinition } from "../components/tools/types.js";
 import { toolIds } from "../ids.js";
 import type { Snapshot } from "../platform/filesystem.js";
@@ -23,6 +23,7 @@ import type { SavedConfig } from "../schemas/config.js";
 import { detectPackagePreset } from "./discover.js";
 import { detectRootPackage } from "./headers.js";
 import { defaultTools, normalizeSelections } from "./normalize.js";
+import { suggestInstaller, withPythonInstaller } from "./python.js";
 import { composerPhpVersion, declaredVersions, isPackageFile, withDetectedDefaults } from "./wordpress.js";
 
 /**
@@ -144,7 +145,9 @@ function packageConfig(
     : {
         languages: preset.languages,
         ui: preset.ui,
-        standards: Object.fromEntries(preset.languages.map((language) => [language, preset.standard])),
+        standards: Object.fromEntries(
+          preset.languages.map((language) => [language, defaultStandard(language, preset.standard)]),
+        ),
         tools: [
           ...new Set([
             ...defaultTools(preset.languages, project),
@@ -157,7 +160,8 @@ function packageConfig(
   const standards: Partial<Record<LanguageId, StandardId>> = {};
 
   for (const language of languages) {
-    standards[language] = overrides.standards?.[language] ?? base.standards[language] ?? preset.standard;
+    standards[language] =
+      overrides.standards?.[language] ?? base.standards[language] ?? defaultStandard(language, preset.standard);
   }
 
   const selected = overrides.tools ?? inheritedTools({ ...parent, ...base }, languages, project);
@@ -215,10 +219,48 @@ function scanParentsOf(path: string): string[] {
 }
 
 /**
- * Builds the graph of a nested layout from the project's selections. A package's saved conflict decisions
- * are the project's decisions for paths inside it.
+ * Adds a package's Python installer and environment: its own, then what its files say, then its parent's.
+ * `fresh` is true for a package no earlier run set up.
  */
-export function buildGraph(root: Selections, snapshot: Snapshot, repositories: readonly string[]): PackageGraph {
+function withInheritedPython(
+  selections: Selections,
+  overrides: PackageOverrides,
+  parent: Selections,
+  relative: string,
+  snapshot: Snapshot,
+  fresh: boolean,
+): Selections {
+  const own = overrides.python ?? {};
+  const installer =
+    own.installer ??
+    (own.environment !== undefined ? "pip" : suggestInstaller(snapshot, false)) ??
+    parent.python.installer;
+  const inherited = parent.python.environment;
+  const environment = own.environment ?? (inherited === undefined ? undefined : posix.relative(relative, inherited));
+
+  return withPythonInstaller(
+    {
+      ...selections,
+      python: {
+        ...(installer === undefined ? {} : { installer }),
+        ...(environment === undefined ? {} : { environment }),
+      },
+    },
+    snapshot,
+    fresh,
+  );
+}
+
+/**
+ * Builds the graph of a nested layout from the project's selections. A package's saved conflict decisions
+ * are the project's decisions for paths inside it. `planned` names the packages an earlier run set up.
+ */
+export function buildGraph(
+  root: Selections,
+  snapshot: Snapshot,
+  repositories: readonly string[],
+  planned: ReadonlySet<string> = new Set(),
+): PackageGraph {
   const diagnostics: Diagnostic[] = [];
   const packages: PackageNode[] = [];
   const directories = root.packages.filter((path) => !isPackageFile(path)).sort();
@@ -302,7 +344,14 @@ export function buildGraph(root: Selections, snapshot: Snapshot, repositories: r
       path,
       parent: parentPath,
       children: [],
-      selections: detected.selections,
+      selections: withInheritedPython(
+        detected.selections,
+        overrides,
+        parent,
+        relative,
+        snapshot.within(path),
+        !planned.has(path),
+      ),
       scanParents: projects[root.project].usesPackages ? scanParentsOf(path) : [],
       ...(names ? { names } : {}),
     });

@@ -2,15 +2,15 @@
  * VM Test Runner
  * @file Runs the smoke and consumer tests in fresh macOS and Ubuntu Tart VMs, then deletes the VMs.
  *
- * These tests install npm and Composer packages and run their code, so they never run on the development
+ * These tests install npm, Composer, and Python packages and run their code, so they never run on the development
  * Mac itself. The script clones each base image under a name that starts with `configra-test-`, copies
- * the working tree into the clone through a read-only share, installs Node.js, PHP, Composer, and Git,
+ * the working tree into the clone through a read-only share, installs Node.js, PHP, Composer, Python, uv, and Git,
  * runs `npm run test:smoke` and `npm run test:consumer`, and deletes the clone by its exact name. It never
  * starts, changes, or deletes a VM it didn't create.
  *
  * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one. `-- ubuntu-minimum`
- * runs Ubuntu with the lowest supported npm, PHP, and Composer, 11.0.0, 7.4, and 2.7.0, as the consumer
- * workflow's minimum cell does. `-- macos-quickstart` runs `dev/scripts/quickstart.sh` on macOS instead of the tests: the
+ * runs Ubuntu with the lowest supported npm, PHP, Composer, Python, and uv, 11.0.0, 7.4, 2.7.0, 3.11, and
+ * 0.8.0, as the consumer workflow's minimum cell does. `-- macos-quickstart` runs `dev/scripts/quickstart.sh` on macOS instead of the tests: the
  * README's quickstart from the packed tarball in a terminal, with real commits through the generated hooks.
  * Node.js is always the lowest supported release.
  * Each VM's output is also written to `.cache/test-vm/<os>.log`.
@@ -48,12 +48,13 @@ interface Target {
   commands: string[];
 }
 
-/** The commands every guest runs once Node.js, PHP, Composer, and Git are installed. */
+/** The commands every guest runs once its programs are installed. */
 const prepare = [
   'rm -rf "$HOME/configra" && mkdir -p "$HOME/configra"',
   'tar -xzf "$SHARE/tree.tgz" -C "$HOME/configra"',
   'cd "$HOME/configra"',
   "node --version && npm --version && php --version | head -1 && composer --version && git --version",
+  "python3 --version && uv --version",
   "npm ci --no-audit --no-fund",
 ];
 
@@ -72,26 +73,29 @@ const runTests = [
   "npm run test:consumer",
 ];
 
-/** Provisions macOS with Node.js, PHP, Composer, Go, and Git. */
+/** Provisions macOS with Node.js, PHP, Composer, Python, uv, Go, and Git. */
 const macosProvision = [
   'eval "$(/opt/homebrew/bin/brew shellenv)"',
   "export NONINTERACTIVE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1",
-  "brew install php composer go git",
+  "brew install php composer python uv go git",
   `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-darwin-arm64.tar.gz | tar -xz -C "$HOME"`,
   `export PATH="$HOME/node-v${nodeVersion}-darwin-arm64/bin:$PATH"`,
 ].join("\n");
 
 /**
- * Provisions Ubuntu with Node.js, Go, Git, and the given PHP and Composer. Ubuntu's own packages stop at an
- * older PHP, so PHP comes from the ondrej/php source. Without a version, each is the latest release.
+ * Provisions Ubuntu with Node.js, Go, Git, and the given PHP, Composer, Python, and uv. Ubuntu's own packages
+ * stop at an older PHP, so PHP comes from the ondrej/php source. Without a version, Python is Ubuntu's, and
+ * each other program is the latest release.
  */
-function ubuntuProvision(php?: string, composer?: string): string {
+function ubuntuProvision(versions: { php?: string; composer?: string; python?: string; uv?: string } = {}): string {
+  const { php, composer, python, uv } = versions;
+
   return [
     "export DEBIAN_FRONTEND=noninteractive",
     "sudo mkdir -p /mnt/shared",
     "mountpoint -q /mnt/shared || sudo mount -t virtiofs com.apple.virtio-fs.automount /mnt/shared",
     "sudo -E apt-get update -qq",
-    "sudo -E apt-get install -y -qq software-properties-common curl ca-certificates git unzip xz-utils",
+    "sudo -E apt-get install -y -qq software-properties-common curl ca-certificates git unzip xz-utils python3-venv",
     "sudo -E add-apt-repository -y ppa:ondrej/php",
     "sudo -E apt-get update -qq",
     php
@@ -102,7 +106,9 @@ function ubuntuProvision(php?: string, composer?: string): string {
     `sudo php /tmp/composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer${composer ? ` --version=${composer}` : ""}`,
     `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-linux-arm64.tar.xz | tar -xJ -C "$HOME"`,
     `curl -fsSL "https://go.dev/dl/$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -1).linux-arm64.tar.gz" | sudo tar -xz -C /usr/local`,
-    `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:/usr/local/go/bin:$PATH"`,
+    `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:/usr/local/go/bin:$HOME/.local/bin:$PATH"`,
+    `curl -fsSL https://astral.sh/uv/${uv ? `${uv}/` : ""}install.sh | env UV_NO_MODIFY_PATH=1 sh`,
+    ...(python ? [`uv python install ${python}`, `export PATH="$(dirname "$(uv python find ${python})"):$PATH"`] : []),
   ].join("\n");
 }
 
@@ -142,7 +148,7 @@ const targets: Target[] = [
     memory: 4096,
     cpu: 4,
     share: `/mnt/shared/${shareName}`,
-    provision: ubuntuProvision("7.4", "2.7.0"),
+    provision: ubuntuProvision({ php: "7.4", composer: "2.7.0", python: "3.11", uv: "0.8.0" }),
     commands: [`npm install --global npm@${minimumNpm}`, `test "$(npm --version)" = ${minimumNpm}`, ...runTests],
   },
 ];

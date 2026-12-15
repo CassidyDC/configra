@@ -9,11 +9,12 @@ import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
 import { repositoryExclusion, userExclusion } from "../components/exclusions.js";
 import { languages, presetExclusions, projects, tools } from "../components/registry.js";
 import { workflowDirectory } from "../components/tools/github-actions.js";
-import { minimums } from "../constants.js";
+import { environmentNames, minimums } from "../constants.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import type { ProjectReader } from "../platform/project.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
 import { hasTypeDependentScripts, readJson } from "./discover.js";
+import { pythonSettings } from "./python.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
 import { parseJson } from "../platform/json.js";
 
@@ -199,7 +200,9 @@ export function resolveSettings(
 
   const composer = composerDirectories(readJson(snapshot, "composer.json"));
 
-  // A custom vendor directory holds third-party code too, so every check skips it.
+  const python = pythonSettings(selections, snapshot);
+
+  // A custom vendor directory or virtual environment holds third-party code too, so every check skips it.
   const exclusions = [
     ...presetExclusions(selections.project, selections.tools)
       .filter((entry) => !selections.exclusions.remove.includes(entry))
@@ -209,6 +212,11 @@ export function resolveSettings(
     // A nested package has tooling of its own, so the checks of the package that contains it skip it.
     ...scope.children.map(repositoryExclusion),
     ...(composer.vendor === "vendor" ? [] : [repositoryExclusion(composer.vendor)]),
+    ...(python.environment === undefined ||
+    python.environment.startsWith("../") ||
+    environmentNames.includes(python.environment)
+      ? []
+      : [repositoryExclusion(python.environment)]),
   ].filter((entry, index, all) => all.indexOf(entry) === index);
 
   const nested = selections.layout === "nested";
@@ -269,6 +277,7 @@ export function resolveSettings(
     scanSiblings: scope.scanParents !== undefined,
     scanExcluded: [...selections.php.scanDirectories.remove].sort(),
     composerDirectories: { vendor: composer.vendor, bin: composer.bin },
+    python,
     scopePrefixes,
     npmRange: (name, rangeStandard) => {
       const set: Record<string, string> = npmRanges[rangeStandard ?? standard];

@@ -10,9 +10,11 @@ import {
   languageIds,
   layoutIds,
   presetIds,
+  pythonInstallers,
   standardIds,
   toolIds,
   uiIds,
+  type StandardId,
 } from "../ids.js";
 import { literals } from "./shared.js";
 
@@ -25,6 +27,7 @@ const standardsProperties = {
   css: Type.Optional(standard),
   scss: Type.Optional(standard),
   php: Type.Optional(standard),
+  python: Type.Optional(Type.Unsafe<StandardId>(literals(["community"]))),
 };
 
 /** The formatting settings EditorConfig and Prettier share. */
@@ -43,6 +46,24 @@ const phpTargetVersion = Type.String({
   pattern: "^\\d+\\.\\d+$",
   description: "The lowest PHP version the code supports.",
 });
+
+const pythonSchema = Type.Object(
+  {
+    installer: Type.Optional(
+      literals(
+        pythonInstallers,
+        "What installs the Python tools. Configra fills it in when the project's files settle it, and declares no packages without it.",
+      ),
+    ),
+    environment: Type.Optional(
+      Type.String({
+        description:
+          "The virtual environment pip installs into, relative to the project root. Without it, the checks use .venv or venv, or the activated one.",
+      }),
+    ),
+  },
+  { additionalProperties: false },
+);
 
 const phpstanLevel = Type.Integer({ minimum: 0, maximum: 10 });
 const wordpressMinimumVersion = Type.String({ pattern: "^\\d+\\.\\d+(\\.\\d+)?$" });
@@ -74,6 +95,7 @@ const overridesSchema = Type.Object(
         { additionalProperties: false },
       ),
     ),
+    python: Type.Optional(pythonSchema),
     wordpress: Type.Optional(
       Type.Object({ minimumVersion: Type.Optional(wordpressMinimumVersion) }, { additionalProperties: false }),
     ),
@@ -181,6 +203,7 @@ export const configSchema = Type.Object(
         { additionalProperties: false },
       ),
     ),
+    python: Type.Optional(pythonSchema),
     wordpress: Type.Optional(
       Type.Object(
         {

@@ -5,7 +5,7 @@
 
 import { type LanguageId, type PresetId, type StandardId, type ToolId } from "../ids.js";
 import { defaultExclusions } from "./exclusions.js";
-import { languages } from "./languages/index.js";
+import { defaultStandard, languages } from "./languages/index.js";
 import { projects } from "./projects/index.js";
 import { agentsMdTool } from "./tools/agents-md.js";
 import { actionlintTool } from "./tools/actionlint.js";
@@ -23,6 +23,9 @@ import { phpcsTool } from "./tools/php/phpcs.js";
 import { pintTool } from "./tools/php/pint.js";
 import { phpstanTool } from "./tools/php/phpstan.js";
 import { prettierTool } from "./tools/prettier.js";
+import { djangoCheckTool } from "./tools/python/django.js";
+import { mypyTool } from "./tools/python/mypy.js";
+import { ruffTool } from "./tools/python/ruff.js";
 import { stylelintScssTool, stylelintTool } from "./tools/stylelint.js";
 import { tscTool } from "./tools/tsc.js";
 import type { ToolDefinition } from "./tools/types.js";
@@ -32,7 +35,7 @@ import { webpackTool, wpScriptsTool } from "./tools/webpack.js";
 import { wpBuildTool } from "./tools/wp-build.js";
 import { uis } from "./ui/index.js";
 
-export { languages, projects, uis };
+export { defaultStandard, languages, projects, uis };
 
 /** Tools in the order of `toolIds`. */
 export const tools = {
@@ -50,6 +53,9 @@ export const tools = {
   "php-compatibility": phpCompatibilityTool,
   pint: pintTool,
   phpstan: phpstanTool,
+  ruff: ruffTool,
+  mypy: mypyTool,
+  "django-check": djangoCheckTool,
   "wp-scripts": wpScriptsTool,
   "wp-build": wpBuildTool,
   webpack: webpackTool,
@@ -97,6 +103,7 @@ export const supportedStandardCombinations: ReadonlyArray<Partial<Record<Languag
   { css: "wordpress", scss: "wordpress" },
   { php: "community" },
   { php: "wordpress" },
+  { python: "community" },
 ];
 
 /** Languages that must share one standard, with the installation they share. */

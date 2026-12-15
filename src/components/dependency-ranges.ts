@@ -74,6 +74,12 @@ export const composerRanges = {
   }
 } as const;
 
+export const pythonRanges = {
+  "django-stubs": ">=6.1.3,<7",
+  "mypy": ">=2.4.1,<3",
+  "ruff": ">=0.17.7,<0.18"
+} as const;
+
 export const goVersions = {
   "actionlint": "v1.7.12"
 } as const;
@@ -86,6 +92,14 @@ export const actionPins = {
   "actions/setup-node": {
     "commit": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
     "version": "v7.2.0"
+  },
+  "actions/setup-python": {
+    "commit": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+    "version": "v7.1.0"
+  },
+  "astral-sh/setup-uv": {
+    "commit": "36300bab3f61b84e19f32b6bd26b7897f3c7e951",
+    "version": "v10.4.2"
   },
   "shivammathur/setup-php": {
     "commit": "eb7c497e18156a6bbabfef1d3a82760b9eda3962",
