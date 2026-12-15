@@ -11,7 +11,7 @@ import { projects } from "../../components/registry.js";
 import { discover, wordpressCandidates } from "../../generator/discover.js";
 import { hookPreflight } from "../../generator/preflight.js";
 import { readPackageHeaders } from "../../generator/headers.js";
-import { isPackageFile, suggestedPreset, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";
+import { isPackageFile, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";
 import { planWorkflow, type PlannedWorkflow, type WorkflowEnvironment } from "../../generator/workflow.js";
 import { presetIds } from "../../ids.js";
 import { Snapshot } from "../../platform/filesystem.js";
@@ -152,15 +152,15 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
     (diagnostic) =>
       diagnostic.severity === "error" &&
       !diagnostic.code.startsWith("SELECTION_") &&
-      diagnostic.code !== "INIT_WORDPRESS_DETECTED",
+      diagnostic.code !== "INIT_WORDPRESS_DETECTED" &&
+      diagnostic.code !== "INIT_PRESET_DETECTED",
   );
 
   if (fatal) {
     return { kind: "failed", planned: first };
   }
 
-  const fallback: PresetId =
-    (context.args.project as PresetId | undefined) ?? suggestedPreset(discovery.wordpress.kind);
+  const fallback: PresetId = (context.args.project as PresetId | undefined) ?? discovery.project;
   let answers = plannedAnswers(first) ?? presetDefaults(presetIds.includes(fallback) ? fallback : "node", discovery);
 
   prompter.intro(command === "init" ? "Set up Configra" : "Change the Configra setup");

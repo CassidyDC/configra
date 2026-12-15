@@ -124,7 +124,7 @@ function layout(settings: ResolvedSettings, packages: readonly PackageChecks[]):
  * Renders the commands that exist in one directory, the project root or a nested package's.
  */
 function commands(settings: ResolvedSettings, scripts: readonly string[], installsNpm: boolean): string[] {
-  const available = new Set([...scripts, ...settings.projectScripts]);
+  const available = new Set([...scripts, ...settings.projectScripts.npm]);
 
   return list([
     ...(installsNpm ? [`${code("npm install --ignore-scripts")}: install the npm packages.`] : []),
@@ -135,6 +135,9 @@ function commands(settings: ResolvedSettings, scripts: readonly string[], instal
     ...scriptPurposes
       .filter(([script]) => available.has(script))
       .map(([script, purpose]) => `${code(`npm run ${script}`)}: ${purpose}`),
+    ...scriptPurposes
+      .filter(([script]) => settings.projectScripts.composer.includes(script))
+      .map(([script, purpose]) => `${code(`composer run ${script}`)}: ${purpose}`),
   ]);
 }
 
@@ -162,13 +165,16 @@ function generatedFiles(files: readonly FileContribution[], nested: boolean): st
  */
 function commits(settings: ResolvedSettings, scripts: readonly string[]): string[] {
   const { agentCommits, commitMessages } = settings.selections;
-  const verify = ["lint", "format:check", "test"].filter(
-    (script) => scripts.includes(script) || settings.projectScripts.includes(script),
-  );
+  const verify = [
+    ...["lint", "format:check", "test"]
+      .filter((script) => scripts.includes(script) || settings.projectScripts.npm.includes(script))
+      .map((script) => `npm run ${script}`),
+    ...(settings.projectScripts.composer.includes("test") ? ["composer run test"] : []),
+  ];
 
   const when =
     agentCommits === "when-verified"
-      ? `Commit each completed task${verify.length > 0 ? ` once ${sentence(verify.map((script) => code(`npm run ${script}`)))} ${verify.length > 1 ? "pass" : "passes"}` : ""}.`
+      ? `Commit each completed task${verify.length > 0 ? ` once ${sentence(verify.map(code))} ${verify.length > 1 ? "pass" : "passes"}` : ""}.`
       : "Commit only when you're asked to.";
 
   const hooks = settings.tools.includes("lefthook");

@@ -3,7 +3,8 @@
  */
 
 import { join, resolve } from "node:path";
-import { composerInstallerPlugin } from "../constants.js";
+import { projects } from "../components/registry.js";
+import { composerInstallerPlugin, highestVersion, minimums } from "../constants.js";
 import type { Diagnostic, DiagnosticCode, Prerequisite, ToolId } from "../contracts.js";
 import { error, type Wording } from "../diagnostics.js";
 import { findGitRoot } from "../platform/git.js";
@@ -35,6 +36,18 @@ export function unsupportedPackageManagers(packageManagers: readonly string[]): 
  */
 export function plannedTools(plan: Plan): ToolId[] {
   return [...new Set([...plan.tools, ...plan.packages.flatMap((item) => item.plan.tools)])];
+}
+
+/**
+ * Returns the lowest PHP version that every planned setup's tools run on.
+ */
+export function plannedMinimumPhp(plan: Plan): string {
+  return highestVersion([
+    minimums.php,
+    ...[plan, ...plan.packages.map((item) => item.plan)].flatMap(
+      ({ selections }) => projects[selections.project].minimumPhp ?? [],
+    ),
+  ]);
 }
 
 /**

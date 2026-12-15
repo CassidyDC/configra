@@ -120,11 +120,11 @@ function lowestNodeVersion(snapshot: Snapshot): string {
 }
 
 /**
- * Returns which of `build` and `test` the package's own `package.json` has, without the `test` script npm
- * writes for a project that has no tests.
+ * Returns which of `build` and `test` a manifest's own scripts have, without the `test` script npm writes
+ * for a project that has no tests. Composer also takes a list of commands.
  */
-function projectScripts(snapshot: Snapshot): string[] {
-  const scripts = readJson(snapshot, "package.json")?.scripts;
+function projectScripts(snapshot: Snapshot, manifest: "package.json" | "composer.json"): string[] {
+  const scripts = readJson(snapshot, manifest)?.scripts;
 
   if (scripts === null || typeof scripts !== "object") {
     return [];
@@ -133,7 +133,7 @@ function projectScripts(snapshot: Snapshot): string[] {
   return ["build", "test"].filter((name) => {
     const command = (scripts as Record<string, unknown>)[name];
 
-    return typeof command === "string" && !command.includes("no test specified");
+    return Array.isArray(command) || (typeof command === "string" && !command.includes("no test specified"));
   });
 }
 
@@ -157,6 +157,7 @@ export function resolveSettings(
   pending?: ReadonlySet<string>,
   scope: PackageScope = { children: [] },
 ): ResolvedSettings {
+  const project = projects[selections.project];
   const moduleType = planModuleType(snapshot, pending);
   const standard = formattingStandard(selections);
   const extensions: Partial<Record<LanguageId, string[]>> = {};
@@ -172,7 +173,9 @@ export function resolveSettings(
 
   // A custom vendor directory holds third-party code too, so every check skips it.
   const exclusions = [
-    ...defaultExclusions.filter((entry) => !selections.exclusions.remove.includes(entry)),
+    ...[...defaultExclusions, ...(project.exclusions ?? [])]
+      .filter((entry) => !selections.exclusions.remove.includes(entry))
+      .map(userExclusion),
     ...selections.exclusions.add.map(userExclusion),
     ...selections.repositories.map(repositoryExclusion),
     // A nested package has tooling of its own, so the checks of the package that contains it skip it.
@@ -180,7 +183,6 @@ export function resolveSettings(
     ...(composer.vendor === "vendor" ? [] : [repositoryExclusion(composer.vendor)]),
   ].filter((entry, index, all) => all.indexOf(entry) === index);
 
-  const project = projects[selections.project];
   const nested = selections.layout === "nested";
 
   // Selected single files, such as a must-use plugin, are checked directly instead of through a prefix.
@@ -218,7 +220,7 @@ export function resolveSettings(
     globals: project.globals,
     moduleType,
     entryExtension: moduleType === "module" ? ".js" : ".mjs",
-    formatting: { ...formattingDefaults[standard], ...selections.formatting },
+    formatting: { ...formattingDefaults[standard], ...project.formatting, ...selections.formatting },
     formattingStandard: standard,
     extensions,
     exclusions,
@@ -227,7 +229,10 @@ export function resolveSettings(
     phpPaths: project.usesPackages ? [...directories, ...scopeFiles].sort() : ["."],
     phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
     nodeVersion: lowestNodeVersion(snapshot),
-    projectScripts: projectScripts(snapshot),
+    projectScripts: {
+      npm: projectScripts(snapshot, "package.json"),
+      composer: projectScripts(snapshot, "composer.json"),
+    },
     hasWorkflows: snapshot.reader
       .list(join(snapshot.root, workflowDirectory))
       .some((entry) => /\.ya?ml$/.test(entry.name)),

@@ -69,15 +69,19 @@ export interface NormalizeResult {
 }
 
 /**
- * The default tools: the universal set plus the tools for each selected language, without the opt-in ones.
+ * The default tools: the universal set plus the tools for each selected language, without the opt-in ones
+ * the preset doesn't turn on.
  */
-export function defaultTools(languages: readonly LanguageId[]): ToolId[] {
+export function defaultTools(languages: readonly LanguageId[], project: PresetId): ToolId[] {
   const selected = new Set<ToolId>(universalTools);
+  const { add = [], remove = [] } = projects[project].tools ?? {};
 
   for (const id of toolIds) {
     const tool: ToolDefinition = tools[id];
 
-    if (tool.optIn !== true && tool.languages.some((language) => languages.includes(language))) {
+    const isDefault = add.includes(id) || (tool.optIn !== true && !remove.includes(id));
+
+    if (isDefault && tool.languages.some((language) => languages.includes(language))) {
       selected.add(id);
     }
   }
@@ -163,7 +167,7 @@ export function normalizeSelections(
   const ui = pickIds<UiId>(input.ui ?? saved?.ui ?? preset.ui, uiIds, "UI", diagnostics);
   const removedTools = pickIds<ToolId>(input.removeTools ?? [], toolIds, "tool", diagnostics);
   const toolList = pickIds<ToolId>(
-    [...(input.tools ?? saved?.tools ?? defaultTools(languages)), ...(input.addTools ?? [])],
+    [...(input.tools ?? saved?.tools ?? defaultTools(languages, project)), ...(input.addTools ?? [])],
     toolIds,
     "tool",
     diagnostics,
@@ -303,6 +307,19 @@ export function normalizeSelections(
     }
   }
 
+  for (const id of toolList) {
+    const { label, presets }: ToolDefinition = tools[id];
+
+    if (presets !== undefined && !presets.includes(project)) {
+      diagnostics.push({
+        code: "SELECTION_TOOL_PRESET_UNSUPPORTED",
+        severity: "error",
+        message: `${label} works only with the ${presets.join(" and ")} preset, not ${project}. Leave ${id} out of the tool list, such as with --remove-tools ${id}.`,
+        wizard: `${label} works only with the ${presets.join(" and ")} preset. Clear it under "Tools".`,
+      });
+    }
+  }
+
   if (toolList.includes("commitlint") && commitValue !== "conventional") {
     diagnostics.push({
       code: "SELECTION_COMMITLINT_NEEDS_CONVENTIONAL",
@@ -382,13 +399,15 @@ export function normalizeSelections(
     }
   }
 
+  const presetExclusions = [...defaultExclusions, ...(preset.exclusions ?? [])];
+
   for (const entry of saved?.exclusions?.remove ?? []) {
-    if (!defaultExclusions.includes(entry)) {
+    if (!presetExclusions.includes(entry)) {
       diagnostics.push({
         code: "SELECTION_UNKNOWN_EXCLUSION",
         severity: "warning",
         path: entry,
-        message: `exclusions.remove lists ${JSON.stringify(entry)}, which isn't a default exclusion, so it has no effect. The defaults are ${defaultExclusions.join(", ")}.`,
+        message: `exclusions.remove lists ${JSON.stringify(entry)}, which isn't a default exclusion, so it has no effect. The defaults are ${presetExclusions.join(", ")}.`,
       });
     }
   }

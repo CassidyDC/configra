@@ -1,0 +1,8 @@
+{
+  "name": "configra/dependency-set-laravel",
+  "description": "Tested Composer constraints for the Laravel preset. Generate src/components/dependency-ranges.ts with npm run generate:ranges.",
+  "require-dev": {
+    "larastan/larastan": "^3.16.0",
+    "laravel/pint": "^1.27"
+  }
+}

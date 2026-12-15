@@ -50,6 +50,10 @@ export const composerRanges = {
     "squizlabs/php_codesniffer": "^3.13.5",
     "szepeviktor/phpstan-wordpress": "^2.0.4",
     "wp-coding-standards/wpcs": "^3.4.1"
+  },
+  "laravel": {
+    "larastan/larastan": "^3.16.0",
+    "laravel/pint": "^1.27"
   }
 } as const;
 

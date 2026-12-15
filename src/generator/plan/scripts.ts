@@ -34,7 +34,7 @@ export function scriptFields(
 } {
   const summary: ScriptSummary[] = [];
   const lintChecks = checks.filter((check) => check.aggregate === "lint");
-  const formatCheck = checks.find((check) => check.aggregate === "format");
+  const formatChecks = checks.filter((check) => check.aggregate === "format");
   const local = lintChecks.map((check) => `npm run ${check.script}`);
 
   // `--prefix` runs the script in the package's directory on every platform, without a shell `cd`.
@@ -70,12 +70,15 @@ export function scriptFields(
   );
   add(
     "format:check",
-    [...(formatCheck ? [renderCommand(formatCheck.command)] : []), ...delegated("format:check")],
+    [...formatChecks.map((check) => renderCommand(check.command)), ...delegated("format:check")],
     false,
   );
   add(
     "format",
-    [...(formatCheck?.fixCommand ? [renderCommand(formatCheck.fixCommand)] : []), ...delegated("format")],
+    [
+      ...formatChecks.flatMap((check) => (check.fixCommand ? [renderCommand(check.fixCommand)] : [])),
+      ...delegated("format"),
+    ],
     true,
   );
 

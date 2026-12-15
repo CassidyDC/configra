@@ -4,7 +4,7 @@ import { tools as registry } from "../components/registry.js";
 import { composerTools } from "../components/tools/php/shared.js";
 import type { ToolDefinition } from "../components/tools/types.js";
 import { minimums } from "../constants.js";
-import type { DiscoveryReport, LanguageId, Prerequisite, ToolId, UiId } from "../contracts.js";
+import type { DiscoveryReport, LanguageId, Prerequisite, PresetId, ToolId, UiId } from "../contracts.js";
 import { toProjectPath, unsupportedPathCharacter, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
@@ -289,6 +289,33 @@ export function hasTypeDependentScripts(snapshot: Snapshot, ignored: ReadonlySet
 }
 
 /**
+ * Returns the preset a directory's manifests name: Laravel for an application that requires the framework,
+ * PHP or Node.js for a directory with only that one's manifest, and none when they don't settle it.
+ */
+export function detectPackagePreset(snapshot: Snapshot): PresetId | undefined {
+  const requires = readJson(snapshot, "composer.json")?.require;
+
+  if (requires !== null && typeof requires === "object" && "laravel/framework" in requires) {
+    return "laravel";
+  }
+
+  const php = snapshot.exists("composer.json");
+
+  return php === snapshot.exists("package.json") ? undefined : php ? "php" : "node";
+}
+
+/**
+ * Returns the preset to suggest for the target.
+ */
+function suggestedPreset(snapshot: Snapshot, kind: DiscoveryReport["wordpress"]["kind"]): PresetId {
+  if (kind === "plugin" || kind === "theme") {
+    return `wordpress-${kind}`;
+  }
+
+  return kind === "none" ? (detectPackagePreset(snapshot) ?? "node") : "wordpress-site";
+}
+
+/**
  * Builds the advisory discovery report. It never executes project configuration or scripts.
  */
 export function discover(snapshot: Snapshot): DiscoveryReport {
@@ -309,8 +336,11 @@ export function discover(snapshot: Snapshot): DiscoveryReport {
     ...("vue" in dependencies || extensions.has("vue") ? (["vue"] as const) : []),
   ];
 
+  const wordpress = detectWordPress(snapshot);
+
   return {
-    wordpress: detectWordPress(snapshot),
+    project: suggestedPreset(snapshot, wordpress.kind),
+    wordpress,
     packages: projectScan(snapshot).manifests,
     workspaces: registeredWorkspaces(snapshot),
     repositories: projectScan(snapshot).repositories,
@@ -321,12 +351,14 @@ export function discover(snapshot: Snapshot): DiscoveryReport {
 }
 
 /**
- * Checks the executables the generated checks and requested phases need.
+ * Checks the executables the generated checks and requested phases need. `minimumPhp` is the lowest PHP the
+ * presets' own tools run on, when that's higher than Configra's minimum.
  */
 export function checkPrerequisites(
   tools: readonly ToolId[],
   runner: ProcessRunner,
   cwd: string,
+  minimumPhp: string = minimums.php,
   nodeVersion: string = process.versions.node,
 ): Prerequisite[] {
   const usesComposer = tools.some((tool) => composerTools.includes(tool));
@@ -351,7 +383,7 @@ export function checkPrerequisites(
   if (usesPhp) {
     entries.push({
       name: "php",
-      minimum: minimums.php,
+      minimum: minimumPhp,
       found: probeVersion(runner, "php", ["-r", "echo PHP_VERSION;"], cwd),
       neededFor: ["PHP checks"],
     });
@@ -389,7 +421,8 @@ export function checkPrerequisites(
   return entries.map((entry) => {
     const coerced = entry.found ? semver.coerce(entry.found) : null;
     const { minimum } = entry;
-    const supported = minimum === undefined || (coerced !== null && semver.gte(coerced, minimum));
+    const supported =
+      minimum === undefined || (coerced !== null && semver.gte(coerced, semver.coerce(minimum) ?? "0.0.0"));
 
     return {
       name: entry.name,

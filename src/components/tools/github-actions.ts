@@ -3,10 +3,10 @@
  * lockfiles record and runs the same scripts a developer runs.
  */
 
-import semver from "semver";
-import { minimums } from "../../constants.js";
+import { highestVersion, minimums } from "../../constants.js";
 import type { ResolvedSettings } from "../../contracts.js";
 import { actionPins } from "../dependency-ranges.js";
+import { projects } from "../projects/index.js";
 import { composerTools } from "./php/shared.js";
 import { emptyContribution } from "./shared.js";
 import type { PackageChecks, ToolDefinition, ToolPrerequisite } from "./types.js";
@@ -41,22 +41,20 @@ function run(command: string, directory?: string): string[] {
 
 /**
  * Returns the PHP version the checks run on: the highest PHP target of the setups that check PHP, so each
- * one's code parses, and never one the PHP tools don't run on.
+ * one's code parses, and never one their tools don't run on.
  */
 function phpVersion(setups: readonly ResolvedSettings[]): string | undefined {
-  const order = (version: string) => semver.coerce(version) ?? minimums.php;
-
-  const targets = setups
-    .filter(({ tools }) => tools.includes("php-lint") || tools.some((tool) => composerTools.includes(tool)))
-    .map((settings) => settings.phpTargetVersion);
-
-  if (targets.length === 0) {
-    return undefined;
-  }
-
-  return [minimums.php.replace(/\.0$/, ""), ...targets].reduce((highest, version) =>
-    semver.gt(order(version), order(highest)) ? version : highest,
+  const checked = setups.filter(
+    ({ tools }) => tools.includes("php-lint") || tools.some((tool) => composerTools.includes(tool)),
   );
+
+  return checked.length === 0
+    ? undefined
+    : highestVersion([
+        minimums.php.replace(/\.0$/, ""),
+        ...checked.map((settings) => settings.phpTargetVersion),
+        ...checked.flatMap((settings) => projects[settings.selections.project].minimumPhp ?? []),
+      ]);
 }
 
 /**
@@ -69,9 +67,7 @@ function renderWorkflow(
   programs: readonly ToolPrerequisite[],
 ): string {
   const setups = [settings, ...packages.map((item) => item.settings)];
-  const node = setups
-    .map((item) => item.nodeVersion)
-    .reduce((highest, version) => (semver.gt(version, highest) ? version : highest));
+  const node = highestVersion([minimums.node, ...setups.map((item) => item.nodeVersion)]);
   const php = phpVersion(setups);
   const usesComposer = (item: ResolvedSettings) => item.tools.some((tool) => composerTools.includes(tool));
 

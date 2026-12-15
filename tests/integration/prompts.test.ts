@@ -214,6 +214,25 @@ describe("setup wizard", () => {
     });
   });
 
+  it("starts on the Laravel preset in an application, and offers Pint only there", async () => {
+    const application = { "composer.json": '{\n    "require": {\n        "laravel/framework": "^13.0"\n    }\n}\n' };
+    const root = tempProject(application);
+    const run = await runTerminal(["init"], root, [accept, accept, "generate"]);
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(run.asked[1]).toBe("Use the Laravel defaults?");
+    expect(savedConfig(root)).toMatchObject({
+      project: "laravel",
+      tools: expect.arrayContaining(["pint"]) as string[],
+    });
+
+    const node = tempProject(application);
+    const other = await runTerminal(["init"], node, ["node", accept, "generate"]);
+
+    expect(other.code, other.stdout + other.stderr).toBe(0);
+    expect(savedConfig(node).tools).not.toContain("pint");
+  });
+
   it("selects Conventional Commits without asking when commitlint is selected", async () => {
     const root = tempProject();
 

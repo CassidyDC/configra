@@ -5,7 +5,7 @@
 
 import { Type, type Static } from "typebox";
 import type { Diagnostic } from "../diagnostics.js";
-import { languageIds, uiIds } from "../ids.js";
+import { languageIds, presetIds, uiIds } from "../ids.js";
 import { configSchema } from "./config.js";
 import { jsonValue, literals } from "./shared.js";
 
@@ -110,6 +110,7 @@ export type Prerequisite = Static<typeof prerequisiteSchema>;
 
 const discoverySchema = Type.Object(
   {
+    project: literals(presetIds, "The preset that fits what the target holds."),
     wordpress: Type.Object({
       kind: literals(["site", "wp-content", "ambiguous", "plugin", "theme", "none"], "What the target looks like."),
       candidates: Type.Array(Type.String()),

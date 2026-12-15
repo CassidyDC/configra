@@ -86,7 +86,7 @@ export function renderDependencyRanges(): string {
   );
 
   const composer = Object.fromEntries(
-    standards.map((standard) => [
+    [...standards, "laravel"].map((standard) => [
       standard,
       readRanges(`dev/dependency-sets/composer/${standard}/composer.json`, "require-dev"),
     ]),

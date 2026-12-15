@@ -7,14 +7,14 @@ import { memorySnapshot, selectionsFor } from "../../fixtures/memory.js";
 
 const shop = "wp-content/plugins/shop";
 
-/** A site that selects every tool, so each renderer runs. */
+/** A site that selects every tool a site can use, so each renderer runs. */
 const everything = (): Selections =>
   selectionsFor({
     project: "wordpress-site",
     packages: [shop],
     languages: ["javascript", "typescript", "css", "scss", "php"],
     ui: ["react"],
-    tools: [...toolIds],
+    tools: toolIds.filter((id) => id !== "pint"),
     commitMessages: "conventional",
   });
 
@@ -49,7 +49,8 @@ function content(contribution: Contribution, path: string): string {
 
 describe("tool renderers", () => {
   it.each(toolIds)("%s contributes only its own items, and its entry files load Configra's", (id) => {
-    const contribution = render(id, settingsFor(everything()));
+    const selections = id === "pint" ? selectionsFor({ project: "laravel" }) : everything();
+    const contribution = render(id, settingsFor(selections));
     const items = [...contribution.files, ...contribution.lines, ...contribution.fields, ...contribution.competing];
 
     expect(items.every((item) => item.tool === id)).toBe(true);

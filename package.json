@@ -2,7 +2,7 @@
   "name": "@cassidydc/configra",
   "displayName": "Configra",
   "version": "0.1.0",
-  "description": "Generate editable linting, formatting, and Git hook configuration for Node.js and WordPress projects.",
+  "description": "Generate editable linting, formatting, and Git hook configuration for Node.js, PHP, Laravel, and WordPress projects.",
   "author": {
     "name": "CassidyDC",
     "email": "hello@cassidydc.com",

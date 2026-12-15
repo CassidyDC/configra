@@ -221,7 +221,7 @@ describe("normalizeSelections", () => {
   });
 
   it("leaves the opt-in tools out of the defaults", () => {
-    expect(defaultTools(["javascript", "typescript", "css", "scss", "php"])).toEqual([
+    expect(defaultTools(["javascript", "typescript", "css", "scss", "php"], "node")).toEqual([
       "editorconfig",
       "gitignore",
       "gitattributes",
@@ -234,12 +234,12 @@ describe("normalizeSelections", () => {
       "phpstan",
       "lefthook",
     ]);
-    expect(defaultTools(["scss"])).not.toContain("stylelint");
+    expect(defaultTools(["scss"], "node")).not.toContain("stylelint");
   });
 
   it("derives default tools from the languages", () => {
-    expect(defaultTools(["typescript"])).toContain("eslint");
-    expect(defaultTools(["css", "php"])).toEqual([
+    expect(defaultTools(["typescript"], "node")).toContain("eslint");
+    expect(defaultTools(["css", "php"], "node")).toEqual([
       "editorconfig",
       "gitignore",
       "gitattributes",

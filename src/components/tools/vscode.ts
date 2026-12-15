@@ -13,6 +13,7 @@ const extensionsFile = ".vscode/extensions.json";
 
 const prettierExtension = "esbenp.prettier-vscode";
 const phpcsExtension = "ValeryanM.vscode-phpsab";
+const pintExtension = "open-southeners.laravel-pint";
 
 /** The extension each tool's editor support comes from. */
 const extensions: Partial<Record<ToolId, string>> = {
@@ -23,13 +24,14 @@ const extensions: Partial<Record<ToolId, string>> = {
   stylelint: "stylelint.vscode-stylelint",
   "stylelint-scss": "stylelint.vscode-stylelint",
   phpcs: phpcsExtension,
+  pint: pintExtension,
   phpstan: "SanderRonde.phpstan-vscode",
   actionlint: "GitHub.vscode-github-actions",
   "github-actions": "GitHub.vscode-github-actions",
 };
 
 /** Tools whose extension looks for the program only at the workspace root, where a nested package has none. */
-const rootExtensions: readonly ToolId[] = ["phpcs", "phpstan"];
+const rootExtensions: readonly ToolId[] = ["phpcs", "pint", "phpstan"];
 
 /** VS Code's names for the files Prettier formats in every project. */
 const commonLanguages = ["json", "jsonc", "markdown", "yaml"];
@@ -79,8 +81,12 @@ function editorSettings(setups: Setups): Array<[key: string[], value: JsonValue]
     }
   }
 
-  if (root.tools.includes("phpcs")) {
-    entries.push([["[php]", "editor.defaultFormatter"], phpcsExtension]);
+  // Pint is a formatter, so it goes first when both are selected.
+  if (root.tools.includes("pint") || root.tools.includes("phpcs")) {
+    entries.push([
+      ["[php]", "editor.defaultFormatter"],
+      root.tools.includes("pint") ? pintExtension : phpcsExtension,
+    ]);
   }
 
   // Each nested package has an ESLint config of its own, which ESLint looks up from the package's directory.

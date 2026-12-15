@@ -212,6 +212,7 @@ export function renderText(document: OutputDocument, style: Style, target: strin
     const { discovery } = document;
 
     heading("Discovery");
+    lines.push(`  suggested preset    ${discovery.project}`);
     lines.push(`  detected languages  ${discovery.languages.join(", ") || "(none)"}`);
     lines.push(`  detected UI         ${discovery.ui.join(", ") || "(none)"}`);
 

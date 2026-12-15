@@ -28,9 +28,18 @@ function renderEditorConfig(settings: ResolvedSettings): string {
     "trim_trailing_whitespace = false",
   ];
 
-  if (formatting.indentStyle === "tab") {
-    // YAML can't be indented with tabs, so keep it on spaces like Prettier does.
+  if (formatting.indentStyle === "tab" || formatting.indentSize !== 2) {
+    // YAML can't be indented with tabs, and is written with two spaces almost everywhere, as Prettier's
+    // config here also has it.
     lines.push("", "[*.{yml,yaml}]", "indent_size = 2", "indent_style = space");
+  }
+
+  // PSR-12 and Laravel's style indent PHP with four spaces, whatever the rest of the project uses.
+  if (
+    settings.selections.standards.php === "community" &&
+    (formatting.indentStyle === "tab" || formatting.indentSize !== 4)
+  ) {
+    lines.push("", "[*.php]", "indent_size = 4", "indent_style = space");
   }
 
   return `${lines.join("\n")}\n`;
