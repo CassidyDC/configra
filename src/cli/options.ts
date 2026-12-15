@@ -274,7 +274,7 @@ export const options: OptionSpec[] = [
     type: "boolean",
     commands: workflow,
     description:
-      "Preview changes, conflicts, and commands without writing anything. Also reports detected languages, UI, candidate directories, and prerequisites.",
+      "Preview changes, conflicts, and commands without writing anything. Also reports detected languages, UI, and candidate directories.",
   },
   {
     name: "exit-code",

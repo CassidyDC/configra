@@ -1,6 +1,8 @@
 import { join } from "node:path";
 import semver from "semver";
+import { tools as registry } from "../components/registry.js";
 import { composerTools } from "../components/tools/php/shared.js";
+import type { ToolDefinition } from "../components/tools/types.js";
 import { minimums } from "../constants.js";
 import type { DiscoveryReport, LanguageId, Prerequisite, ToolId, UiId } from "../contracts.js";
 import { toProjectPath, unsupportedPathCharacter, type Snapshot } from "../platform/filesystem.js";
@@ -289,7 +291,7 @@ export function hasTypeDependentScripts(snapshot: Snapshot, ignored: ReadonlySet
 /**
  * Builds the advisory discovery report. It never executes project configuration or scripts.
  */
-export function discover(snapshot: Snapshot): Omit<DiscoveryReport, "prerequisites"> {
+export function discover(snapshot: Snapshot): DiscoveryReport {
   const { extensions } = projectScan(snapshot);
   const languages = [
     ...new Set([...extensions].map((extension) => languageByExtension[extension]).filter(Boolean)),
@@ -330,7 +332,7 @@ export function checkPrerequisites(
   const usesComposer = tools.some((tool) => composerTools.includes(tool));
   const usesPhp = usesComposer || tools.includes("php-lint");
 
-  const entries: Array<{ name: Prerequisite["name"]; minimum: string; found: string | null; neededFor: string[] }> = [
+  const entries: Array<{ name: string; minimum?: string; found: string | null; neededFor: string[] }> = [
     { name: "node", minimum: minimums.node, found: nodeVersion, neededFor: ["generated checks", "Configra"] },
     {
       name: "npm",
@@ -364,14 +366,36 @@ export function checkPrerequisites(
     });
   }
 
+  // Programs Configra never installs, which the tools that call them declare.
+  for (const definition of tools.map((id): ToolDefinition => registry[id])) {
+    for (const { name, args, minimum, neededFor } of definition.prerequisites ?? []) {
+      const known = entries.find((entry) => entry.name === name);
+
+      if (known) {
+        known.neededFor.push(neededFor);
+
+        continue;
+      }
+
+      entries.push({
+        name,
+        ...(minimum !== undefined ? { minimum } : {}),
+        found: probeVersion(runner, name, args, cwd),
+        neededFor: [neededFor],
+      });
+    }
+  }
+
   return entries.map((entry) => {
     const coerced = entry.found ? semver.coerce(entry.found) : null;
+    const { minimum } = entry;
+    const supported = minimum === undefined || (coerced !== null && semver.gte(coerced, minimum));
 
     return {
       name: entry.name,
-      required: `>=${entry.minimum}`,
+      required: minimum === undefined ? "any version" : `>=${minimum}`,
       found: entry.found,
-      status: entry.found === null ? "missing" : coerced && semver.gte(coerced, entry.minimum) ? "ok" : "unsupported",
+      status: entry.found === null ? "missing" : supported ? "ok" : "unsupported",
       neededFor: entry.neededFor,
     };
   });

@@ -23,7 +23,7 @@ import { canceled, type Canceled, type Choice, type Prompter } from "./prompter.
 /**
  * What the wizard knows about the project: the discovery report, plus lookups it makes on demand.
  */
-export type Discovery = Omit<DiscoveryReport, "prerequisites"> & {
+export type Discovery = DiscoveryReport & {
   /** Lists plugin and theme candidates under a content directory, such as `wp-content/`. */
   candidatesUnder: (base: string) => string[];
 

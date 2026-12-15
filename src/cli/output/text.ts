@@ -160,6 +160,19 @@ export function renderText(document: OutputDocument, style: Style, target: strin
     }
   }
 
+  if (document.prerequisites.length > 0) {
+    heading("Prerequisites");
+
+    const width = Math.max(...document.prerequisites.map((prerequisite) => prerequisite.name.length)) + 2;
+
+    for (const { name, status, found, required, neededFor } of document.prerequisites) {
+      const state = status === "ok" ? style.green("ok") : style.yellow(status);
+      const version = found === null ? `needs ${required}` : `${found} (needs ${required})`;
+
+      lines.push(`  ${name.padEnd(width)}${state}  ${version}${style.dim(`  for ${neededFor.join(", ")}`)}`);
+    }
+  }
+
   if (document.commands.length > 0) {
     heading("Commands");
 
@@ -208,14 +221,6 @@ export function renderText(document: OutputDocument, style: Style, target: strin
 
     if (discovery.packageManagers.length > 0) {
       lines.push(`  package managers    ${discovery.packageManagers.join(", ")}`);
-    }
-
-    for (const prerequisite of discovery.prerequisites) {
-      const status = prerequisite.status === "ok" ? style.green("ok") : style.yellow(prerequisite.status);
-
-      lines.push(
-        `  ${prerequisite.name.padEnd(20)}${status}  ${prerequisite.found ?? "not found"} (needs ${prerequisite.required})`,
-      );
     }
   }
 

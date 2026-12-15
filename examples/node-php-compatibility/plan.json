@@ -457,6 +457,55 @@
       "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
     }
   ],
+  "prerequisites": [
+    {
+      "name": "node",
+      "required": ">=24.15.0",
+      "found": "24.15.0",
+      "status": "ok",
+      "neededFor": [
+        "generated checks",
+        "Configra"
+      ]
+    },
+    {
+      "name": "npm",
+      "required": ">=11.0.0",
+      "found": "11.6.0",
+      "status": "ok",
+      "neededFor": [
+        "dependency installation",
+        "generated checks"
+      ]
+    },
+    {
+      "name": "git",
+      "required": ">=2.0.0",
+      "found": "2.50.0",
+      "status": "ok",
+      "neededFor": [
+        "Git hooks"
+      ]
+    },
+    {
+      "name": "php",
+      "required": ">=7.4.0",
+      "found": "8.3.0",
+      "status": "ok",
+      "neededFor": [
+        "PHP checks"
+      ]
+    },
+    {
+      "name": "composer",
+      "required": ">=2.7.0",
+      "found": "2.8.0",
+      "status": "ok",
+      "neededFor": [
+        "PHP tool installation"
+      ]
+    }
+  ],
   "commands": [
     {
       "phase": "install",

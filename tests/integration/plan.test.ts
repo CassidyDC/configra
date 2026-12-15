@@ -262,9 +262,7 @@ describe("module types", () => {
 
     const { document } = await runJson(["init", "--dry-run"], root);
 
-    expect(document.discovery?.prerequisites.find((prerequisite) => prerequisite.name === "node")?.required).toBe(
-      ">=24.15.0",
-    );
+    expect(document.prerequisites.find((prerequisite) => prerequisite.name === "node")?.required).toBe(">=24.15.0");
   });
 
   it("keeps an existing CommonJS manifest's type and publishable engines", () => {

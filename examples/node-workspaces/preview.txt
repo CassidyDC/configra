@@ -171,6 +171,11 @@ Git hooks
   pre-commit  packages/web:eslint       npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   commit-msg  commit-message            node .configra/scripts/commit-msg.mjs --mode plain {1}
 
+Prerequisites
+  node  ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra
+  npm   ok  11.6.0 (needs >=11.0.0)  for dependency installation, generated checks
+  git   ok  2.50.0 (needs >=2.0.0)  for Git hooks
+
 Commands
   npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)
   npx --no -- lefthook install  in .  (pass --install-hooks to run)
