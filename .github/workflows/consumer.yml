@@ -59,6 +59,8 @@ jobs:
         with:
           php-version: ${{ matrix.versions.php }}
           tools: ${{ matrix.versions.composer }}
+          # Laravel needs it, and the Windows build leaves it off.
+          extensions: fileinfo
           coverage: none
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
