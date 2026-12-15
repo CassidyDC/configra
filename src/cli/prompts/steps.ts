@@ -170,7 +170,7 @@ function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
       continue;
     }
 
-    const group = sharedStandardGroups.find((members) => members.includes(language)) ?? [language];
+    const group = sharedStandardGroups.find((shared) => shared.languages.includes(language))?.languages ?? [language];
     const members = group.filter((member) => selected.includes(member));
 
     members.forEach((member) => asked.add(member));
@@ -437,7 +437,16 @@ export const steps: Record<StepId, Step> = {
         initial: answers.tools.filter((id) => offered.includes(id)),
       });
 
-      return selected === canceled ? canceled : { ...answers, tools: ordered(toolIds, selected) };
+      if (selected === canceled) {
+        return canceled;
+      }
+
+      // commitlint checks Conventional Commits, so selecting it selects that mode.
+      return {
+        ...answers,
+        tools: ordered(toolIds, selected),
+        ...(selected.includes("commitlint") ? { commitMessages: "conventional" as const } : {}),
+      };
     },
   },
   names: {
@@ -507,6 +516,16 @@ export const steps: Record<StepId, Step> = {
   commitMessages: {
     label: "Commit-message checks",
     async ask(answers, _discovery, prompter) {
+      // commitlint checks only Conventional Commits, so there's nothing to choose.
+      if (answers.tools.includes("commitlint")) {
+        prompter.note(
+          "commitlint checks commit messages as Conventional Commits. Clear it under Tools to choose another mode.",
+          "Commit-message checks",
+        );
+
+        return { ...answers, commitMessages: "conventional" };
+      }
+
       const mode = await prompter.select<CommitMessageMode>({
         message: "How should the commit-msg hook check commit subjects?",
         choices: commitMessageModes.map((id) => commitMessageLabels[id]),

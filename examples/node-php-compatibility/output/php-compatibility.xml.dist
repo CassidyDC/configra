@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!--
+  PHP compatibility configuration.
+
+  Configra manages .configra/php-compatibility.xml, which checks against the project's minimum PHP
+  version. Add your own exclusions after its reference; they override Configra's.
+
+  See https://github.com/PHPCompatibility/PHPCompatibility#sniffing-your-code-for-compatibility-with-specific-php-versions
+-->
+<ruleset name="Project PHP compatibility">
+  <rule ref="./.configra/php-compatibility.xml"/>
+
+  <!-- <rule ref="PHPCompatibility">
+    <exclude-pattern>*/compat/*</exclude-pattern>
+  </rule> -->
+</ruleset>

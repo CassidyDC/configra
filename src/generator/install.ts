@@ -3,6 +3,7 @@
  */
 
 import { join, resolve } from "node:path";
+import { registeredStandards } from "../components/tools/php/shared.js";
 import { composerInstallerPlugin } from "../constants.js";
 import type { PlannedCommand } from "../contracts.js";
 import { projectComposerDirectories } from "../platform/package-managers/composer.js";
@@ -42,9 +43,9 @@ export function runPhase(
 
 /**
  * Runs one planned install command from its working directory, which is the project root or the nested
- * package the given plan belongs to. After a Composer install for the WordPress PHP standard, it checks
- * that PHP_CodeSniffer registered the standard, because a denied or missing installer plugin leaves it
- * unregistered without an error.
+ * package the given plan belongs to. After a Composer install of a standard the installer plugin registers,
+ * such as the WordPress one, it checks that PHP_CodeSniffer lists the standard, because a denied or missing
+ * plugin leaves it unregistered without an error.
  */
 export function installWith(
   runner: ProcessRunner,
@@ -55,9 +56,9 @@ export function installWith(
 ): PhaseOutcome {
   const directory = resolve(root, command.cwd);
   const outcome = runPhase(runner, command, directory, target);
-  const needsStandard = plan.tools.includes("phpcs") && plan.selections.standards.php === "wordpress";
+  const standards = registeredStandards(plan.tools, plan.selections.standards.php);
 
-  if (!outcome.ok || command.manager !== "composer" || !needsStandard) {
+  if (!outcome.ok || command.manager !== "composer" || standards.length === 0) {
     return outcome;
   }
 
@@ -67,10 +68,12 @@ export function installWith(
     directory,
   );
 
-  if (installed.status !== 0 || !installed.stdout.includes("WordPress")) {
+  const missing = standards.filter((standard) => installed.status !== 0 || !installed.stdout.includes(standard));
+
+  if (missing.length > 0) {
     return {
       ok: false,
-      message: `Composer finished, but PHP_CodeSniffer doesn't list the WordPress standard. Check that composer.json allows ${composerInstallerPlugin} under config.allow-plugins.`,
+      message: `Composer finished, but PHP_CodeSniffer doesn't list the ${missing.join(" and ")} standard${missing.length > 1 ? "s" : ""}. Check that composer.json allows ${composerInstallerPlugin} under config.allow-plugins.`,
     };
   }
 

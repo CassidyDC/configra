@@ -116,7 +116,7 @@ export function planManifest(
             code: "PLAN_COMPOSER_PLUGIN_DENIED",
             severity: "warning",
             path: manifestPath,
-            message: `${manifestPath} denies the ${field.path.at(-1) ?? ""} Composer plugin, so Composer won't register the WordPress coding standard with PHP_CodeSniffer. Configra leaves the denial in place; allow the plugin under config.allow-plugins to use the standard.`,
+            message: `${manifestPath} denies the ${field.path.at(-1) ?? ""} Composer plugin, so Composer won't register the installed coding standards with PHP_CodeSniffer. Configra leaves the denial in place; allow the plugin under config.allow-plugins to use them.`,
           });
         }
 

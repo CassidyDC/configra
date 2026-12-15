@@ -5,6 +5,7 @@
 import semver from "semver";
 import type { Diagnostic } from "../../contracts.js";
 import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php/phpstan.js";
+import { composerTools } from "../../components/tools/php/shared.js";
 import { packageName, statePath } from "../../constants.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
 import type { PlanInput } from "./context.js";
@@ -48,10 +49,9 @@ export function planChecks(input: PlanInput): Diagnostic[] {
     });
   }
 
-  const composerTools = settings.tools.filter((id) => id === "phpcs" || id === "phpstan");
   const composerManifest = snapshot.read("composer.json");
 
-  if (composerTools.length === 0 || composerManifest === undefined) {
+  if (!settings.tools.some((id) => composerTools.includes(id)) || composerManifest === undefined) {
     return diagnostics;
   }
 

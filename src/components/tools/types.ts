@@ -24,6 +24,9 @@ export interface ToolDefinition {
   /** Only the project root sets the tool up, because it works on the whole repository, such as Git hooks. */
   rootOnly?: boolean;
 
+  /** The tool is set up only when it's selected by name, so the default tool list leaves it out. */
+  optIn?: boolean;
+
   /**
    * Says why the tool has nothing to check in these settings, such as PHP checks in a WordPress site with
    * no selected plugin or theme. A tool with nothing to check stays selected but isn't set up.

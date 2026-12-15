@@ -6,14 +6,7 @@ import { composerInstallerPlugin } from "../../../constants.js";
 import type { ManifestFieldContribution, ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
 import { composerDependency, emptyContribution, indentUnit, phpExclusionPatterns } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
-import { fromConfigra, idleWithoutPackages, phpStandard, phpToolFile, phpToolScript } from "./shared.js";
-
-/**
- * Escapes text for an XML attribute or element.
- */
-function xml(text: string): string {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
+import { fromConfigra, idleWithoutPackages, phpStandard, phpToolFile, phpToolScript, xml } from "./shared.js";
 
 /**
  * Renders the Configra-owned PHP_CodeSniffer ruleset. Paths are relative to `.configra/`.

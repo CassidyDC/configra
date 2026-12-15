@@ -1,7 +1,8 @@
 /**
  * Normalizes prompts, flags, and saved selections into one typed request. Explicit flags override saved
  * values, preset defaults fill omitted values, and an explicit empty list clears a selection. List fields
- * (languages, ui, tools, packages) replace; standards merge by language.
+ * (languages, ui, tools, packages) replace; standards merge by language. `addTools` and `removeTools`
+ * change the tool list that results.
  */
 
 import type {
@@ -21,10 +22,12 @@ import {
   sharedStandardGroups,
   supportedStandardCombinations,
   tools,
+  uis,
   universalTools,
 } from "../components/registry.js";
 import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
 import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
+import type { ToolDefinition } from "../components/tools/types.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
 import type { SavedConfig } from "../schemas/config.js";
 import { scopedName } from "./workspaces.js";
@@ -40,6 +43,12 @@ export interface SelectionInput {
   ui?: string[];
   standards?: string[];
   tools?: string[];
+
+  /** Tools to add to the list that `tools`, the saved config, or the defaults give. */
+  addTools?: string[];
+
+  /** Tools to take out of that list. */
+  removeTools?: string[];
   commitMessages?: string;
 }
 
@@ -49,14 +58,16 @@ export interface NormalizeResult {
 }
 
 /**
- * The default tools: the universal set plus the tools for each selected language.
+ * The default tools: the universal set plus the tools for each selected language, without the opt-in ones.
  */
 export function defaultTools(languages: readonly LanguageId[]): ToolId[] {
   const selected = new Set<ToolId>(universalTools);
 
-  for (const [id, tool] of Object.entries(tools)) {
-    if (tool.languages.some((language) => languages.includes(language))) {
-      selected.add(id as ToolId);
+  for (const id of toolIds) {
+    const tool: ToolDefinition = tools[id];
+
+    if (tool.optIn !== true && tool.languages.some((language) => languages.includes(language))) {
+      selected.add(id);
     }
   }
 
@@ -139,15 +150,22 @@ export function normalizeSelections(
     diagnostics,
   );
   const ui = pickIds<UiId>(input.ui ?? saved?.ui ?? preset.ui, uiIds, "UI", diagnostics);
+  const removedTools = pickIds<ToolId>(input.removeTools ?? [], toolIds, "tool", diagnostics);
   const toolList = pickIds<ToolId>(
-    input.tools ?? saved?.tools ?? defaultTools(languages),
+    [...(input.tools ?? saved?.tools ?? defaultTools(languages)), ...(input.addTools ?? [])],
     toolIds,
     "tool",
     diagnostics,
-  );
-  // Commit-message checks run through Lefthook, so they're off by default without it.
-  const commitValue =
-    input.commitMessages ?? saved?.commitMessages ?? (toolList.includes("lefthook") ? "plain" : "off");
+  ).filter((id) => !removedTools.includes(id));
+
+  // commitlint checks Conventional Commits, so selecting it for a new setup selects that mode. Otherwise the
+  // checks run through Lefthook, so they're off by default without it.
+  const commitDefault = toolList.includes("commitlint")
+    ? "conventional"
+    : toolList.includes("lefthook")
+      ? "plain"
+      : "off";
+  const commitValue = input.commitMessages ?? saved?.commitMessages ?? commitDefault;
 
   if (!commitMessageModes.includes(commitValue as CommitMessageMode)) {
     diagnostics.push({
@@ -217,13 +235,13 @@ export function normalizeSelections(
   }
 
   for (const group of sharedStandardGroups) {
-    const used = new Set(group.map((language) => standards[language]).filter(Boolean));
+    const used = new Set(group.languages.map((language) => standards[language]).filter(Boolean));
 
     if (used.size > 1) {
       diagnostics.push({
         code: "SELECTION_UNSUPPORTED_STANDARDS",
         severity: "error",
-        message: `${group.join(" and ")} share one ESLint installation, so they must use the same standard. Supported combinations: ${supportedCombinationsText()}.`,
+        message: `${group.languages.join(" and ")} share one ${group.installation} installation, so they must use the same standard. Supported combinations: ${supportedCombinationsText()}.`,
       });
     }
   }
@@ -240,11 +258,36 @@ export function normalizeSelections(
     }
   }
 
-  if (ui.length > 0 && !languages.some((language) => language === "javascript" || language === "typescript")) {
+  const scriptStandard = standards.javascript ?? standards.typescript;
+
+  for (const id of ui) {
+    const framework = uis[id];
+
+    if (scriptStandard === undefined) {
+      diagnostics.push({
+        code: "SELECTION_UI_NEEDS_LANGUAGE",
+        severity: "error",
+        message: `${framework.label} needs javascript or typescript in the language list.`,
+      });
+    } else if (framework.standard !== undefined && framework.standard !== scriptStandard) {
+      diagnostics.push({
+        code: "SELECTION_UI_STANDARD_UNSUPPORTED",
+        severity: "error",
+        message: `${framework.label} is set up for the ${framework.standard} JavaScript standard only. The ${scriptStandard} rules are written for React. Pass ${languages
+          .filter((language) => language === "javascript" || language === "typescript")
+          .map((language) => `--standard ${language}=${framework.standard}`)
+          .join(" ")}, or leave ${id} out of --ui.`,
+        wizard: `${framework.label} is set up for the ${framework.standard} JavaScript standard only. Choose it under "Coding standards", or clear ${framework.label} under "UI frameworks".`,
+      });
+    }
+  }
+
+  if (toolList.includes("commitlint") && commitValue !== "conventional") {
     diagnostics.push({
-      code: "SELECTION_UI_NEEDS_LANGUAGE",
+      code: "SELECTION_COMMITLINT_NEEDS_CONVENTIONAL",
       severity: "error",
-      message: "React needs javascript or typescript in the language list.",
+      message: `commitlint checks Conventional Commits, so it needs --commit-messages conventional, not ${commitValue}. Pass it, or leave commitlint out of the tool list.`,
+      wizard: `commitlint checks Conventional Commits. Choose that under "Commit messages", or clear commitlint under "Tools".`,
     });
   }
 

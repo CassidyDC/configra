@@ -1,4 +1,6 @@
 import type { ResolvedCheck, ResolvedSettings } from "../../contracts.js";
+import { ignoreGlobs } from "../exclusions.js";
+import { commitlintCommand } from "./commitlint.js";
 import {
   configraFile,
   emptyContribution,
@@ -33,6 +35,42 @@ const competingFiles = [
 ];
 
 /**
+ * Returns the exclusions a hook lists once for all of its commands: the project's, without the ones that
+ * cover a nested package's directory. Those stay on the project's own commands, because the hook's list
+ * would also keep the package's commands from its files.
+ */
+function hookExclusions(settings: ResolvedSettings, packages: readonly PackageChecks[]): string[] {
+  const directories = packages.map((item) => item.path);
+
+  const covers = (entry: string) => {
+    if (!entry.endsWith("/")) {
+      return false;
+    }
+
+    // A path such as `/packages/` covers what's under it, and a name such as `build/` matches at any depth.
+    return entry.startsWith("/")
+      ? directories.some((directory) => `${directory}/`.startsWith(entry.slice(1)))
+      : directories.some((directory) => directory.split("/").includes(entry.slice(0, -1)));
+  };
+
+  return ignoreGlobs(settings.exclusions.filter((entry) => !covers(entry)));
+}
+
+/**
+ * Returns the exclusions one command adds to its hook's list. A glob that matches at any depth also
+ * matches inside a nested package, so its command repeats only what the hook doesn't list.
+ */
+function commandExclusions(settings: ResolvedSettings, shared: readonly string[], directory?: string): string[] {
+  return exclusionGlobs(settings).flatMap((glob) => {
+    if (directory === undefined) {
+      return shared.includes(glob) ? [] : [glob];
+    }
+
+    return glob.startsWith("**/") && shared.includes(glob) ? [] : [`${directory}/${glob}`];
+  });
+}
+
+/**
  * Renders one hook command. `npx --no` runs the project's installed binary without downloading anything,
  * and checks npm doesn't provide run as written. `--` ends the options before the staged files, so a file
  * named like an option, such as `--fix.js`, is checked as a file.
@@ -40,8 +78,15 @@ const competingFiles = [
  * A nested package's command names its directory as `root`. Lefthook then runs the command there with the
  * staged files inside it, and skips the command when there are none. It matches globs against paths from
  * the repository root, so the package's globs get its directory in front.
+ *
+ * The hook lists the shared exclusions once, and Lefthook adds a command's own `exclude` to them.
  */
-function renderHookCommand(settings: ResolvedSettings, check: ResolvedCheck, directory?: string): string[] {
+function renderHookCommand(
+  settings: ResolvedSettings,
+  check: ResolvedCheck,
+  shared: readonly string[],
+  directory?: string,
+): string[] {
   const args = check.usesStagedFiles ? [...(check.stagedArgs ?? []), "--", "{staged_files}"] : check.command.args;
   const run = [...(check.direct ? [] : ["npx", "--no", "--"]), check.command.executable, ...args].map((arg) =>
     arg === "{staged_files}" ? arg : quoteArg(arg),
@@ -58,8 +103,10 @@ function renderHookCommand(settings: ResolvedSettings, check: ResolvedCheck, dir
     lines.push("      glob:", ...globs.map((glob) => `        - ${within(glob)}`));
   }
 
-  if (check.usesStagedFiles) {
-    lines.push("      exclude:", ...exclusionGlobs(settings).map((glob) => `        - ${within(glob)}`));
+  const excluded = check.usesStagedFiles ? commandExclusions(settings, shared, directory) : [];
+
+  if (excluded.length > 0) {
+    lines.push("      exclude:", ...excluded.map((glob) => `        - ${JSON.stringify(glob)}`));
   }
 
   lines.push(`      run: ${run.join(" ")}`);
@@ -105,19 +152,24 @@ export function hookSummary(
     hookChecks(hook, settings, checks, packages).map((item) => ({
       hook: hook as string,
       name: item.directory === undefined ? item.check.id : hookCommandName(item.check, item.directory),
-      run: (renderHookCommand(item.settings, item.check, item.directory).at(-1) as string).replace(/^\s*run: /, ""),
+      run: (renderHookCommand(item.settings, item.check, [], item.directory).at(-1) as string).replace(/^\s*run: /, ""),
     })),
   );
 
   if (settings.tools.includes("lefthook") && settings.selections.commitMessages !== "off") {
-    hooks.push({
-      hook: "commit-msg",
-      name: "commit-message",
-      run: `node ${commitMessageScript} --mode ${settings.selections.commitMessages} {1}`,
-    });
+    hooks.push({ hook: "commit-msg", name: "commit-message", run: commitMessageRun(settings) });
   }
 
   return settings.tools.includes("lefthook") ? hooks : [];
+}
+
+/**
+ * Returns the command the `commit-msg` hook runs: commitlint when it's selected, or the generated script.
+ */
+function commitMessageRun(settings: ResolvedSettings): string {
+  return settings.tools.includes("commitlint")
+    ? ["npx", "--no", "--", commitlintCommand.executable, ...commitlintCommand.args].join(" ")
+    : `node ${commitMessageScript} --mode ${settings.selections.commitMessages} {1}`;
 }
 
 /**
@@ -152,23 +204,22 @@ function renderLefthookFile(
       lines.push("  parallel: true");
     }
 
+    // Only a command that takes the staged files skips any of them.
+    const shared = commands.some((item) => item.check.usesStagedFiles) ? hookExclusions(settings, packages) : [];
+
+    if (shared.length > 0) {
+      lines.push("  exclude:", ...shared.map((glob) => `    - ${JSON.stringify(glob)}`));
+    }
+
     lines.push("  commands:");
 
     for (const { settings: owner, check, directory } of commands) {
-      lines.push(...renderHookCommand(owner, check, directory));
+      lines.push(...renderHookCommand(owner, check, shared, directory));
     }
   }
 
-  const mode = settings.selections.commitMessages;
-
-  if (mode !== "off") {
-    lines.push(
-      "",
-      "commit-msg:",
-      "  commands:",
-      "    commit-message:",
-      `      run: node ${commitMessageScript} --mode ${mode} {1}`,
-    );
+  if (settings.selections.commitMessages !== "off") {
+    lines.push("", "commit-msg:", "  commands:", "    commit-message:", `      run: ${commitMessageRun(settings)}`);
   }
 
   return `${lines.join("\n")}\n`;
@@ -217,7 +268,8 @@ export const lefthookTool: ToolDefinition = {
       },
     );
 
-    if (settings.selections.commitMessages !== "off") {
+    // commitlint checks the message in place of the generated script.
+    if (settings.selections.commitMessages !== "off" && !settings.tools.includes("commitlint")) {
       contribution.files.push({
         tool: "lefthook",
         path: commitMessageScript,

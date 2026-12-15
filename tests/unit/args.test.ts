@@ -48,6 +48,18 @@ describe("parseCliArgs", () => {
     expect(parseCliArgs(["update", "--package=", "--package", "a"]).args.packages).toEqual(["a"]);
   });
 
+  it("takes the tools to add and remove as selection flags", () => {
+    const result = parseCliArgs(["update", "--add-tools", "tsc, commitlint", "--remove-tools=stylelint"]);
+
+    expect(result.ok).toBe(true);
+    expect(result.args).toMatchObject({
+      addTools: ["tsc", "commitlint"],
+      removeTools: ["stylelint"],
+      hasSelectionFlags: true,
+    });
+    expect(result.args.tools).toBeUndefined();
+  });
+
   it("rejects unknown options and commands with stable codes", () => {
     const unknownOption = parseCliArgs(["init", "--nope"]);
     const unknownCommand = parseCliArgs(["deploy"]);

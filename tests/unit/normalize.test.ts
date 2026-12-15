@@ -135,6 +135,108 @@ describe("normalizeSelections", () => {
     expect(escaping.diagnostics.map((diagnostic) => diagnostic.code)).toContain("SELECTION_INVALID_PACKAGE");
   });
 
+  it("rejects CSS and SCSS on different standards, which share one Stylelint installation", () => {
+    const { selections, diagnostics } = normalizeSelections(
+      { languages: ["css", "scss"], standards: ["css=wordpress"] },
+      undefined,
+      "node",
+    );
+
+    expect(selections).toBeUndefined();
+    expect(diagnostics[0]?.code).toBe("SELECTION_UNSUPPORTED_STANDARDS");
+    expect(diagnostics[0]?.message).toContain("css and scss share one Stylelint installation");
+    expect(diagnostics[0]?.message).toContain("css=wordpress with scss=wordpress");
+  });
+
+  it("accepts Vue with the community JavaScript standard only", () => {
+    const community = normalizeSelections({ languages: ["typescript"], ui: ["vue"] }, undefined, "node");
+    const wordpress = normalizeSelections(
+      {
+        languages: ["javascript", "typescript"],
+        ui: ["vue", "react"],
+        standards: ["javascript=wordpress", "typescript=wordpress"],
+      },
+      undefined,
+      "node",
+    );
+    const none = normalizeSelections({ languages: ["css"], ui: ["vue"] }, undefined, "node");
+
+    expect(community.selections?.ui).toEqual(["vue"]);
+    expect(wordpress.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["SELECTION_UI_STANDARD_UNSUPPORTED"]);
+    expect(wordpress.diagnostics[0]?.message).toContain(
+      "--standard javascript=community --standard typescript=community",
+    );
+    expect(none.diagnostics[0]?.message).toBe("Vue needs javascript or typescript in the language list.");
+  });
+
+  it("adds tools to and takes tools from the list the flags, the saved config, or the defaults give", () => {
+    const saved = { version: 1 as const, project: "node" as const, tools: ["prettier", "eslint", "lefthook"] as const };
+    const tools = (
+      input: Parameters<typeof normalizeSelections>[0],
+      config?: Parameters<typeof normalizeSelections>[1],
+    ) => normalizeSelections({ languages: ["javascript", "typescript"], ...input }, config, "node").selections?.tools;
+
+    expect(tools({ addTools: ["tsc"], removeTools: ["markdownlint", "gitattributes"] })).toEqual([
+      "editorconfig",
+      "gitignore",
+      "prettier",
+      "eslint",
+      "tsc",
+      "lefthook",
+    ]);
+    expect(tools({ addTools: ["tsc"] }, { ...saved, tools: [...saved.tools] })).toEqual([
+      "prettier",
+      "eslint",
+      "tsc",
+      "lefthook",
+    ]);
+    expect(tools({ tools: ["eslint"], addTools: ["eslint", "prettier"], removeTools: ["eslint"] })).toEqual([
+      "prettier",
+    ]);
+    expect(
+      normalizeSelections({ addTools: ["tslint"], removeTools: ["jshint"] }, undefined, "node").diagnostics.map(
+        (diagnostic) => diagnostic.message,
+      ),
+    ).toEqual([expect.stringContaining('Unknown tool "jshint"'), expect.stringContaining('Unknown tool "tslint"')]);
+  });
+
+  it("selects Conventional Commits with commitlint and rejects it with another mode", () => {
+    const fresh = normalizeSelections({ addTools: ["commitlint"] }, undefined, "node");
+    const saved = normalizeSelections(
+      { addTools: ["commitlint"] },
+      { version: 1, project: "node", commitMessages: "plain" },
+      "node",
+    );
+    const off = normalizeSelections({ addTools: ["commitlint"], commitMessages: "off" }, undefined, "node");
+    const unhooked = normalizeSelections({ tools: ["prettier", "commitlint"] }, undefined, "node");
+
+    expect(fresh.diagnostics).toEqual([]);
+    expect(fresh.selections?.commitMessages).toBe("conventional");
+    expect(saved.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["SELECTION_COMMITLINT_NEEDS_CONVENTIONAL"]);
+    expect(off.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["SELECTION_COMMITLINT_NEEDS_CONVENTIONAL"]);
+    expect(unhooked.selections?.commitMessages).toBe("conventional");
+    expect(unhooked.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+      "SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK",
+    ]);
+  });
+
+  it("leaves the opt-in tools out of the defaults", () => {
+    expect(defaultTools(["javascript", "typescript", "css", "scss", "php"])).toEqual([
+      "editorconfig",
+      "gitignore",
+      "gitattributes",
+      "prettier",
+      "markdownlint",
+      "eslint",
+      "stylelint",
+      "php-lint",
+      "phpcs",
+      "phpstan",
+      "lefthook",
+    ]);
+    expect(defaultTools(["scss"])).not.toContain("stylelint");
+  });
+
   it("derives default tools from the languages", () => {
     expect(defaultTools(["typescript"])).toContain("eslint");
     expect(defaultTools(["css", "php"])).toEqual([

@@ -23,10 +23,11 @@ Preview any run without writing anything with `--dry-run`, as text or as one JSO
 
 ## What Configra sets up
 
-- **Presets:** Node.js projects and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, and React.
+- **Presets:** Node.js projects and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, SCSS, React, and Vue.
 - **Tools:** EditorConfig, `.gitignore` rules, a `.gitattributes` line-ending rule, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, and PHPStan.
+- **Opt-in tools:** a TypeScript type check, SCSS linting, PHP compatibility checks, and commitlint, each set up only when you [select it](#languages-and-opt-in-tools).
 - **Scripts:** `lint` runs every read-only check, `lint:fix` applies fixes, and `format:check` and `format` run Prettier. Each tool also gets its own script, such as `lint:js`.
-- **Git hooks:** Lefthook checks staged files before each commit, runs PHPStan before each push, and checks commit-message subjects.
+- **Git hooks:** Lefthook checks staged files before each commit, runs PHPStan and the type check before each push, and checks commit-message subjects.
 - **Safe updates:** previews, ownership tracking, and conflict handling, so rerunning Configra never overwrites your changes.
 
 The WordPress presets and the PHP tools also need PHP 7.4 or later and Composer 2.7 or later.
@@ -50,6 +51,31 @@ The wizard asks how to settle each conflict and asks separately before activatin
 
 Runs with selection flags or a saved config skip the wizard. In a terminal, they still show the preview, ask how to settle each conflict, and ask before writing. Pass `--yes` to approve without prompting and `--on-conflict retain` or `replace` to settle every conflict. To settle one conflict, pass `--decision <id>=retain` or `--decision <id>=replace` with its ID from the JSON output, such as `--decision .editorconfig=replace`. Repeat the flag for each conflict. A decision outranks `--on-conflict`, which settles the rest. Outside a terminal and with `--json`, a valid run writes without prompting, and unsettled conflicts exit with code 2.
 
+### Languages and opt-in tools
+
+`--languages` takes `javascript`, `typescript`, `css`, `scss`, and `php`, and `--ui` takes `react` and `vue`. JavaScript and TypeScript share one ESLint installation, and CSS and SCSS share one Stylelint installation, so each pair uses the same coding standard.
+
+- **SCSS.** Prettier formats `.scss` files with the rest of the project. Linting them is the opt-in `stylelint-scss` tool.
+- **Vue.** ESLint checks `.vue` components with the essential rules of `eslint-plugin-vue` and reads JavaScript and TypeScript script blocks, and Prettier formats the components. Stylelint doesn't read the `<style>` blocks inside them. Vue is set up for the community JavaScript standard only, because the WordPress ESLint rules are written for React.
+
+Four tools are set up only when you select them. Add one to the tool list with `--add-tools`, take one out with `--remove-tools`, or select it in the wizard's tool list:
+
+```sh
+configra update --languages javascript,typescript --add-tools tsc
+```
+
+| Tool                | Needs        | Sets up                                                                                 |
+| ------------------- | ------------ | --------------------------------------------------------------------------------------- |
+| `tsc`               | `typescript` | The `typecheck` script, a starter `tsconfig.json`, and ESLint's type-aware rules.       |
+| `stylelint-scss`    | `scss`       | The `lint:scss` script and a staged check, with the standard's SCSS rules.              |
+| `php-compatibility` | `php`        | The `lint:php-compatibility` script and a staged check against the minimum PHP version. |
+| `commitlint`        | Lefthook     | commitlint in the `commit-msg` hook, in place of the generated script.                  |
+
+- **Type check.** `typecheck` runs `tsc --noEmit` with the project's `tsconfig.json`, as part of `lint` and in the `pre-push` hook. When the project has no `tsconfig.json`, Configra creates a starter one with strict checks, and the file is the project's from then on. The starter resolves modules as Node.js does, or as a bundler does in a WordPress preset or with a UI framework. The starter names no type packages, so add the ones the project needs, such as `@types/node`. An existing `tsconfig.json` is used as it is, so it must cover the files to check: `tsc --noEmit` checks nothing in one that only lists `references`. With the community standard, ESLint also runs the typescript-eslint rules that read type information, and reports a TypeScript file that the `tsconfig.json` leaves out. With Vue, the script runs `vue-tsc --noEmit`, which also checks the components, and ESLint leaves the type-aware rules off, because TypeScript alone can't read a component that a TypeScript file imports. `tsc` stops with `TS18003` until the project has a TypeScript file. The WordPress standard gets the script without the type-aware rules, because `@wordpress/eslint-plugin` bundles its own TypeScript parser.
+- **SCSS linting.** The community standard uses `stylelint-config-standard-scss`, and the WordPress standard uses the SCSS config of `@wordpress/stylelint-config`. The rules apply to `.scss` files only, with or without the `stylelint` tool, which lints CSS.
+- **PHP compatibility.** PHP_CodeSniffer checks the code against the minimum PHP version in the saved selections, `php.targetVersion`, which a WordPress plugin's or theme's header sets, and reports what that version can't run. The WordPress PHP standard uses PHPCompatibilityWP, which leaves out what WordPress polyfills, and the community standard uses PHPCompatibility. Add your own exclusions to `php-compatibility.xml.dist`. See [PHP compatibility releases](#php-compatibility-releases) for what each standard's release covers.
+- **commitlint.** commitlint checks each commit message as a Conventional Commit with `@commitlint/config-conventional`, and limits the header to 72 characters, as the generated script does. Add your own rules to `commitlint.config.js`. It needs `--commit-messages conventional`, which a new setup that selects it gets by default, and only the project root sets it up.
+
 ### WordPress sites
 
 `configra init --project wordpress-site` sets up root tooling for a site that checks only the plugin and theme directories you select. WordPress core, unselected plugins and themes, and other third-party code stay out of every check.
@@ -61,7 +87,7 @@ configra init --project wordpress-site --package wp-content/plugins/example --pa
 - Configra treats the target as a full site when it contains `wp-includes/` or `wp-config.php`, and as a `wp-content` directory when it has `plugins/` or `themes/` at the root. The wizard suggests the directories it finds and asks where they are when the layout is unclear. Select a single-file must-use plugin by its file path. Package paths go into the generated globs and scripts as written, so each one may hold only letters, digits, spaces, `.`, `_`, and `-`, and Configra saves it the way the filesystem spells it.
 - The PHP tools check only selected plugins and themes, and the JavaScript, CSS, and Markdown checks only selected directories. Without a selection, the other checks cover only the site's own root files. A tool with nothing to check stays in the saved tool list but isn't set up, and Configra warns with `SELECTION_TOOL_NOTHING_TO_CHECK`. The next run that gives it something to check, such as one that selects the site's first plugin, sets it up. A tool passed with `--tools` that has nothing to check is an error.
 - A plugin or theme that is a symbolic link, such as a repository linked into `wp-content/plugins/`, stays out of the checks, because Configra doesn't follow links out of the project. Run Configra in the linked repository instead. A dry run lists the links it skipped under `discovery.wordpress.links`.
-- `php -l` runs through `.configra/scripts/php-lint.mjs`, which checks many files per run on PHP 8.3 and later and one file at a time on earlier versions, which otherwise check only the first file. `php -l` checks syntax for the PHP version that runs it, not for the site's minimum version. PHPStan's target version and the WordPress Coding Standards minimum narrow that gap.
+- `php -l` runs through `.configra/scripts/php-lint.mjs`, which checks many files per run on PHP 8.3 and later and one file at a time on earlier versions, which otherwise check only the first file. `php -l` checks syntax for the PHP version that runs it, not for the site's minimum version. PHPStan's target version and the WordPress Coding Standards minimum narrow that gap, and the opt-in [PHP compatibility check](#languages-and-opt-in-tools) reports code the minimum version can't run.
 - PHP_CodeSniffer and PHPStan run through `.configra/scripts/php-tool.mjs`, which runs Composer's `vendor/bin` scripts with `php` so they work the same way on Windows. PHPStan runs in the `pre-push` hook and in `lint`, and analyses the working tree, so uncommitted changes can affect the result.
 - `lint:fix` runs `phpcbf`, whose exit codes depend on the PHP_CodeSniffer major version. The WordPress standard uses PHP_CodeSniffer 3, where `lint:fix` passes once `phpcbf` has fixed what it can, even if problems it can't fix remain. The community standard uses PHP_CodeSniffer 4, where `lint:fix` fails while any problem remains, as it does for ESLint and Stylelint. Run `lint` to see what's left either way.
 - Configra reads `Requires PHP`, `Requires at least`, and `Text Domain` from each selected plugin and theme, suggests a prefix from its directory name, and saves the results in `.configra/config.json`, where you can change them. PHPStan targets the lowest declared PHP version and scans the plugins and themes in whichever content directories exist when it runs, so it can resolve their functions and classes without reporting on them. A generated `.configra/phpstan-scan.php` lists those directories, so the committed files are the same on every checkout. List a directory PHPStan shouldn't scan in `php.scanDirectories.remove`.
@@ -125,7 +151,7 @@ configra init --project node --layout nested --package apps/web --package servic
   ```
 
 - In a site, `--layout single` moves the checks back to the root, and the overrides stay saved, though the single layout doesn't apply them, so `--layout nested` restores each directory's settings. Another project takes no selected directories in the single layout, so clear them with `--layout single --package=`, which also drops their overrides. Deselecting one directory works the same way in every project.
-- When a directory loses its tooling, Configra removes its tooling files that are unchanged and raises a conflict for each one you've edited. The entry files, manifests, lockfiles, and installed packages in the directory aren't Configra's, so they stay. Delete the entry files, which load files that are gone and would stop the checks that now cover the directory, and whatever else the directory doesn't need. `PLAN_PACKAGE_TOOLING_REMOVED` names each directory that loses its tooling and says which tooling checks it afterwards.
+- When a directory loses its tooling, Configra removes its tooling files that are unchanged and raises a conflict for each one you've edited. The entry files, manifests, lockfiles, and installed packages in the directory aren't Configra's, so they stay. Delete the entry files that load files that are gone, because they would stop the checks that now cover the directory, and whatever else the directory doesn't need. `PLAN_PACKAGE_TOOLING_REMOVED` names each directory that loses its tooling, the entry files to delete, and the tooling that checks the directory afterwards. A `tsconfig.json` loads none of the removed files, so keep it if the project uses it.
 - The tooling files sit inside the plugin or theme, so keep them out of release archives. For `wp dist-archive`, add them to the directory's `.distignore`, along with `node_modules` and, when the plugin or theme ships no Composer packages of its own, `vendor`:
 
   ```text
@@ -172,6 +198,8 @@ npx lefthook install
 In the nested layout, they also run the two install commands in each selected directory. An npm workspace needs no npm install of its own, because the root's covers it.
 
 The generated checks work with lifecycle scripts disabled. Put personal hook settings in `lefthook-local.yml`, which overrides both `lefthook.yml` and `lefthook-project.yml`. Running `lefthook run` by hand also installs the hooks as a side effect, so the generated scripts don't use it.
+
+`lefthook.yml` lists the exclusions once for each hook, as the hook's own `exclude`, and every command of the hook skips the files they match. In `lefthook-project.yml`, an `exclude` on a command adds to that list, and an `exclude` on the hook itself replaces the list, so repeat the entries you still want. In the nested layout, the root's commands also carry an `exclude` of their own with the nested directories, and a command's `exclude` in `lefthook-project.yml` replaces that one.
 
 The `pre-commit` hook checks only the staged content of each file, and the `commit-msg` hook validates the subject line. If you remove Lefthook from the selected tools, the installed hooks keep passing without their config, and `npx lefthook uninstall` removes them.
 
@@ -242,6 +270,8 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `SELECTION_STANDARD_UNUSED`               | A standard is set for a language that isn't selected.                                     |
 | `SELECTION_TOOL_NEEDS_LANGUAGE`           | A selected tool needs a language that isn't selected.                                     |
 | `SELECTION_UI_NEEDS_LANGUAGE`             | A UI framework needs JavaScript or TypeScript.                                            |
+| `SELECTION_UI_STANDARD_UNSUPPORTED`       | A UI framework isn't set up for the selected JavaScript standard.                         |
+| `SELECTION_COMMITLINT_NEEDS_CONVENTIONAL` | commitlint is selected with a commit-message mode other than conventional.                |
 | `SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK` | A commit-message mode is set without the lefthook tool.                                   |
 | `SELECTION_PACKAGES_UNSUPPORTED`          | Packages were selected for a preset that doesn't use them.                                |
 | `SELECTION_INVALID_PACKAGE`               | A package path has a character the generated globs and scripts can't hold.                |
@@ -265,7 +295,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `PLAN_PATH_UNREADABLE`                    | A path Configra reads can't be read.                                                      |
 | `PLAN_RETAINED_CONFIG_INCOMPATIBLE`       | A retained competing config would replace Configra's.                                     |
 | `PLAN_ENGINES_BELOW_MINIMUM`              | `engines.node` allows a Node.js version the generated checks don't support.               |
-| `PLAN_COMPOSER_PLUGIN_DENIED`             | `composer.json` denies the plugin that registers the WordPress standard.                  |
+| `PLAN_COMPOSER_PLUGIN_DENIED`             | `composer.json` denies the plugin that registers PHP_CodeSniffer standards.               |
 | `PLAN_COMPOSER_DIRECTORY_UNSUPPORTED`     | Composer's vendor or bin directory is outside the project.                                |
 | `PLAN_LINE_ENDINGS_RENORMALIZE`           | The line-ending rule is new, so existing files may need renormalizing.                    |
 | `PLAN_PHPSTAN_VERSION_RAISED`             | The PHP target is below the lowest version PHPStan accepts.                               |
@@ -285,7 +315,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `PREREQUISITE_UNSUPPORTED`                | A program a requested phase needs is older than the supported minimum.                    |
 | `INSTALL_PACKAGE_MANAGER_UNSUPPORTED`     | The project uses a package manager other than npm.                                        |
 | `INSTALL_OUTSIDE_SCOPE`                   | npm would install in an enclosing workspace root.                                         |
-| `INSTALL_COMPOSER_PLUGIN_DENIED`          | Composer would refuse the plugin that registers the WordPress standard.                   |
+| `INSTALL_COMPOSER_PLUGIN_DENIED`          | Composer would refuse the plugin that registers PHP_CodeSniffer standards.                |
 | `INSTALL_FAILED`                          | Installing dependencies failed.                                                           |
 | `HOOKS_NOT_SELECTED`                      | `--install-hooks` was passed without the lefthook tool.                                   |
 | `HOOKS_NO_REPOSITORY`                     | The project isn't in a Git repository.                                                    |
@@ -315,6 +345,13 @@ The `recommended` config loads all three for every WordPress setup, with or with
 - `npm ls` reports `eslint@10 invalid` for those three plugins.
 
 The warnings don't affect linting. The WordPress plugin wraps the React and import plugins in a compatibility layer, the accessibility plugin uses no removed ESLint APIs, and the React rule with a known ESLint 10 crash ([#3970](https://github.com/jsx-eslint/eslint-plugin-react/issues/3970)) is turned off. ESLint 10 and ESLint 9 report the same problems on the same files. Configra doesn't add npm `overrides` to hide the warnings. They will go away once the three plugins publish ESLint 10 support and `@wordpress/eslint-plugin` picks up those releases.
+
+### PHP compatibility releases
+
+The opt-in PHP compatibility check uses the release of [PHPCompatibility](https://github.com/PHPCompatibility/PHPCompatibility) that works with each PHP standard's PHP_CodeSniffer version:
+
+- The community PHP standard uses PHP_CodeSniffer 4, which only the PHPCompatibility 10 pre-releases support, so Configra declares `phpcompatibility/php-compatibility` as `^10.0.0-alpha3`. Composer accepts the pre-release for that package alone, and the range moves to the stable release once it's published.
+- The WordPress PHP standard uses PHP_CodeSniffer 3, which the WordPress Coding Standards require. Its `phpcompatibility/phpcompatibility-wp` 2 builds on PHPCompatibility 9, whose checks know PHP up to 7.4, so it reports what a minimum version below 7.4 can't run and what later versions removed, but not the features PHP 8 added. PHPStan's target version covers part of that gap.
 
 ### Stylelint 17 for WordPress CSS
 

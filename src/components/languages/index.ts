@@ -18,7 +18,7 @@ export const languages: Record<LanguageId, LanguageDefinition> = {
     id: "javascript",
     label: "JavaScript",
     extensions: ["js", "mjs", "cjs"],
-    uiExtensions: { react: ["jsx"] },
+    uiExtensions: { react: ["jsx"], vue: ["vue"] },
     standards: {
       community: "@eslint/js recommended rules",
       wordpress: "@wordpress/eslint-plugin recommended rules",
@@ -28,7 +28,7 @@ export const languages: Record<LanguageId, LanguageDefinition> = {
     id: "typescript",
     label: "TypeScript",
     extensions: ["ts", "mts", "cts"],
-    uiExtensions: { react: ["tsx"] },
+    uiExtensions: { react: ["tsx"], vue: ["vue"] },
     standards: {
       community: "@eslint/js and typescript-eslint recommended rules",
       wordpress: "@wordpress/eslint-plugin recommended rules with TypeScript support",
@@ -42,6 +42,16 @@ export const languages: Record<LanguageId, LanguageDefinition> = {
     standards: {
       community: "stylelint-config-standard",
       wordpress: "@wordpress/stylelint-config",
+    },
+  },
+  scss: {
+    id: "scss",
+    label: "SCSS",
+    extensions: ["scss"],
+    uiExtensions: {},
+    standards: {
+      community: "stylelint-config-standard-scss",
+      wordpress: "@wordpress/stylelint-config for SCSS",
     },
   },
   php: {

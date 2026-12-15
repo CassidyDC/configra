@@ -56,11 +56,24 @@ function ignoreBlocks(settings: ResolvedSettings): string[] {
   ];
 }
 
+/** Locates the project root from `.configra/`, where the type-aware rules find `tsconfig.json`. */
+const projectRootConstant = 'const projectRoot = fileURLToPath(new URL("..", import.meta.url));';
+
+/** The extension of Vue single-file components, which both script languages add and one block covers. */
+const vueExtension = "vue";
+
 /**
  * Every extension ESLint checks.
  */
 function scriptExtensions(settings: ResolvedSettings): string[] {
-  return [...(settings.extensions.javascript ?? []), ...(settings.extensions.typescript ?? [])];
+  return [...new Set([...(settings.extensions.javascript ?? []), ...(settings.extensions.typescript ?? [])])];
+}
+
+/**
+ * A language's extensions without Vue components, which get a block of their own.
+ */
+function plainExtensions(extensions: readonly string[] = []): string[] {
+  return extensions.filter((extension) => extension !== vueExtension);
 }
 
 /**
@@ -72,12 +85,20 @@ const newerTypeScript =
   "ESLint reads TypeScript through typescript-eslint, which supports TypeScript only up to the tested range. With a newer TypeScript, the npm install fails, or ESLint stops with an error.";
 
 /**
- * Renders the community configuration from `@eslint/js`, `typescript-eslint`, and the React plugins.
+ * Renders the community configuration from `@eslint/js`, `typescript-eslint`, and the React and Vue
+ * plugins. With the type check selected and no Vue, TypeScript files get the rules that read type
+ * information.
  */
 function renderCommunity(settings: ResolvedSettings, entryFile: string): string {
-  const js = settings.extensions.javascript ?? [];
-  const ts = settings.extensions.typescript ?? [];
+  const js = plainExtensions(settings.extensions.javascript);
+  const ts = plainExtensions(settings.extensions.typescript);
+  const typescript = settings.selections.languages.includes("typescript");
   const react = settings.selections.ui.includes("react");
+  const vue = settings.selections.ui.includes("vue");
+
+  // TypeScript alone can't read a component, so with Vue every component a TypeScript file imports would
+  // have an unknown type, and the type-aware rules would report each use of it.
+  const typed = ts.length > 0 && settings.tools.includes("tsc") && !vue;
   const globals = `globals.${settings.globals}`;
   const imports = [
     ...gitignoreImports,
@@ -88,13 +109,17 @@ function renderCommunity(settings: ResolvedSettings, entryFile: string): string 
 
   imports.push('import globals from "globals";');
 
-  if (ts.length > 0) {
+  if (typescript) {
     imports.push('import tseslint from "typescript-eslint";');
   }
 
   if (react) {
     imports.push('import eslintReact from "@eslint-react/eslint-plugin";');
     imports.push('import reactHooks from "eslint-plugin-react-hooks";');
+  }
+
+  if (vue) {
+    imports.push('import vue from "eslint-plugin-vue";');
   }
 
   if (js.length > 0) {
@@ -116,8 +141,35 @@ function renderCommunity(settings: ResolvedSettings, entryFile: string): string 
         "  {",
         '    name: "configra/typescript",',
         `    files: ${jsArray(scopeGlobs(settings, ts))},`,
-        "    extends: [js.configs.recommended, tseslint.configs.recommended],",
-        `    languageOptions: { globals: { ...${globals} } },`,
+        `    extends: [js.configs.recommended, tseslint.configs.${typed ? "recommendedTypeChecked" : "recommended"}],`,
+        ...(typed
+          ? [
+              "    languageOptions: {",
+              `      globals: { ...${globals} },`,
+              "      parserOptions: { projectService: true, tsconfigRootDir: projectRoot },",
+              "    },",
+            ]
+          : [`    languageOptions: { globals: { ...${globals} } },`]),
+        "  },",
+      ].join("\n"),
+    );
+  }
+
+  // A component's script block is JavaScript or TypeScript, so the TypeScript parser reads both. TypeScript
+  // reports undefined names itself, and `no-undef` doesn't know the types a component uses.
+  if (vue) {
+    blocks.push(
+      [
+        "  {",
+        '    name: "configra/vue",',
+        `    files: ${jsArray(scopeGlobs(settings, [vueExtension]))},`,
+        `    extends: [js.configs.recommended, ${typescript ? "tseslint.configs.recommended, " : ""}vue.configs["flat/essential"]],`,
+        ...(typescript
+          ? [
+              `    languageOptions: { globals: { ...${globals} }, parserOptions: { parser: tseslint.parser } },`,
+              '    rules: { "no-undef": "off" },',
+            ]
+          : [`    languageOptions: { globals: { ...${globals} } },`]),
         "  },",
       ].join("\n"),
     );
@@ -137,6 +189,7 @@ function renderCommunity(settings: ResolvedSettings, entryFile: string): string 
     ...imports,
     "",
     gitignoreConstant,
+    ...(typed ? [projectRootConstant] : []),
     "",
     "export default defineConfig([",
     ...blocks,
@@ -239,7 +292,7 @@ function renderEntryFile(managed: string): string {
 export const eslintTool: ToolDefinition = {
   id: "eslint",
   label: "ESLint",
-  description: "Lints JavaScript and TypeScript, including React when selected.",
+  description: "Lints JavaScript and TypeScript, including React and Vue when selected.",
   languages: ["javascript", "typescript"],
   idle: (settings) => idleWithoutDirectories(settings, scriptExtensions(settings)),
   checks: (settings): ResolvedCheck[] => {
@@ -271,6 +324,7 @@ export const eslintTool: ToolDefinition = {
     const standard = scriptStandard(settings);
     const typescript = (settings.extensions.typescript ?? []).length > 0;
     const react = settings.selections.ui.includes("react");
+    const vue = settings.selections.ui.includes("vue");
 
     contribution.files.push(
       {
@@ -299,6 +353,7 @@ export const eslintTool: ToolDefinition = {
             "globals",
             ...(typescript ? ["typescript-eslint"] : []),
             ...(react ? ["@eslint-react/eslint-plugin", "eslint-plugin-react-hooks"] : []),
+            ...(vue ? ["eslint-plugin-vue", "vue-eslint-parser"] : []),
             // `@eslint-react/eslint-plugin` requires TypeScript as a peer, even for JavaScript.
             ...(typescript || react ? ["typescript"] : []),
           ];

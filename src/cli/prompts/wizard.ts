@@ -73,7 +73,7 @@ function plannedAnswers(planned: PlannedWorkflow): Answers | undefined {
  * Returns the parsed arguments that select exactly the wizard's answers.
  */
 function answersToArgs(args: ParsedArgs, answers: Answers): ParsedArgs {
-  return {
+  const selected: ParsedArgs = {
     ...args,
     project: answers.project,
     packages: projects[answers.project].usesPackages || answers.layout === "nested" ? answers.packages : [],
@@ -97,6 +97,12 @@ function answersToArgs(args: ParsedArgs, answers: Answers): ParsedArgs {
     install: false,
     installHooks: false,
   };
+
+  // The answers already hold the tools that --add-tools and --remove-tools changed.
+  delete selected.addTools;
+  delete selected.removeTools;
+
+  return selected;
 }
 
 /**

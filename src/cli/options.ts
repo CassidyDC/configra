@@ -92,6 +92,10 @@ export const commands: CommandDefinition[] = [
         command: "configra update --tools=editorconfig,gitignore,gitattributes,prettier",
         description: "Replace the tool list",
       },
+      {
+        command: "configra update --languages javascript,typescript --add-tools tsc",
+        description: "Add TypeScript and its opt-in type check",
+      },
     ],
   },
 ];
@@ -202,6 +206,25 @@ export const options: OptionSpec[] = [
     description: "Set the comma-separated tool list.",
     values: toolIds,
     defaultText: "the universal tools plus the tools for the selected languages",
+  },
+  {
+    name: "add-tools",
+    list: true,
+    type: "string",
+    placeholder: "<ids>",
+    commands: workflow,
+    description:
+      "Add the comma-separated tools to the tool list, such as the opt-in tsc, stylelint-scss, php-compatibility, and commitlint.",
+    values: toolIds,
+  },
+  {
+    name: "remove-tools",
+    list: true,
+    type: "string",
+    placeholder: "<ids>",
+    commands: workflow,
+    description: "Take the comma-separated tools out of the tool list.",
+    values: toolIds,
   },
   {
     name: "commit-messages",

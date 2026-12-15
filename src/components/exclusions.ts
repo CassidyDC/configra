@@ -100,6 +100,16 @@ export function ignoreGlobs(entries: readonly string[]): string[] {
 }
 
 /**
+ * Translates the excluded directories to the patterns a `tsconfig.json` excludes, such as `**\/build` and
+ * `docs/api`. File-name globs are left out, because the type check reads only TypeScript files.
+ */
+export function tsconfigExcludes(entries: readonly string[]): string[] {
+  return entries
+    .filter((entry) => entry.endsWith("/"))
+    .map((entry) => (entry.startsWith("/") ? entry.slice(1, -1) : `**/${entry.slice(0, -1)}`));
+}
+
+/**
  * Translates exclusions to the `*` patterns PHP_CodeSniffer and PHPStan match against absolute paths.
  * Those tools can't anchor a pattern to the project root, so a directory path matches at any depth. Every
  * pattern holds a `*`, so PHPStan reads it as a pattern instead of a path that must exist.

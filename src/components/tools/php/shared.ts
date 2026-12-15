@@ -3,13 +3,28 @@
  * Composer-installed tools the same way on every platform.
  */
 
-import type { ResolvedSettings, StandardId } from "../../../contracts.js";
+import type { ResolvedSettings, StandardId, ToolId } from "../../../contracts.js";
 import { configraFile, emptyContribution, scriptAsset } from "../shared.js";
 
 /**
  * The generated helper that runs Composer-installed tools.
  */
 export const phpToolScript = configraFile("scripts/php-tool");
+
+/** The tools Composer installs. */
+export const composerTools: readonly ToolId[] = ["phpcs", "php-compatibility", "phpstan"];
+
+/**
+ * The PHP_CodeSniffer standards the selected tools need Composer's installer plugin to register.
+ */
+export function registeredStandards(tools: readonly ToolId[], standard: StandardId | undefined): string[] {
+  return [
+    ...(tools.includes("phpcs") && standard === "wordpress" ? ["WordPress"] : []),
+    ...(tools.includes("php-compatibility")
+      ? [standard === "community" ? "PHPCompatibility" : "PHPCompatibilityWP"]
+      : []),
+  ];
+}
 
 /**
  * The PHP coding standard.
@@ -25,6 +40,13 @@ export function idleWithoutPackages(settings: ResolvedSettings): string | undefi
   return settings.phpPaths.length === 0
     ? "it checks only selected plugins and themes, and none is selected"
     : undefined;
+}
+
+/**
+ * Escapes text for an XML attribute or element.
+ */
+export function xml(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
 /**

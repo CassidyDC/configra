@@ -16,6 +16,7 @@ import type {
 } from "../contracts.js";
 import { projects, tools } from "../components/registry.js";
 import { hookSummary } from "../components/tools/lefthook.js";
+import { tsconfigFile } from "../components/tools/tsc.js";
 import { error, warning } from "../diagnostics.js";
 import {
   acquireLock,
@@ -105,6 +106,10 @@ export interface WorkflowRequest {
 
   /** `tools` came from `--tools` in this run, so a tool in it with nothing to check is an error. */
   toolsPassed?: boolean;
+
+  /** Tools `--add-tools` adds to the tool list, and `--remove-tools` takes out of it. */
+  addTools?: string[];
+  removeTools?: string[];
   commitMessages?: string;
   onConflict?: string;
 
@@ -197,10 +202,17 @@ function idleDiagnostics(
   return used.map(({ tool, reason }) => {
     const problem = `${tools[tool].label} has nothing to check because ${reason}`;
 
-    return args.toolsPassed === true && args.tools?.includes(tool)
+    const flag =
+      args.toolsPassed === true && args.tools?.includes(tool)
+        ? "--tools"
+        : args.addTools?.includes(tool)
+          ? "--add-tools"
+          : undefined;
+
+    return flag !== undefined
       ? error(
           "SELECTION_TOOL_NOTHING_TO_CHECK",
-          `${problem}. Select a plugin or theme directory with --package, or leave ${tool} out of --tools.`,
+          `${problem}. Select a plugin or theme directory with --package, or leave ${tool} out of ${flag}.`,
         )
       : warning(
           "SELECTION_TOOL_NOTHING_TO_CHECK",
@@ -440,17 +452,37 @@ function planPackages(
 }
 
 /**
+ * Returns the entry files a directory's own tooling left there that load a Configra file. A `tsconfig.json`
+ * loads none and may have been the project's all along, so it isn't one of them.
+ */
+function loadingEntryFiles(directory: string, state: OwnershipState, snapshot: Snapshot): string[] {
+  const inner = Object.keys(state.packages ?? {}).filter((other) => other.startsWith(`${directory}/`));
+
+  return Object.entries(state.files)
+    .filter(([path, entry]) => entry.kind === "entry" && path.startsWith(`${directory}/`))
+    .map(([path]) => path)
+    .filter((path) => !inner.some((other) => path.startsWith(`${other}/`)))
+    .filter((path) => path.split("/").at(-1) !== tsconfigFile && snapshot.read(path) !== undefined)
+    .sort();
+}
+
+/**
  * Notes each directory whose own tooling this run removes, because it's no longer a nested package. The
- * files Configra doesn't own stay there, and the entry files among them load files that are gone.
+ * files Configra doesn't own stay there, and the entry files named in the note load files that are gone.
  */
 function removedToolingNotes(
   selections: Selections,
   state: OwnershipState | undefined,
   graph: PackageGraph,
+  snapshot: Snapshot,
 ): Diagnostic[] {
+  if (state === undefined) {
+    return [];
+  }
+
   const nested = new Set(graph.packages.map((node) => node.path));
 
-  return Object.keys(state?.packages ?? {})
+  return Object.keys(state.packages ?? {})
     .filter((path) => !nested.has(path))
     .sort()
     .map((path) => {
@@ -474,11 +506,14 @@ function removedToolingNotes(
                   : ""
               }`;
 
+      const entries = loadingEntryFiles(path, state, snapshot);
+      const broken = entries.length > 0 ? `${entries.join(", ")}, which load files this run removes, and ` : "";
+
       return {
         code: "PLAN_PACKAGE_TOOLING_REMOVED" as const,
         severity: "warning" as const,
         path,
-        message: `${path} no longer has its own tooling. ${checkedBy} Configra leaves the files it doesn't own there. Delete its entry files, which load files this run removes, and the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs.`,
+        message: `${path} no longer has its own tooling. ${checkedBy} Configra leaves the files it doesn't own there. Delete ${broken}the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs.`,
       };
     });
 }
@@ -744,6 +779,8 @@ export function planWorkflow(
       ...(args.ui !== undefined ? { ui: args.ui } : {}),
       ...(args.standards !== undefined ? { standards: args.standards } : {}),
       ...(args.tools !== undefined ? { tools: args.tools } : {}),
+      ...(args.addTools !== undefined ? { addTools: args.addTools } : {}),
+      ...(args.removeTools !== undefined ? { removeTools: args.removeTools } : {}),
       ...(args.commitMessages !== undefined ? { commitMessages: args.commitMessages } : {}),
     },
     saved,
@@ -834,7 +871,7 @@ export function planWorkflow(
     },
   };
 
-  report.diagnostics.push(...removedToolingNotes(selections, state, graph));
+  report.diagnostics.push(...removedToolingNotes(selections, state, graph, snapshot));
 
   const files = runFiles(root, environment.runner);
   const pending = readPendingRun(files);

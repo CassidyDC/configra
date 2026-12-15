@@ -186,7 +186,11 @@ describe("nested projects", () => {
     expect(lefthook).toContain(
       `    "${gen}:eslint":\n      root: "${gen}/"\n      glob:\n        - "${gen}/**/*.{js,mjs,cjs}"`,
     );
-    expect(lefthook).toContain(`        - "${api}/**/*.min.css"\n        - "${gen}/**"\n      run: npx --no -- eslint`);
+
+    // The hook lists the shared exclusions once, and a package's command adds only the packages inside it.
+    expect(lefthook).toContain('pre-commit:\n  parallel: true\n  exclude:\n    - "**/node_modules/**"');
+    expect(lefthook).toContain(`      exclude:\n        - "${gen}/**"\n      run: npx --no -- eslint`);
+    expect(lefthook).not.toContain(`"${api}/**/dist/**"`);
 
     const seen = recordStagedRun(root, [
       "index.js",
@@ -209,6 +213,18 @@ describe("nested projects", () => {
     expect(seen.get(`${billing}: phpcs`)).toEqual(["src/Invoice.php"]);
     expect(seen.get(`${billing}: eslint`)).toBeUndefined();
     expect(seen.get(`${shop}: phpcs`)).toEqual(["shop.php"]);
+
+    // A root command's own exclude lists the nested directories, and one in lefthook-project.yml replaces it.
+    writeFileSync(
+      join(root, "lefthook-project.yml"),
+      'pre-commit:\n  commands:\n    eslint:\n      exclude:\n        - "legacy/**"\n',
+    );
+
+    // The files of the first run are still staged.
+    const replaced = recordStagedRun(root, ["index.js"]);
+
+    expect(replaced.get(".: eslint")).toEqual(["index.js", `${api}/src/index.js`, `${gen}/index.js`]);
+    expect(replaced.get(`${api}: eslint`)).toEqual(["src/index.js"]);
   });
 
   it("takes no selected directories in the single layout and removes their tooling when they're cleared", async () => {
@@ -261,6 +277,40 @@ describe("nested projects", () => {
     expect(read(root, ".prettierignore")).not.toContain(api);
     expect(readJson<{ scripts: Record<string, string> }>(root, "package.json").scripts["lint:local"]).toBeUndefined();
     expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+  });
+
+  it("names only the entry files that load removed files when a directory leaves the selection", async () => {
+    const tsconfig = '{\n  "compilerOptions": { "strict": true, "noEmit": true }\n}\n';
+    const root = tempProject({
+      "package.json": "{}\n",
+      "packages/api/package.json": "{}\n",
+      "packages/api/tsconfig.json": tsconfig,
+      "packages/api/src/index.ts": "export const a = 1;\n",
+      "packages/web/package.json": "{}\n",
+    });
+    const flags = ["--languages", "typescript", "--add-tools", "tsc", "--layout", "nested"];
+    const selected = ["--package", "packages/api", "--package", "packages/web"];
+    const created = await runJson(["init", "--project", "node", ...flags, ...selected], root);
+
+    expect(created.code, JSON.stringify(created.document.diagnostics)).toBe(0);
+
+    const removed = await runJson(["update", "--package", "packages/web"], root);
+    const about = (code: string) => removed.document.diagnostics.filter((item) => item.code === code);
+    const [note] = about("PLAN_PACKAGE_TOOLING_REMOVED");
+
+    expect(removed.code, JSON.stringify(removed.document.diagnostics)).toBe(0);
+    expect(note?.path).toBe("packages/api");
+    expect(note?.message).toMatch(
+      /Delete packages\/api\/\S.*eslint\.config\.m?js.*, which load files this run removes/,
+    );
+    expect(note?.message).not.toContain("tsconfig.json");
+    expect(note?.message).not.toContain("packages/web");
+
+    // The type check that read it is gone, and the file may be the project's own.
+    expect(about("ENTRY_ORPHANED").find((item) => item.path === "packages/api/tsconfig.json")?.message).toContain(
+      "Delete it if nothing else needs it.",
+    );
+    expect(read(root, "packages/api/tsconfig.json")).toBe(tsconfig);
   });
 
   it("reports the directories that hold a manifest of their own", async () => {

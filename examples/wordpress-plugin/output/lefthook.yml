@@ -9,82 +9,37 @@ extends:
 
 pre-commit:
   parallel: true
+  exclude:
+    - "**/node_modules/**"
+    - "**/vendor/**"
+    - "**/build/**"
+    - "**/dist/**"
+    - "**/.configra/**"
+    - "**/.cache/**"
+    - "**/*.min.js"
+    - "**/*.min.css"
   commands:
     prettier:
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
       run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
     markdownlint:
       glob:
         - "**/*.md"
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
       run: npx --no -- markdownlint-cli2 -- {staged_files}
     eslint:
       glob:
         - "**/*.{js,mjs,cjs}"
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
       run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
     stylelint:
       glob:
         - "**/*.css"
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
       run: npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
     php-lint:
       glob:
         - "**/*.php"
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
       run: node .configra/scripts/php-lint.mjs -- {staged_files}
     phpcs:
       glob:
         - "**/*.php"
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
       run: node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
 
 pre-push:

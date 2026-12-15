@@ -2,7 +2,14 @@
   "name": "configra/dependency-set-community",
   "description": "Tested Composer constraints for the community standard. Generate src/components/dependency-ranges.ts with npm run generate:ranges.",
   "require-dev": {
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
+    "phpcompatibility/php-compatibility": "^10.0.0-alpha3",
     "phpstan/phpstan": "^2.3.7",
     "squizlabs/php_codesniffer": "^4.0.4"
+  },
+  "config": {
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    }
   }
 }

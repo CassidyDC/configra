@@ -327,4 +327,52 @@ describe("activated hooks in a generated project", () => {
     git(root, "add", "NOTES.md");
     expect(tryGit(root, "commit", "-q", "-m", "add notes without hooks").status).toBe(0);
   });
+
+  it("passes the subjects Git writes for a fixup, a squash, a revert, and a merge", async () => {
+    const root = tempProject({
+      "package.json": '{\n  "name": "hooks-app",\n  "private": true,\n  "type": "module"\n}\n',
+    });
+
+    gitRepository(root);
+    symlinkSync(repoModules, join(root, "node_modules"), "junction");
+
+    const runner: ProcessRunner = { run: fakeRunner.run, stream: systemRunner.stream };
+    const flags = ["--tools", "gitignore,lefthook", "--commit-messages", "conventional", "--install-hooks"];
+    const activated = await runJson(["init", ...flags], root, runner);
+
+    expect(activated.code, JSON.stringify(activated.document.diagnostics)).toBe(0);
+    git(root, "add", "--", ...Object.keys(snapshotTree(root)));
+    git(root, "commit", "-q", "-m", "chore: set up the tooling");
+
+    // The hook is checking: a subject without a type is rejected.
+    writeFileSync(join(root, "README.md"), "# Hooks app\n");
+    git(root, "add", "README.md");
+    expect(tryGit(root, "commit", "-q", "-m", "Add a readme").status).not.toBe(0);
+    expect(tryGit(root, "commit", "-q", "-m", "docs: add a readme").status).toBe(0);
+
+    // None of these subjects has a type, and each one passes.
+    const fixup = tryGit(root, "commit", "-q", "--allow-empty", "--fixup", "HEAD");
+    const squash = tryGit(root, "commit", "-q", "--allow-empty", "--squash", "HEAD~1", "--no-edit");
+    const revert = tryGit(root, "revert", "--no-edit", "HEAD~2");
+
+    expect(fixup.status, fixup.stderr).toBe(0);
+    expect(squash.status, squash.stderr).toBe(0);
+    expect(revert.status, revert.stderr).toBe(0);
+
+    git(root, "switch", "-q", "-c", "topic", "HEAD~3");
+    writeFileSync(join(root, "NOTES.md"), "# Notes\n");
+    git(root, "add", "NOTES.md");
+    git(root, "commit", "-q", "-m", "docs: add notes");
+    git(root, "switch", "-q", "-");
+
+    const merge = tryGit(root, "merge", "-q", "--no-ff", "--no-edit", "topic");
+
+    expect(merge.status, merge.stderr + merge.stdout).toBe(0);
+    expect(git(root, "log", "--first-parent", "--format=%s", "-4").trim().split("\n")).toEqual([
+      "Merge branch 'topic'",
+      'Revert "docs: add a readme"',
+      "squash! docs: add a readme",
+      "fixup! docs: add a readme",
+    ]);
+  });
 });

@@ -3,6 +3,7 @@
  */
 
 import { projectFile as lefthookProjectFile } from "../../components/tools/lefthook.js";
+import { tsconfigFile } from "../../components/tools/tsc.js";
 import { configPath, statePath } from "../../constants.js";
 import { textHash } from "../../platform/filesystem.js";
 import { absorb, addConflict, resultOf, startPlanning, type PlanContext } from "./context.js";
@@ -34,7 +35,9 @@ export function planRemovals(base: PlanContext, desiredPaths: ReadonlySet<string
         message:
           path === lefthookProjectFile
             ? `${path} belongs to the project, so Configra leaves it. lefthook.yml, which extends it, is being removed, so its hook settings no longer apply. Delete it if you don't need it.`
-            : `${path} belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import.`,
+            : path.split("/").at(-1) === tsconfigFile
+              ? `${path} belongs to the project, so Configra leaves it. The type check that reads it is being removed. Delete it if nothing else needs it.`
+              : `${path} belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import.`,
       });
 
       continue;

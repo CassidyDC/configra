@@ -35,6 +35,58 @@ const examples: Array<{
     },
   },
   {
+    name: "node-vue-typescript",
+    description:
+      "TypeScript, SCSS, and Vue with the opt-in tools: the type check with vue-tsc, Stylelint for SCSS, and commitlint.",
+    selections: {
+      version: 1,
+      project: "node",
+      languages: ["typescript", "scss"],
+      ui: ["vue"],
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "eslint",
+        "tsc",
+        "stylelint-scss",
+        "lefthook",
+        "commitlint",
+      ],
+    },
+    files: {
+      "src/App.vue":
+        '<script setup lang="ts">\nconst title: string = "Hello";\n</script>\n\n<template>\n  <h1>{{ title }}</h1>\n</template>\n',
+      "src/main.scss": "$accent: #336699;\n\nh1 {\n  color: $accent;\n}\n",
+    },
+  },
+  {
+    name: "node-php-compatibility",
+    description:
+      "PHP with the community standard and the opt-in PHP compatibility check, against a minimum of PHP 8.1.",
+    selections: {
+      version: 1,
+      project: "node",
+      languages: ["php"],
+      php: { targetVersion: "8.1" },
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "php-lint",
+        "phpcs",
+        "php-compatibility",
+        "phpstan",
+        "lefthook",
+      ],
+    },
+    files: { "src/Invoice.php": "<?php\n\ndeclare(strict_types=1);\n" },
+  },
+  {
     name: "node-wordpress-javascript",
     description: "JavaScript with the WordPress standard and WordPress formatting.",
     selections: { version: 1, project: "node", standards: { javascript: "wordpress" } },
