@@ -18,8 +18,8 @@ import { tempProject, writeFiles } from "../helpers.js";
 const hasPhp = spawn.sync("php", ["--version"]).status === 0;
 const hasComposer = spawn.sync("composer", ["--version"]).status === 0;
 
-// CI sets CONFIGRA_EXPECT_PHP so a missing toolchain fails instead of skipping the tests.
-const skipPhp = (!hasPhp || !hasComposer) && process.env.CONFIGRA_EXPECT_PHP !== "1";
+// CI sets CONFIGRA_EXPECT_PROGRAMS so a missing program fails instead of skipping the tests.
+const skipPhp = (!hasPhp || !hasComposer) && process.env.CONFIGRA_EXPECT_PROGRAMS !== "1";
 
 interface Outcome {
   status: number | null;

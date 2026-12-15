@@ -66,6 +66,9 @@ export const diagnosticCatalog = {
   PLAN_PATH_UNREADABLE: "A path Configra reads can't be read.",
   PLAN_RETAINED_CONFIG_INCOMPATIBLE: "A retained competing config would replace Configra's.",
   PLAN_ENGINES_BELOW_MINIMUM: "`engines.node` allows a Node.js version the generated checks don't support.",
+  PLAN_WORKFLOW_EMPTY: "The GitHub Actions workflow isn't generated, because no selected tool has a check to run.",
+  PLAN_WORKFLOW_NOT_GIT_ROOT:
+    "GitHub won't run the workflow, because the project isn't the root of its Git repository.",
   PLAN_COMPOSER_PLUGIN_DENIED: "`composer.json` denies the plugin that registers PHP_CodeSniffer standards.",
   PLAN_COMPOSER_DIRECTORY_UNSUPPORTED: "Composer's vendor or bin directory is outside the project.",
   PLAN_LINE_ENDINGS_RENORMALIZE: "The line-ending rule is new, so existing files may need renormalizing.",

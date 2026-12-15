@@ -43,6 +43,10 @@
         "* text=auto eol=lf"
       ]
     },
+    ".github/workflows/quality.yml": {
+      "hash": "6d2609527b89076e337adf6b034e2ecd814a44d1e8805d0c958fff291e53b2c0",
+      "kind": "file"
+    },
     ".gitignore": {
       "kind": "lines",
       "lines": [
@@ -72,7 +76,8 @@
         "*.min.css",
         "package-lock.json",
         "composer.lock",
-        "lefthook.yml"
+        "lefthook.yml",
+        ".github/workflows/quality.yml"
       ]
     },
     "composer.json": {
@@ -89,7 +94,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "cd816e7f7663c07dbe08e1976b5498ac4595a9bb1f06e03133d981973f7f7a78",
+      "hash": "2e51da9a800d918ea6b25f16a95ccc5898f29b80f2bdccd8f5b21251fd6fc356",
       "kind": "file"
     },
     "package.json": {
@@ -99,7 +104,8 @@
         "/devDependencies/prettier": "^3.10.1",
         "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
         "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
-        "/scripts/lint": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan",
+        "/scripts/lint": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan && npm run lint:actions",
+        "/scripts/lint:actions": "actionlint",
         "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && node .configra/scripts/php-tool.mjs phpcbf",
         "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
         "/scripts/lint:php-compatibility": "node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist",

@@ -5,7 +5,7 @@ Selections
   languages        php
   ui               (none)
   standards        php=community
-  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, php-lint, phpcs, php-compatibility, phpstan, lefthook
+  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, php-lint, phpcs, php-compatibility, phpstan, actionlint, lefthook, github-actions
   commit messages  plain
 
 Changes
@@ -22,6 +22,7 @@ Changes
   create  .editorconfig                     EditorConfig settings derived from the formatting settings
   create  .gitattributes                    Check out text files with LF line endings on every platform
             + * text=auto eol=lf
+  create  .github/workflows/quality.yml     GitHub Actions workflow that runs the checks on pull requests
   create  .gitignore                        Ignore dependencies, tool caches, and personal override files
             + node_modules/
             + .configra/tmp/
@@ -44,6 +45,7 @@ Changes
             + package-lock.json
             + composer.lock
             + lefthook.yml
+            + .github/workflows/quality.yml
   create  composer.json                     Add 4 dependency declarations
             + require-dev.squizlabs/php_codesniffer ^4.0.4
             + require-dev.phpcompatibility/php-compatibility ^10.0.0-alpha3
@@ -52,7 +54,7 @@ Changes
             + require-dev.phpstan/phpstan ^2.3.7
   create  lefthook-project.yml              Project hook settings that override lefthook.yml
   create  lefthook.yml                      Git hooks for the selected checks
-  create  package.json                      Add 3 dependency declarations and 9 scripts
+  create  package.json                      Add 3 dependency declarations and 10 scripts
             + private true
             + type module
             + engines.node >=24.15
@@ -61,7 +63,8 @@ Changes
             + scripts.lint:phpcs node .configra/scripts/php-tool.mjs phpcs
             + scripts.lint:php-compatibility node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist
             + scripts.lint:phpstan node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
-            + scripts.lint npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan
+            + scripts.lint:actions actionlint
+            + scripts.lint npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan && npm run lint:actions
             + scripts.lint:fix markdownlint-cli2 --fix "**/*.md" && node .configra/scripts/php-tool.mjs phpcbf
             + scripts.format:check prettier --check --no-error-on-unmatched-pattern .
             + scripts.format prettier --write --no-error-on-unmatched-pattern .
@@ -79,7 +82,8 @@ Scripts (run from the project root)
   lint:phpcs              node .configra/scripts/php-tool.mjs phpcs
   lint:php-compatibility  node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist
   lint:phpstan            node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
-  lint                    npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan
+  lint:actions            actionlint
+  lint                    npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan && npm run lint:actions
   lint:fix                markdownlint-cli2 --fix "**/*.md" && node .configra/scripts/php-tool.mjs phpcbf  (writes files)
   format:check            prettier --check --no-error-on-unmatched-pattern .
   format                  prettier --write --no-error-on-unmatched-pattern .  (writes files)
@@ -90,15 +94,17 @@ Git hooks
   pre-commit  php-lint          node .configra/scripts/php-lint.mjs -- {staged_files}
   pre-commit  phpcs             node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
   pre-commit  php-compatibility node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist -- {staged_files}
+  pre-commit  actionlint        actionlint -- {staged_files}
   pre-push    phpstan           node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
   commit-msg  commit-message    node .configra/scripts/commit-msg.mjs --mode plain {1}
 
 Prerequisites
-  node      ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra
-  npm       ok  11.6.0 (needs >=11.0.0)  for dependency installation, generated checks
-  git       ok  2.50.0 (needs >=2.0.0)  for Git hooks
-  php       ok  8.3.0 (needs >=7.4.0)  for PHP checks
-  composer  ok  2.8.0 (needs >=2.7.0)  for PHP tool installation
+  node        ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra
+  npm         ok  11.6.0 (needs >=11.0.0)  for dependency installation, generated checks
+  git         ok  2.50.0 (needs >=2.0.0)  for Git hooks
+  php         ok  8.3.0 (needs >=7.4.0)  for PHP checks
+  composer    ok  2.8.0 (needs >=2.7.0)  for PHP tool installation
+  actionlint  missing  needs any version  for GitHub Actions workflow checks
 
 Commands
   npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)

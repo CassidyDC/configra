@@ -24,6 +24,8 @@ const extensions: Partial<Record<ToolId, string>> = {
   "stylelint-scss": "stylelint.vscode-stylelint",
   phpcs: phpcsExtension,
   phpstan: "SanderRonde.phpstan-vscode",
+  actionlint: "GitHub.vscode-github-actions",
+  "github-actions": "GitHub.vscode-github-actions",
 };
 
 /** Tools whose extension looks for the program only at the workspace root, where a nested package has none. */

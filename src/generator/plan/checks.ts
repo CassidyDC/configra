@@ -2,18 +2,21 @@
  * Reports the problems the selections and the project's state have before any file is planned.
  */
 
+import { resolve } from "node:path";
 import semver from "semver";
 import type { Diagnostic } from "../../contracts.js";
 import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php/phpstan.js";
+import { workflowFile } from "../../components/tools/github-actions.js";
 import { composerTools } from "../../components/tools/php/shared.js";
 import { packageName, statePath } from "../../constants.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
+import { findGitRoot } from "../../platform/git.js";
 import type { PlanInput } from "./context.js";
 import { parseJson } from "../../platform/json.js";
 
 /**
- * Returns the diagnostics for a state file a newer release wrote, a PHP target older than PHPStan
- * supports, and Composer directories outside the project.
+ * Returns the diagnostics for a state file a newer release wrote, a workflow GitHub won't read, a PHP target
+ * older than PHPStan supports, and Composer directories outside the project.
  */
 export function planChecks(input: PlanInput): Diagnostic[] {
   const { settings, snapshot } = input;
@@ -34,6 +37,17 @@ export function planChecks(input: PlanInput): Diagnostic[] {
       severity: "error",
       path: statePath,
       message: `Configra ${stateVersion} last wrote this project, which is newer than this release (${input.configraVersion}). Run Configra ${stateVersion} or later, such as with \`npx ${packageName}@${stateVersion}\`.`,
+    });
+  }
+
+  const gitRoot = findGitRoot(snapshot.root, snapshot.reader);
+
+  if (settings.tools.includes("github-actions") && gitRoot !== undefined && resolve(gitRoot) !== snapshot.root) {
+    diagnostics.push({
+      code: "PLAN_WORKFLOW_NOT_GIT_ROOT",
+      severity: "warning",
+      path: workflowFile,
+      message: `GitHub reads workflows only from the root of a repository, which is ${gitRoot}, so it won't run this one. Run Configra there with --cwd, or leave github-actions out of the tool list.`,
     });
   }
 

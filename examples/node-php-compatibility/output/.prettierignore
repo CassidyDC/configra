@@ -9,3 +9,4 @@ dist/
 package-lock.json
 composer.lock
 lefthook.yml
+.github/workflows/quality.yml

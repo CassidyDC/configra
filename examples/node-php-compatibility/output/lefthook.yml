@@ -37,6 +37,10 @@ pre-commit:
       glob:
         - "**/*.php"
       run: node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist -- {staged_files}
+    actionlint:
+      glob:
+        - ".github/workflows/*.{yml,yaml}"
+      run: actionlint -- {staged_files}
 
 pre-push:
   commands:

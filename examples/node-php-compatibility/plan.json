@@ -96,6 +96,13 @@
       ]
     },
     {
+      "path": ".github/workflows/quality.yml",
+      "action": "create",
+      "ownership": "file",
+      "reason": "GitHub Actions workflow that runs the checks on pull requests",
+      "details": []
+    },
+    {
       "path": ".gitignore",
       "action": "create",
       "ownership": "lines",
@@ -191,6 +198,10 @@
         {
           "kind": "add-line",
           "target": "lefthook.yml"
+        },
+        {
+          "kind": "add-line",
+          "target": ".github/workflows/quality.yml"
         }
       ]
     },
@@ -245,7 +256,7 @@
       "path": "package.json",
       "action": "create",
       "ownership": "fields",
-      "reason": "Add 3 dependency declarations and 9 scripts",
+      "reason": "Add 3 dependency declarations and 10 scripts",
       "details": [
         {
           "kind": "set-field",
@@ -289,8 +300,13 @@
         },
         {
           "kind": "set-field",
+          "target": "/scripts/lint:actions",
+          "value": "actionlint"
+        },
+        {
+          "kind": "set-field",
           "target": "/scripts/lint",
-          "value": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan"
+          "value": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan && npm run lint:actions"
         },
         {
           "kind": "set-field",
@@ -400,8 +416,13 @@
       "writes": false
     },
     {
+      "name": "lint:actions",
+      "command": "actionlint",
+      "writes": false
+    },
+    {
       "name": "lint",
-      "command": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan",
+      "command": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan && npm run lint:actions",
       "writes": false
     },
     {
@@ -445,6 +466,11 @@
       "hook": "pre-commit",
       "name": "php-compatibility",
       "run": "node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "actionlint",
+      "run": "actionlint -- {staged_files}"
     },
     {
       "hook": "pre-push",
@@ -503,6 +529,15 @@
       "status": "ok",
       "neededFor": [
         "PHP tool installation"
+      ]
+    },
+    {
+      "name": "actionlint",
+      "required": "any version",
+      "found": null,
+      "status": "missing",
+      "neededFor": [
+        "GitHub Actions workflow checks"
       ]
     }
   ],
@@ -574,7 +609,9 @@
       "phpcs",
       "php-compatibility",
       "phpstan",
-      "lefthook"
+      "actionlint",
+      "lefthook",
+      "github-actions"
     ],
     "commitMessages": "plain",
     "php": {

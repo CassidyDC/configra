@@ -10,10 +10,12 @@ import type { ProjectDefinition } from "./projects/types.js";
 import { wordpressPluginProject } from "./projects/wordpress-plugin.js";
 import { wordpressSiteProject } from "./projects/wordpress-site.js";
 import { wordpressThemeProject } from "./projects/wordpress-theme.js";
+import { actionlintTool } from "./tools/actionlint.js";
 import { commitlintTool } from "./tools/commitlint.js";
 import { editorconfigTool } from "./tools/editorconfig.js";
 import { eslintTool } from "./tools/eslint.js";
 import { gitattributesTool } from "./tools/gitattributes.js";
+import { githubActionsTool } from "./tools/github-actions.js";
 import { gitignoreTool } from "./tools/gitignore.js";
 import { lefthookTool } from "./tools/lefthook.js";
 import { markdownlintTool } from "./tools/markdownlint.js";
@@ -52,9 +54,11 @@ export const tools = {
   phpcs: phpcsTool,
   "php-compatibility": phpCompatibilityTool,
   phpstan: phpstanTool,
+  actionlint: actionlintTool,
   lefthook: lefthookTool,
   commitlint: commitlintTool,
   vscode: vscodeTool,
+  "github-actions": githubActionsTool,
 } satisfies Record<ToolId, ToolDefinition>;
 
 /** Tools every setup gets unless the selection removes them. */

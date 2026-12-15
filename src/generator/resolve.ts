@@ -3,10 +3,13 @@
  */
 
 import { dirname, join } from "node:path";
+import semver from "semver";
 import type { FormatSettings, LanguageId, ModuleType, ResolvedSettings, Selections, StandardId } from "../contracts.js";
 import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
 import { defaultExclusions, repositoryExclusion, userExclusion } from "../components/exclusions.js";
 import { languages, projects, tools } from "../components/registry.js";
+import { workflowDirectory } from "../components/tools/github-actions.js";
+import { minimums } from "../constants.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import type { ProjectReader } from "../platform/project.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
@@ -105,6 +108,18 @@ function formattingStandard(selections: Selections): StandardId {
 }
 
 /**
+ * Returns the lowest Node.js version that both `engines.node` and the generated checks accept. A project
+ * that names none, or an older one, gets the checks' own minimum.
+ */
+function lowestNodeVersion(snapshot: Snapshot): string {
+  const engines = readJson(snapshot, "package.json")?.engines;
+  const range = engines !== null && typeof engines === "object" ? (engines as Record<string, unknown>).node : undefined;
+  const lowest = typeof range === "string" && semver.validRange(range) !== null ? semver.minVersion(range) : null;
+
+  return lowest !== null && semver.gt(lowest, minimums.node) ? lowest.version : minimums.node;
+}
+
+/**
  * Where a plan sits in a nested layout.
  */
 export interface PackageScope {
@@ -193,6 +208,10 @@ export function resolveSettings(
     children: scope.children,
     phpPaths: project.usesPackages ? [...directories, ...scopeFiles].sort() : ["."],
     phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
+    nodeVersion: lowestNodeVersion(snapshot),
+    hasWorkflows: snapshot.reader
+      .list(join(snapshot.root, workflowDirectory))
+      .some((entry) => /\.ya?ml$/.test(entry.name)),
     scanParents,
     scanSiblings: scope.scanParents !== undefined,
     scanExcluded: [...selections.php.scanDirectories.remove].sort(),

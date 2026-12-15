@@ -6,6 +6,7 @@
 
 import type { Contribution, Diagnostic, ResolvedSettings } from "../../contracts.js";
 import { tools } from "../../components/registry.js";
+import type { ToolDefinition, ToolPrerequisite } from "../../components/tools/types.js";
 import type { Snapshot } from "../../platform/filesystem.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
 import { planChecks } from "./checks.js";
@@ -43,7 +44,10 @@ export function createPlan(input: PlanInput): Plan {
   const context = startPlanning({ input, selections, previous: input.state?.files ?? {} });
   const packages = input.packages ?? [];
   const checks = settings.tools.flatMap((id) => tools[id].checks(settings));
-  const contributions: Contribution[] = settings.tools.map((id) => tools[id].render(settings, checks, packages));
+  const programs = requiredPrograms([settings, ...packages.map((item) => item.settings)]);
+  const contributions: Contribution[] = settings.tools.map((id) =>
+    tools[id].render(settings, checks, packages, programs),
+  );
 
   // Tools can share a helper, such as the PHP tool runner, so each path is planned once.
   const files = [
@@ -196,6 +200,17 @@ export function createPlan(input: PlanInput): Plan {
     state,
     packages,
   };
+}
+
+/**
+ * Lists the programs the setups' tools call that Configra never installs, each once.
+ */
+function requiredPrograms(setups: readonly ResolvedSettings[]): ToolPrerequisite[] {
+  const programs = setups.flatMap((settings) =>
+    settings.tools.flatMap((id) => (tools[id] as ToolDefinition).prerequisites ?? []),
+  );
+
+  return programs.filter((program, index) => programs.findIndex((other) => other.name === program.name) === index);
 }
 
 /**

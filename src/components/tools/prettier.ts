@@ -1,4 +1,5 @@
 import type { FormatSettings, ResolvedSettings } from "../../contracts.js";
+import { workflowFile } from "./github-actions.js";
 import { emptyContribution, isScoped, configraFile, managedHeader, npmDependency, styleJs } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 
@@ -164,12 +165,13 @@ export const prettierTool: ToolDefinition = {
     contribution.lines.push({
       tool: "prettier",
       path: ".prettierignore",
-      // Configra-owned lefthook.yml sits outside .configra/, so it's ignored like the rest of Configra's files.
+      // Configra owns these files outside .configra/, so they're ignored like the rest of its files.
       lines: [
         ...settings.exclusions,
         "package-lock.json",
         "composer.lock",
         ...(settings.tools.includes("lefthook") ? ["lefthook.yml"] : []),
+        ...(settings.tools.includes("github-actions") ? [workflowFile] : []),
       ],
       reason: "Keep excluded directories, minified files, and lockfiles out of formatting",
     });
