@@ -3,24 +3,14 @@
  * Both come with Go, which Configra never installs.
  */
 
-import type { ResolvedCheck, ResolvedSettings } from "../../contracts.js";
-import { configraFile, emptyContribution, scriptAsset, wholeProjectPresets } from "./shared.js";
+import type { ResolvedCheck } from "../../contracts.js";
+import { configraFile, emptyContribution, fileHelper, wholeProjectPresets } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 
 /** The generated helper that runs gofmt on the files the checks cover. */
 const gofmtScript = configraFile("scripts/gofmt");
 
 const goVersion = { name: "go", args: ["version"] };
-
-/**
- * Renders the gofmt helper with the exclusions.
- */
-function renderGofmtScript(settings: ResolvedSettings): string {
-  return scriptAsset(new URL("./assets/gofmt.mjs", import.meta.url), gofmtScript).replace(
-    /(?<=^export const excluded = ).*(?=;$)/m,
-    () => `[${settings.exclusions.map((entry) => JSON.stringify(entry)).join(", ")}]`,
-  );
-}
 
 export const gofmtTool: ToolDefinition = {
   id: "gofmt",
@@ -47,14 +37,15 @@ export const gofmtTool: ToolDefinition = {
   render: (settings) => {
     const contribution = emptyContribution();
 
-    contribution.files.push({
-      tool: "gofmt",
-      path: gofmtScript,
-      ownership: "file",
-      content: renderGofmtScript(settings),
-      reason: "Runs gofmt on the project's Go files on every platform",
-      executable: true,
-    });
+    contribution.files.push(
+      ...fileHelper(
+        "gofmt",
+        settings,
+        new URL("./assets/gofmt.mjs", import.meta.url),
+        gofmtScript,
+        "Runs gofmt on the project's Go files on every platform",
+      ),
+    );
 
     return contribution;
   },

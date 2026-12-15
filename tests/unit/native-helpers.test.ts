@@ -1,11 +1,13 @@
 /**
- * The generated helpers for Go and Rust: which Go files gofmt gets, how its output becomes an exit code, and
- * where Cargo runs.
+ * The generated helpers for Go, Rust, and Swift: which files gofmt, swift-format, and SwiftLint get, how their
+ * results become an exit code, and where Cargo runs.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cargo } from "../../src/components/tools/assets/cargo.mjs";
-import { batches, collectFiles, gofmt, isExcluded } from "../../src/components/tools/assets/gofmt.mjs";
+import { batches, collectFiles, isExcluded, pathArguments } from "../../src/components/tools/assets/files.mjs";
+import { gofmt, isGoFile } from "../../src/components/tools/assets/gofmt.mjs";
+import { runSwift } from "../../src/components/tools/assets/swift.mjs";
 import { isExcluded as isExcludedPhp } from "../../src/components/tools/php/assets/php-lint.mjs";
 import { tempProject } from "../helpers.js";
 
@@ -28,13 +30,19 @@ function captured(stream: "stdout" | "stderr"): string[] {
   return written;
 }
 
-describe("the gofmt helper", () => {
+describe("the files the helpers check", () => {
   it("reads exclusions the way the PHP syntax check does", () => {
     const excluded = ["vendor/", "/dev/archive/", "*_gen.go"];
     const paths = ["a/vendor/b.go", "vendor", "dev/archive/b.go", "src/dev/archive/b.go", "a_gen.go", "a/gen.go"];
 
     expect(paths.map((path) => isExcluded(path, excluded))).toEqual([true, false, true, false, true, false]);
     expect(paths.map((path) => isExcluded(path, excluded))).toEqual(paths.map((path) => isExcludedPhp(path, excluded)));
+  });
+
+  it("matches a directory glob, such as the one for Xcode projects", () => {
+    const paths = ["App.xcodeproj/project.swift", "a/App.xcodeproj/b.swift", "xcodeproj/a.swift", "App.xcodeproj"];
+
+    expect(paths.map((path) => isExcluded(path, ["*.xcodeproj/"]))).toEqual([true, true, false, false]);
   });
 
   it("collects the project's Go files without the ones it excludes or Go ignores", () => {
@@ -54,7 +62,7 @@ describe("the gofmt helper", () => {
       ),
     );
 
-    expect(collectFiles(["."], ["node_modules/"], root)).toEqual([
+    expect(collectFiles(["."], ["node_modules/"], isGoFile, root)).toEqual([
       "cmd/app/main.go",
       "main.go",
       "tools/other/main.go",
@@ -62,18 +70,26 @@ describe("the gofmt helper", () => {
 
     // The hook passes staged files, which can name an excluded one and, for a deletion, a missing one.
     expect(
-      collectFiles(["main.go", "node_modules/flatted/golang/flatted.go", "gone.go"], ["node_modules/"], root),
+      collectFiles(["main.go", "node_modules/flatted/golang/flatted.go", "gone.go"], ["node_modules/"], isGoFile, root),
     ).toEqual(["main.go"]);
   });
 
   it("splits long file lists into batches", () => {
     const files = Array.from({ length: 10 }, (_, index) => `${"a".repeat(20)}${index}.go`);
 
-    expect(batches(files, 100).flat()).toEqual(files);
-    expect(batches(files, 100).length).toBeGreaterThan(3);
-    expect(batches([])).toEqual([]);
+    expect(batches(files, 10, 100).flat()).toEqual(files);
+    expect(batches(files, 10, 100).length).toBeGreaterThan(3);
+    expect(batches([], 10)).toEqual([]);
   });
 
+  it("reads the staged files after the hook's `--`, and covers the project without any", () => {
+    expect(pathArguments(["--", "a.go", "b.go"])).toEqual(["a.go", "b.go"]);
+    expect(pathArguments(["cmd"])).toEqual(["cmd"]);
+    expect(pathArguments([])).toEqual(["."]);
+  });
+});
+
+describe("the gofmt helper", () => {
   it("fails for a file gofmt lists, and passes once it writes them", () => {
     const calls: string[][] = [];
     const out = captured("stdout");
@@ -96,6 +112,38 @@ describe("the gofmt helper", () => {
   it("fails for a file gofmt can't parse, and never runs without files", () => {
     expect(gofmt(["broken.go"], true, () => ({ status: 2, stdout: "" }))).toBe(1);
     expect(gofmt([], false, () => expect.unreachable())).toBe(0);
+  });
+});
+
+describe("the Swift helper", () => {
+  it("checks strictly, fixes in place, and returns the exit code", () => {
+    const calls: string[][] = [];
+
+    const run = (executable: string, args: string[]) => {
+      calls.push([executable, ...args]);
+
+      return { status: args.includes("--strict") ? 1 : 0 };
+    };
+
+    expect(runSwift("swift-format", ["a.swift", "-b.swift"], false, run)).toBe(1);
+    expect(runSwift("swift-format", ["a.swift"], true, run)).toBe(0);
+    expect(runSwift("swiftlint", ["a.swift"], false, run)).toBe(1);
+    expect(runSwift("swiftlint", [], false, () => expect.unreachable())).toBe(0);
+    expect(calls).toEqual([
+      ["xcrun", "swift-format", "lint", "--strict", "--parallel", "a.swift", "./-b.swift"],
+      ["xcrun", "swift-format", "format", "--in-place", "--parallel", "a.swift"],
+      ["swiftlint", "lint", "--strict", "--quiet", "--force-exclude", "a.swift"],
+    ]);
+  });
+
+  it("says what a missing program needs", () => {
+    const errors = captured("stderr");
+    const error = Object.assign(new Error("spawn ENOENT"), { code: "ENOENT" });
+
+    expect(runSwift("swift-format", ["a.swift"], false, () => ({ status: null, error }))).toBe(1);
+    expect(runSwift("swiftlint", ["a.swift"], false, () => ({ status: null, error }))).toBe(1);
+    expect(errors.join("")).toContain("needs macOS with Xcode 16 or later");
+    expect(errors.join("")).toContain("brew install swiftlint");
   });
 });
 

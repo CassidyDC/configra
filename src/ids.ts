@@ -16,6 +16,7 @@ export const presetIds = [
   "rust",
   "tauri",
   "wails",
+  "macos-app",
   "wordpress-site",
   "wordpress-plugin",
   "wordpress-theme",
@@ -29,7 +30,7 @@ export const layoutIds = ["single", "nested"] as const;
 export type LayoutId = (typeof layoutIds)[number];
 
 /** Languages. */
-export const languageIds = ["javascript", "typescript", "css", "scss", "php", "python", "go", "rust"] as const;
+export const languageIds = ["javascript", "typescript", "css", "scss", "php", "python", "go", "rust", "swift"] as const;
 
 export type LanguageId = (typeof languageIds)[number];
 
@@ -66,6 +67,9 @@ export const toolIds = [
   "go-vet",
   "rustfmt",
   "clippy",
+  "swift-format",
+  "swiftlint",
+  "xcodebuild",
   "wp-scripts",
   "wp-build",
   "webpack",

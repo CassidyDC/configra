@@ -2,7 +2,7 @@
   "name": "@cassidydc/configra",
   "displayName": "Configra",
   "version": "0.1.0",
-  "description": "Generate editable linting, formatting, and Git hook configuration for Node.js, web frontend, PHP, Laravel, WordPress, Python, Django, Go, Rust, Tauri, and Wails projects.",
+  "description": "Generate editable linting, formatting, and Git hook configuration for Node.js, web frontend, PHP, Laravel, WordPress, Python, Django, Go, Rust, Tauri, Wails, and macOS app projects.",
   "author": {
     "name": "CassidyDC",
     "email": "hello@cassidydc.com",
@@ -33,6 +33,7 @@
     "ruff",
     "rust",
     "stylelint",
+    "swift",
     "tauri",
     "wails",
     "wordpress"

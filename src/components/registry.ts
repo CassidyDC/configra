@@ -29,6 +29,7 @@ import { mypyTool } from "./tools/python/mypy.js";
 import { ruffTool } from "./tools/python/ruff.js";
 import { clippyTool, rustfmtTool } from "./tools/rust.js";
 import { stylelintScssTool, stylelintTool } from "./tools/stylelint.js";
+import { swiftFormatTool, swiftlintTool, xcodebuildTool } from "./tools/swift.js";
 import { tscTool } from "./tools/tsc.js";
 import type { ToolDefinition } from "./tools/types.js";
 import { viteTool } from "./tools/vite.js";
@@ -62,6 +63,9 @@ export const tools = {
   "go-vet": goVetTool,
   rustfmt: rustfmtTool,
   clippy: clippyTool,
+  "swift-format": swiftFormatTool,
+  swiftlint: swiftlintTool,
+  xcodebuild: xcodebuildTool,
   "wp-scripts": wpScriptsTool,
   "wp-build": wpBuildTool,
   webpack: webpackTool,
@@ -112,6 +116,7 @@ export const supportedStandardCombinations: ReadonlyArray<Partial<Record<Languag
   { python: "community" },
   { go: "community" },
   { rust: "community" },
+  { swift: "community" },
 ];
 
 /** Languages that must share one standard, with the installation they share. */

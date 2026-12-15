@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "project": "macos-app",
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "swift-format",
+    "swiftlint",
+    "xcodebuild",
+    "lefthook",
+    "vscode",
+    "github-actions"
+  ]
+}

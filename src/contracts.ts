@@ -88,6 +88,13 @@ export interface PythonSelections {
 }
 
 /**
+ * The Xcode scheme the build check builds.
+ */
+export interface XcodeSelections {
+  scheme?: string;
+}
+
+/**
  * The settings one package of a nested layout sets for itself. Everything it leaves out comes from the
  * nearest selected package that contains it, or from the project.
  */
@@ -100,6 +107,7 @@ export interface PackageOverrides {
   formatting?: Partial<FormatSettings>;
   php?: { targetVersion?: string; phpstanLevel?: number };
   python?: PythonSelections;
+  xcode?: XcodeSelections;
   wordpress?: { minimumVersion?: string };
 }
 
@@ -137,6 +145,7 @@ export interface Selections {
   formatting: Partial<FormatSettings>;
   php: { targetVersion?: string; phpstanLevel?: number; scanDirectories: { remove: string[] } };
   python: PythonSelections;
+  xcode: XcodeSelections;
   wordpress: { minimumVersion?: string; packages: Record<string, WordPressPackageSettings> };
   decisions: Record<string, "retain">;
 }
@@ -370,6 +379,14 @@ export interface WailsSettings {
 }
 
 /**
+ * What a directory says about its Xcode project.
+ */
+export interface XcodeSettings extends XcodeSelections {
+  /** The schemes the project shares with every checkout. */
+  shared: string[];
+}
+
+/**
  * Settings resolved once per plan from the selections and the captured project snapshot, then shared by
  * every tool renderer. Renderers never read the filesystem or run processes themselves.
  */
@@ -450,6 +467,9 @@ export interface ResolvedSettings {
 
   /** The directory's Go and Rust setup. */
   native: NativeSettings;
+
+  /** The directory's Xcode setup. */
+  xcode: XcodeSettings;
 
   /** Glob prefixes for check scopes: `**\/` for the whole project, a directory path, or `` for root files only. */
   scopePrefixes: string[];

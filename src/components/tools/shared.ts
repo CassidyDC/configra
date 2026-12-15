@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type {
   CommandSpec,
   Contribution,
+  FileContribution,
   FormatSettings,
   ManifestFieldContribution,
   ResolvedSettings,
@@ -43,6 +44,41 @@ export function configraFile(name: string): string {
  */
 export function scriptAsset(asset: URL, path: string): string {
   return readFileSync(asset, "utf8").replace(/\.configra\/scripts\/[\w-]+\.mjs/, path);
+}
+
+/** The generated module that finds the files for the helpers whose programs take no exclusions. */
+const filesScript = configraFile("scripts/files");
+
+/**
+ * Returns a generated helper that runs a tool on the project's files, with the exclusions filled in, and the
+ * module it finds the files with.
+ */
+export function fileHelper(
+  tool: ToolId,
+  settings: ResolvedSettings,
+  asset: URL,
+  path: string,
+  reason: string,
+): FileContribution[] {
+  const entries = settings.exclusions.map((entry) => JSON.stringify(entry)).join(", ");
+
+  return [
+    {
+      tool,
+      path: filesScript,
+      ownership: "file",
+      content: scriptAsset(new URL("./assets/files.mjs", import.meta.url), filesScript),
+      reason: "Finds the files that the other generated helpers check",
+    },
+    {
+      tool,
+      path,
+      ownership: "file",
+      content: scriptAsset(asset, path).replace(/(?<=^export const excluded = ).*(?=;$)/m, () => `[${entries}]`),
+      reason,
+      executable: true,
+    },
+  ];
 }
 
 /**

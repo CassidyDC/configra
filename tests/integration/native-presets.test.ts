@@ -258,7 +258,7 @@ describe("the Wails preset", () => {
 
     await succeed(root, "init", "--project", "wails", "--add-tools", "go-vet,github-actions");
     expect(read(root, "frontend/.prettierignore")).toContain("\n/bindings/\n");
-    expect(read(root, ".gitignore")).toContain("\n/bin/\n/.task/\n/frontend/dist/\n");
+    expect(read(root, ".gitignore")).toContain("\n/bin/\n/.task/\n/.wails/\n/frontend/dist/\n");
     expect(read(root, ".github/workflows/quality.yml")).toContain("libgtk-4-dev libwebkitgtk-6.0-dev");
   });
 

@@ -320,6 +320,33 @@ const examples: Array<{
     },
   },
   {
+    name: "macos-app",
+    description:
+      "A macOS app in an Xcode project, with the opt-in SwiftLint, Xcode build, VS Code settings, and GitHub Actions workflow, which runs on macOS.",
+    selections: {
+      version: 1,
+      project: "macos-app",
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "swift-format",
+        "swiftlint",
+        "xcodebuild",
+        "lefthook",
+        "vscode",
+        "github-actions",
+      ],
+    },
+    files: {
+      "Notes.xcodeproj/project.pbxproj": "SDKROOT = macosx;\n",
+      "Notes.xcodeproj/xcshareddata/xcschemes/Notes.xcscheme": "<Scheme/>\n",
+      "Notes/NotesApp.swift": "",
+    },
+  },
+  {
     name: "node-wordpress-javascript",
     description: "JavaScript with the WordPress standard and WordPress formatting.",
     selections: { version: 1, project: "node", standards: { javascript: "wordpress" } },

@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.15"
+  },
+  "scripts": {
+    "lint:md": "markdownlint-cli2 \"**/*.md\"",
+    "lint:swift": "node .configra/scripts/swift.mjs swiftlint",
+    "lint:xcode": "xcodebuild -quiet -scheme Notes -destination platform=macOS build CODE_SIGNING_ALLOWED=NO",
+    "lint": "npm run lint:md && npm run lint:swift && npm run lint:xcode",
+    "lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && node .configra/scripts/swift.mjs swiftlint --fix",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/swift.mjs swift-format",
+    "format": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/swift.mjs swift-format --fix"
+  },
+  "devDependencies": {
+    "lefthook": "^2.2.2",
+    "markdownlint-cli2": "^0.24.2",
+    "prettier": "^3.10.1"
+  }
+}

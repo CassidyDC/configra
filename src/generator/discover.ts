@@ -23,6 +23,7 @@ import { languageIds } from "../ids.js";
 import { readJson } from "../platform/json.js";
 import { detectAppPreset, wailsFrontend } from "./native.js";
 import { detectPythonPreset } from "./python.js";
+import { isMacApp } from "./xcode.js";
 import { matchWorkspaces, type Workspace } from "./workspaces.js";
 
 /** Directories the scanner never enters. Recursive checks treat them as out of scope too. */
@@ -41,6 +42,8 @@ export const skippedDirectories = new Set([
   "uploads",
   ".venv",
   "venv",
+  ".build",
+  "DerivedData",
   "__pycache__",
   "site-packages",
   ".tox",
@@ -66,6 +69,7 @@ const languageByExtension: Record<string, LanguageId> = {
   pyi: "python",
   go: "go",
   rs: "rust",
+  swift: "swift",
 };
 
 const typeDependentExtensions = new Set(["js", "jsx", "ts", "tsx"]);
@@ -133,6 +137,15 @@ function scanProject(root: string, reader: ProjectReader): Scan {
 
       if (entry.directory) {
         if (skippedDirectories.has(entry.name)) {
+          continue;
+        }
+
+        // An Xcode project is a directory too, and belongs to the one around it.
+        if (entry.name.endsWith(".xcodeproj")) {
+          if (current.depth > 0) {
+            manifests.add(toProjectPath(root, current.path));
+          }
+
           continue;
         }
 
@@ -341,7 +354,8 @@ function dependsOn(snapshot: Snapshot, name: string): boolean {
 }
 
 /**
- * Returns the preset a directory's manifests name: Tauri or Wails for an app built with it, Laravel for an
+ * Returns the preset a directory's manifests name: Tauri or Wails for an app built with it, the macOS one
+ * for an Xcode project that builds for it, Laravel for an
  * application that requires the framework, Next.js for one that depends on it, a web frontend for one whose page
  * Vite serves, Django for one with its `manage.py`, the preset of a language for a directory with only that
  * language's manifest, and none when they don't settle it.
@@ -352,6 +366,10 @@ export function detectPackagePreset(snapshot: Snapshot): PresetId | undefined {
   // An app's frontend is usually a Vite project, and its Go or Rust manifest is the app's too.
   if (app !== undefined) {
     return app;
+  }
+
+  if (isMacApp(snapshot)) {
+    return "macos-app";
   }
 
   const requires = readJson(snapshot, "composer.json")?.require;

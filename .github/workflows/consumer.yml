@@ -85,3 +85,26 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - run: npm --version
       - run: npm run test:consumer -- --shard=${{ matrix.runner.shard }}
+
+  # The Swift tools run only on macOS. GitHub's runners have Xcode, which the test VMs don't.
+  macos-app:
+    name: Consumer installs (macOS app)
+    runs-on: macos-latest
+    env:
+      CONFIGRA_EXPECT_PROGRAMS: "1"
+      CONFIGRA_EXPECT_XCODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.15.0
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install SwiftLint
+        run: command -v swiftlint || brew install swiftlint
+      - name: Show the versions
+        run: |
+          xcodebuild -version
+          xcrun swift-format --version
+          swiftlint version
+      - run: npm run test:consumer -- tests/consumer/macos-app.test.ts

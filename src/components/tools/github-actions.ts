@@ -11,6 +11,7 @@ import { projects } from "../projects/index.js";
 import { composerTools } from "./php/shared.js";
 import { packagesMinimumPython, pythonTools } from "./python/shared.js";
 import { emptyContribution, quoteArg } from "./shared.js";
+import { swiftTools } from "./swift.js";
 import type { PackageChecks, ToolDefinition, ToolPrerequisite } from "./types.js";
 
 /** Where GitHub reads workflows from, which is only the repository's root. */
@@ -92,7 +93,7 @@ function setupsWith(
  * compiles, because go vet and Clippy compile it: the system libraries its window uses, and for Wails the
  * frontend build that the Go code embeds.
  */
-function nativeSteps(root: ResolvedSettings, packages: readonly PackageChecks[]): string[] {
+function nativeSteps(root: ResolvedSettings, packages: readonly PackageChecks[], isMac: boolean): string[] {
   const go = setupsWith(["gofmt", "go-vet"], root, packages);
   const rust = setupsWith(["rustfmt", "clippy"], root, packages);
   const vetted = setupsWith(["go-vet"], root, packages);
@@ -112,10 +113,13 @@ function nativeSteps(root: ResolvedSettings, packages: readonly PackageChecks[])
       undefined,
     );
 
-  const libraries = [
-    ...(linted.some(({ settings }) => settings.selections.project === "tauri") ? tauriLibraries : []),
-    ...apps.flatMap(({ version }) => wailsLibraries[version]),
-  ];
+  // Only Linux needs them. On macOS, a system framework draws the window.
+  const libraries = isMac
+    ? []
+    : [
+        ...(linted.some(({ settings }) => settings.selections.project === "tauri") ? tauriLibraries : []),
+        ...apps.flatMap(({ version }) => wailsLibraries[version]),
+      ];
 
   const outputs = apps.map(({ path, frontend }) => quoteArg(posix.join(path, frontend, "dist")));
 
@@ -216,6 +220,9 @@ function renderWorkflow(
   const setups = [settings, ...packages.map((item) => item.settings)];
   const node = highestVersion([minimums.node, ...setups.map((item) => item.nodeVersion)]);
   const php = phpVersion(setups);
+
+  // The Swift tools come with Xcode, and the other checks run on macOS too.
+  const isMac = setupsWith(swiftTools, settings, packages).length > 0;
   const usesComposer = (item: ResolvedSettings) => item.tools.some((tool) => composerTools.includes(tool));
 
   // npm installs a workspace's packages from the project root, which holds the lockfile.
@@ -242,7 +249,7 @@ function renderWorkflow(
     "jobs:",
     "  quality:",
     "    name: Quality checks",
-    "    runs-on: ubuntu-latest",
+    `    runs-on: ${isMac ? "macos-latest" : "ubuntu-latest"}`,
     "    steps:",
     uses("actions/checkout"),
     "        with:",
@@ -273,7 +280,7 @@ function renderWorkflow(
       ...(usesComposer(item.settings) ? run(composerInstall, item.path) : []),
     ]),
     ...pythonSteps(settings, packages),
-    ...nativeSteps(settings, packages),
+    ...nativeSteps(settings, packages, isMac),
     ...programs.flatMap(({ name, workflowInstall = [] }) =>
       workflowInstall.length === 0
         ? []

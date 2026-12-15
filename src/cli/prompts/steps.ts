@@ -16,12 +16,14 @@ import type {
   ToolId,
   UiId,
   WordPressPackageSettings,
+  XcodeSelections,
 } from "../../contracts.js";
 import { defaultStandard, languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
 import { pythonPackageTools } from "../../components/tools/python/shared.js";
 import type { ToolDefinition } from "../../components/tools/types.js";
 import { defaultTools, environmentPath } from "../../generator/normalize.js";
 import { isPackageFile, wordpressPackagePaths } from "../../generator/wordpress.js";
+import { isSchemeName } from "../../generator/xcode.js";
 import {
   agentCommitModes,
   commitMessageModes,
@@ -46,6 +48,9 @@ export type Discovery = DiscoveryReport & {
   /** What the project's files say about its Python setup: its installer, its virtual environment, and where pip reads. */
   python: PythonSelections & { requirementsFile: string };
 
+  /** The Xcode schemes the project shares. */
+  schemes: string[];
+
   /** Lists the directories a preset gives their own tooling unless the answers say otherwise. */
   suggestPackages: (project: PresetId) => string[];
 };
@@ -64,6 +69,7 @@ export interface Answers {
   commitMessages: CommitMessageMode;
   agentCommits: AgentCommitMode;
   python: PythonSelections;
+  xcode: XcodeSelections;
   wordpress: Record<string, WordPressPackageSettings>;
 }
 
@@ -74,6 +80,7 @@ export type StepId =
   | "layout"
   | "customize"
   | "python"
+  | "xcode"
   | "languages"
   | "ui"
   | "standards"
@@ -123,6 +130,10 @@ export function asksStep(step: StepId, answers: Answers, discovery: Discovery): 
     return answers.tools.some((tool) => pythonPackageTools.includes(tool));
   }
 
+  if (step === "xcode") {
+    return answers.tools.includes("xcodebuild");
+  }
+
   if (step === "standards") {
     return standardQuestions(answers.languages).length > 0;
   }
@@ -136,15 +147,13 @@ export function asksStep(step: StepId, answers: Answers, discovery: Discovery): 
 }
 
 /**
- * Returns whether the Python installer still needs an answer, because neither the project's files nor an
- * earlier answer settles it.
+ * Returns whether the project's files or an earlier answer already settle a step, so the wizard asks it only
+ * when the user wants to change it: the Python installer, or the scheme of a project that shares only one.
  */
-export function needsInstaller(answers: Answers, discovery: Discovery): boolean {
-  return (
-    asksStep("python", answers, discovery) &&
-    answers.python.installer === undefined &&
-    discovery.python.installer === undefined
-  );
+export function isSettled(step: StepId, answers: Answers, discovery: Discovery): boolean {
+  return step === "python"
+    ? (answers.python.installer ?? discovery.python.installer) !== undefined
+    : step === "xcode" && (answers.xcode.scheme !== undefined || discovery.schemes.length === 1);
 }
 
 /**
@@ -219,6 +228,7 @@ export function presetDefaults(project: PresetId, discovery: Discovery): Answers
     commitMessages: "plain",
     agentCommits: "on-request",
     python: {},
+    xcode: {},
     wordpress: {},
   };
 }
@@ -259,7 +269,7 @@ function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
 export const steps: Record<StepId, Step> = {
   project: {
     label: "Project preset",
-    dependents: ["packages", "nested", "layout", "customize", "python", "names"],
+    dependents: ["packages", "nested", "layout", "customize", "python", "xcode", "names"],
     async ask(answers, discovery, prompter) {
       const suggested = discovery.project;
 
@@ -284,6 +294,7 @@ export const steps: Record<StepId, Step> = {
             commitMessages: answers.commitMessages,
             agentCommits: answers.agentCommits,
             python: answers.python,
+            xcode: answers.xcode,
           };
     },
   },
@@ -428,7 +439,7 @@ export const steps: Record<StepId, Step> = {
   },
   languages: {
     label: "Languages",
-    dependents: ["standards", "tools", "python", "names"],
+    dependents: ["standards", "tools", "python", "xcode", "names"],
     async ask(answers, discovery, prompter) {
       const selected = await prompter.multiselect<LanguageId>({
         message: "Which languages should Configra check? Clear them all to keep only the universal tools.",
@@ -508,7 +519,7 @@ export const steps: Record<StepId, Step> = {
   },
   tools: {
     label: "Tools",
-    dependents: ["python", "names", "agentCommits"],
+    dependents: ["python", "xcode", "names", "agentCommits"],
     async ask(answers, _discovery, prompter) {
       const offered = offeredTools(answers.languages, answers.project);
 
@@ -588,6 +599,30 @@ export const steps: Record<StepId, Step> = {
       const path = environmentPath(environment.trim());
 
       return { ...answers, python: { installer, ...(path === undefined ? {} : { environment: path }) } };
+    },
+  },
+  xcode: {
+    label: "Xcode scheme",
+    async ask(answers, discovery, prompter) {
+      const { scheme: current = discovery.schemes[0] ?? "" } = answers.xcode;
+
+      const scheme = await prompter.text({
+        message:
+          discovery.schemes.length > 0
+            ? `Which Xcode scheme should the build check build? The project shares ${discovery.schemes.join(", ")}.`
+            : "Which Xcode scheme should the build check build? Share it in Xcode, so every checkout has it. Leave it empty to skip the check for now.",
+        initial: current,
+        validate: (value) =>
+          value.trim() === "" || isSchemeName(value.trim())
+            ? undefined
+            : 'Start with a letter or digit, and use only letters, digits, spaces, ".", "_", "-", "+", "(", and ")".',
+      });
+
+      if (scheme === canceled) {
+        return canceled;
+      }
+
+      return { ...answers, xcode: scheme.trim() === "" ? {} : { scheme: scheme.trim() } };
     },
   },
   names: {
@@ -702,6 +737,7 @@ export function answerSteps(answers: Answers, discovery: Discovery): StepId[] {
     ...(asksStep("standards", answers, discovery) ? (["standards"] as const) : []),
     "tools",
     ...(asksStep("python", answers, discovery) ? (["python"] as const) : []),
+    ...(asksStep("xcode", answers, discovery) ? (["xcode"] as const) : []),
     ...(needsNames(answers) ? (["names"] as const) : []),
     "commitMessages",
     ...(asksStep("agentCommits", answers, discovery) ? (["agentCommits"] as const) : []),
@@ -720,10 +756,7 @@ export async function askAgain(
   let current = answers;
 
   for (const next of [step, ...(steps[step].dependents ?? [])]) {
-    if (
-      !asksStep(next, current, discovery) ||
-      (next === "python" && next !== step && !needsInstaller(current, discovery))
-    ) {
+    if (!asksStep(next, current, discovery) || (next !== step && isSettled(next, current, discovery))) {
       continue;
     }
 

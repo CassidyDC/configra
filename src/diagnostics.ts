@@ -60,6 +60,7 @@ export const diagnosticCatalog = {
   SELECTION_TOOL_NOTHING_TO_CHECK:
     "A selected tool has nothing to check, or the project doesn't meet its requirements, so it's saved but not set up.",
   SELECTION_INVALID_PYTHON_ENVIRONMENT: "The selected Python environment isn't a directory path inside the project.",
+  SELECTION_INVALID_XCODE_SCHEME: "The Xcode scheme's name holds a character the generated scripts can't use.",
   SELECTION_PYTHON_ENVIRONMENT_UNUSED: "A Python environment is selected with uv, which manages its own.",
   SELECTION_PHP_VERSIONS_DIFFER: "The selected packages require different PHP versions.",
   SELECTION_WORDPRESS_VERSIONS_DIFFER: "The selected packages require different WordPress versions.",

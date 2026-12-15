@@ -60,6 +60,22 @@ function renderEditorConfig(settings: ResolvedSettings): string {
     lines.push("", "[*.rs]", "indent_size = 4", "indent_style = space", "max_line_length = 100");
   }
 
+  // Xcode's own indentation, which swift-format gets here too, and Xcode writes its own files as it likes.
+  if (settings.selections.languages.includes("swift")) {
+    if (formatting.indentStyle === "tab" || formatting.indentSize !== 4) {
+      lines.push("", "[*.swift]", "indent_size = 4", "indent_style = space");
+    }
+
+    lines.push(
+      "",
+      "[{*.pbxproj,*.xcscheme,*.xcworkspacedata,*.xcstrings,*.entitlements,Info.plist,**.xcassets/**}]",
+      "indent_size = unset",
+      "indent_style = unset",
+      "insert_final_newline = unset",
+      "trim_trailing_whitespace = unset",
+    );
+  }
+
   return `${lines.join("\n")}\n`;
 }
 
