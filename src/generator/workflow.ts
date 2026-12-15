@@ -15,6 +15,7 @@ import type {
   WordPressPackageSettings,
 } from "../contracts.js";
 import { projects, tools } from "../components/registry.js";
+import type { ToolDefinition } from "../components/tools/types.js";
 import { hookSummary } from "../components/tools/lefthook.js";
 import { tsconfigFile } from "../components/tools/tsc.js";
 import { error, warning } from "../diagnostics.js";
@@ -201,7 +202,8 @@ function idleDiagnostics(
   const used = idle.filter(({ tool }) => !packages.some((item) => item.plan.tools.includes(tool)));
 
   return used.map(({ tool, reason }) => {
-    const problem = `${tools[tool].label} has nothing to check because ${reason}`;
+    const { label, idleRemedy: remedy }: ToolDefinition = tools[tool];
+    const problem = `${label} has nothing to check because ${reason}`;
 
     const flag =
       args.toolsPassed === true && args.tools?.includes(tool)
@@ -213,7 +215,7 @@ function idleDiagnostics(
     return flag !== undefined
       ? error(
           "SELECTION_TOOL_NOTHING_TO_CHECK",
-          `${problem}. Select a plugin or theme directory with --package, or leave ${tool} out of ${flag}.`,
+          `${problem}. ${remedy ?? "Select a plugin or theme directory with --package"}, or leave ${tool} out of ${flag}.`,
         )
       : warning(
           "SELECTION_TOOL_NOTHING_TO_CHECK",

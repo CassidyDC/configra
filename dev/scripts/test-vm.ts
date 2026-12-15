@@ -57,20 +57,32 @@ const prepare = [
   "npm ci --no-audit --no-fund",
 ];
 
-/** The install tests, which fail instead of skipping when PHP or Composer is missing. */
-const runTests = ["export CONFIGRA_EXPECT_PHP=1", "npm run test:smoke", "npm run test:consumer"];
+/** Installs the Go programs the generated checks call, at the versions the dependency set names. */
+const installGoPrograms = [
+  "(cd dev/dependency-sets/go && go install tool)",
+  'export PATH="$(go env GOPATH)/bin:$PATH"',
+  "actionlint -version",
+];
 
-/** Provisions macOS with Node.js, PHP, Composer, and Git. */
+/** The install tests, which fail instead of skipping when a program they need is missing. */
+const runTests = [
+  ...installGoPrograms,
+  "export CONFIGRA_EXPECT_PROGRAMS=1",
+  "npm run test:smoke",
+  "npm run test:consumer",
+];
+
+/** Provisions macOS with Node.js, PHP, Composer, Go, and Git. */
 const macosProvision = [
   'eval "$(/opt/homebrew/bin/brew shellenv)"',
   "export NONINTERACTIVE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1",
-  "brew install php composer git",
+  "brew install php composer go git",
   `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-darwin-arm64.tar.gz | tar -xz -C "$HOME"`,
   `export PATH="$HOME/node-v${nodeVersion}-darwin-arm64/bin:$PATH"`,
 ].join("\n");
 
 /**
- * Provisions Ubuntu with Node.js, Git, and the given PHP and Composer. Ubuntu's own packages stop at an
+ * Provisions Ubuntu with Node.js, Go, Git, and the given PHP and Composer. Ubuntu's own packages stop at an
  * older PHP, so PHP comes from the ondrej/php source. Without a version, each is the latest release.
  */
 function ubuntuProvision(php?: string, composer?: string): string {
@@ -89,7 +101,8 @@ function ubuntuProvision(php?: string, composer?: string): string {
     "curl -fsSL https://getcomposer.org/installer -o /tmp/composer-setup.php",
     `sudo php /tmp/composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer${composer ? ` --version=${composer}` : ""}`,
     `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-linux-arm64.tar.xz | tar -xJ -C "$HOME"`,
-    `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:$PATH"`,
+    `curl -fsSL "https://go.dev/dl/$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -1).linux-arm64.tar.gz" | sudo tar -xz -C /usr/local`,
+    `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:/usr/local/go/bin:$PATH"`,
   ].join("\n");
 }
 

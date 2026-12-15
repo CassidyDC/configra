@@ -298,6 +298,12 @@ export interface ResolvedSettings {
   /** The lowest PHP version the checked code supports, such as `7.4`. */
   phpTargetVersion: string;
 
+  /** The lowest Node.js version that both the package's `engines.node` and the generated checks accept. */
+  nodeVersion: string;
+
+  /** Whether the directory has GitHub Actions workflow files. */
+  hasWorkflows: boolean;
+
   /**
    * The content directories PHPStan scans for symbols when they exist on the machine that runs it, such as
    * `wp-content/plugins`, so the committed config is the same on every checkout.

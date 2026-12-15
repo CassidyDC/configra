@@ -7,7 +7,10 @@ export interface PackageChecks {
   /** The package's directory, relative to the project root. */
   path: string;
   settings: ResolvedSettings;
-  plan: { checks: ResolvedCheck[] };
+  plan: { checks: ResolvedCheck[]; managedPackages: { npm: string[] } };
+
+  /** Set for an npm workspace of the project, whose npm packages the project's install covers. */
+  workspace?: boolean;
 }
 
 /**
@@ -21,6 +24,9 @@ export interface ToolPrerequisite {
   /** The lowest version a generated command depends on, when there is one. */
   minimum?: string;
   neededFor: string;
+
+  /** The commands that install it in the generated GitHub Actions workflow, on Ubuntu. */
+  workflowInstall: string[];
 }
 
 /**
@@ -49,12 +55,20 @@ export interface ToolDefinition {
    */
   idle?: (settings: ResolvedSettings) => string | undefined;
 
+  /** What gives an idle tool something to check, for the tools a selected package doesn't help. */
+  idleRemedy?: string;
+
   /** Read-only checks the tool contributes to scripts and hooks. */
   checks: (settings: ResolvedSettings) => ResolvedCheck[];
 
   /**
-   * Files, lines, and manifest fields the tool contributes, given every resolved check, and the nested
-   * packages' checks when the plan is the project's.
+   * Files, lines, and manifest fields the tool contributes, given every resolved check, and, when the plan
+   * is the project's, the nested packages' checks and the programs any of the checks need.
    */
-  render: (settings: ResolvedSettings, checks: ResolvedCheck[], packages?: readonly PackageChecks[]) => Contribution;
+  render: (
+    settings: ResolvedSettings,
+    checks: ResolvedCheck[],
+    packages?: readonly PackageChecks[],
+    programs?: readonly ToolPrerequisite[],
+  ) => Contribution;
 }

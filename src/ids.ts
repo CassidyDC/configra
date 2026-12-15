@@ -43,9 +43,11 @@ export const toolIds = [
   "phpcs",
   "php-compatibility",
   "phpstan",
+  "actionlint",
   "lefthook",
   "commitlint",
   "vscode",
+  "github-actions",
 ] as const;
 
 export type ToolId = (typeof toolIds)[number];

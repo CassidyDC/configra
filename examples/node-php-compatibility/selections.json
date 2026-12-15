@@ -17,6 +17,8 @@
     "phpcs",
     "php-compatibility",
     "phpstan",
-    "lefthook"
+    "actionlint",
+    "lefthook",
+    "github-actions"
   ]
 }

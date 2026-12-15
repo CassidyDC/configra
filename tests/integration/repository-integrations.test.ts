@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { parseJsonc } from "../../src/generator/jsonc.js";
 import { mixedProject, mixedSelections } from "../fixtures/nested.js";
 import { fullSite } from "../fixtures/wordpress.js";
+import { textHash } from "../../src/platform/filesystem.js";
 import { runJson, tempProject } from "../helpers.js";
 
 const settingsFile = ".vscode/settings.json";
@@ -132,5 +133,192 @@ describe("VS Code", () => {
     expect(settings).toHaveProperty(["[typescriptreact]"]);
     expect(existsSync(join(root, "packages/api/.vscode"))).toBe(false);
     expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+  });
+});
+
+describe("GitHub Actions", () => {
+  const workflow = ".github/workflows/quality.yml";
+  const steps = (root: string) =>
+    read(root, workflow)
+      .split("\n")
+      .filter((line) => /^\s+(- )?(run|working-directory): /.test(line))
+      .map((line) => line.trim().replace(/^- /, ""));
+
+  it("runs the generated checks with Node.js alone when nothing needs PHP", async () => {
+    const root = tempProject();
+
+    await succeed(root, "init", "--project", "node", "--add-tools", "github-actions");
+
+    const text = read(root, workflow);
+
+    expect(steps(root)).toEqual(["run: npm ci --ignore-scripts", "run: npm run lint", "run: npm run format:check"]);
+    expect(text).toContain('node-version: "24.15.0"');
+    expect(text).not.toContain("setup-php");
+    expect(text).not.toContain("cache-dependency-path");
+    expect(read(root, ".prettierignore")).toContain(workflow);
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+
+    await succeed(root, "update", "--remove-tools", "github-actions");
+    expect(existsSync(join(root, workflow))).toBe(false);
+  });
+
+  it("pins every action to a commit with its version in a comment, and moves older pins on update", async () => {
+    const root = tempProject(fullSite());
+
+    await succeed(
+      root,
+      ...["init", "--project", "wordpress-site", "--package", "wp-content/plugins/shop"],
+      ...["--add-tools", "github-actions"],
+    );
+
+    const current = read(root, workflow);
+    const actions = current.split("\n").filter((line) => line.includes("uses:"));
+
+    expect(actions).toHaveLength(3);
+
+    for (const line of actions) {
+      expect(line).toMatch(/^ {6}- uses: [\w-]+\/[\w-]+@[0-9a-f]{40} # v?\d+\.\d+\.\d+$/);
+    }
+
+    // What an earlier release wrote: the same workflow with other pins, under its own hash.
+    const older = current.replace(/@[0-9a-f]{40} # \S+/g, `@${"0".repeat(40)} # v1.0.0`);
+    const statePath = ".configra/state.json";
+    const state = read(root, statePath);
+
+    writeFileSync(join(root, workflow), older);
+    writeFileSync(join(root, statePath), state.replace(textHash(current), textHash(older)));
+    await succeed(root, "update");
+
+    expect(read(root, workflow)).toBe(current);
+  });
+
+  it("uses the highest Node.js minimum and PHP target of the packages, and never less than the checks need", async () => {
+    const root = tempProject({
+      "package.json": '{ "name": "app", "private": true, "type": "module", "engines": { "node": ">=20" } }\n',
+      "packages/new/package.json": '{ "name": "new", "private": true, "engines": { "node": "^26.1.0" } }\n',
+      "packages/old/index.php": "<?php\n",
+    });
+    const config = join(root, "..", "selections.json");
+    const overrides = { "packages/new": { php: { targetVersion: "8.3" } } };
+
+    writeFileSync(
+      config,
+      JSON.stringify({
+        version: 1,
+        project: "node",
+        layout: "nested",
+        languages: ["php"],
+        php: { targetVersion: "7.2" },
+        packages: ["packages/new", "packages/old"],
+        overrides,
+      }),
+    );
+    await succeed(root, "init", "--config", config, "--add-tools", "github-actions");
+
+    expect(read(root, workflow)).toContain('node-version: "26.1.0"');
+    expect(read(root, workflow)).toContain('php-version: "8.3"');
+
+    writeFileSync(join(root, "packages/new/package.json"), '{ "name": "new", "private": true }\n');
+    await succeed(root, "update", "--on-conflict", "replace", "--package", "packages/old");
+
+    expect(read(root, workflow)).toContain('node-version: "24.15.0"');
+    expect(read(root, workflow)).toContain('php-version: "7.4"');
+  });
+
+  it("installs each nested directory's dependencies where its lockfiles are", async () => {
+    const root = tempProject(mixedProject());
+    const config = join(root, "..", "selections.json");
+
+    writeFileSync(config, JSON.stringify(mixedSelections()));
+    await succeed(root, "init", "--config", config, "--add-tools", "github-actions");
+
+    const composer = "composer install --no-scripts --no-interaction --no-progress";
+
+    expect(steps(root)).toEqual([
+      "run: npm ci --ignore-scripts",
+      ...["apps/web app", "packages/api", "packages/api/tools/gen", "services/billing"].flatMap((path) => [
+        "run: npm ci --ignore-scripts",
+        `working-directory: "${path}"`,
+      ]),
+      `run: ${composer}`,
+      'working-directory: "services/billing"',
+      "run: npm run lint",
+      "run: npm run format:check",
+    ]);
+    expect(read(root, workflow)).toContain("            services/billing/package-lock.json\n");
+    expect(existsSync(join(root, "packages/api/.github"))).toBe(false);
+  });
+
+  it("installs npm workspaces from the root alone", async () => {
+    const root = tempProject({
+      "package.json": '{ "name": "app", "private": true, "type": "module", "workspaces": ["packages/*"] }\n',
+      "packages/ui/package.json": '{ "name": "ui", "version": "1.0.0", "type": "module" }\n',
+    });
+
+    await succeed(
+      root,
+      ...["init", "--project", "node", "--layout", "nested", "--package", "ui"],
+      ...["--add-tools", "github-actions"],
+    );
+
+    expect(steps(root)).toEqual(["run: npm ci --ignore-scripts", "run: npm run lint", "run: npm run format:check"]);
+  });
+
+  it("warns when GitHub won't run the workflow, or when there's nothing for it to run", async () => {
+    const repository = tempProject({
+      ".git/HEAD": "ref: refs/heads/main\n",
+      "app/package.json": '{ "name": "app", "private": true }\n',
+    });
+    const nested = await succeed(join(repository, "app"), "init", "--add-tools", "github-actions");
+
+    expect(nested.diagnostics).toContainEqual(expect.objectContaining({ code: "PLAN_WORKFLOW_NOT_GIT_ROOT" }));
+
+    const root = tempProject();
+    const empty = await succeed(root, "init", "--tools", "editorconfig,github-actions");
+
+    expect(empty.diagnostics).toContainEqual(expect.objectContaining({ code: "PLAN_WORKFLOW_EMPTY" }));
+    expect(existsSync(join(root, workflow))).toBe(false);
+  });
+});
+
+describe("actionlint", () => {
+  it("checks the workflow files in a script and the pre-commit hook, and is installed by the workflow", async () => {
+    const root = tempProject();
+    const document = await succeed(root, "init", "--add-tools", "actionlint,github-actions");
+    const manifest = JSON.parse(read(root, "package.json")) as { scripts: Record<string, string> };
+
+    expect(manifest.scripts["lint:actions"]).toBe("actionlint");
+    expect(manifest.scripts.lint).toContain("npm run lint:actions");
+    expect(read(root, "lefthook.yml")).toContain('- ".github/workflows/*.{yml,yaml}"');
+    expect(read(root, "lefthook.yml")).toContain("run: actionlint -- {staged_files}");
+    expect(read(root, ".github/workflows/quality.yml")).toMatch(
+      /go install github\.com\/rhysd\/actionlint\/cmd\/actionlint@v\d+\.\d+\.\d+\n/,
+    );
+    expect(document.prerequisites).toContainEqual(
+      expect.objectContaining({
+        name: "actionlint",
+        required: "any version",
+        neededFor: ["GitHub Actions workflow checks"],
+      }),
+    );
+  });
+
+  it("has nothing to check without a workflow file", async () => {
+    const blocked = await runJson(["init", "--add-tools", "actionlint"], tempProject());
+
+    expect(blocked.code).not.toBe(0);
+    expect(blocked.document.diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: "SELECTION_TOOL_NOTHING_TO_CHECK",
+        message: expect.stringContaining("select github-actions") as string,
+      }),
+    );
+
+    await succeed(
+      tempProject({ ".github/workflows/own.yaml": "on: push\njobs: {}\n" }),
+      "init",
+      "--add-tools",
+      "actionlint",
+    );
   });
 });

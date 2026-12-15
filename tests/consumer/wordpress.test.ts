@@ -93,8 +93,8 @@ function write(root: string, path: string, content: string): void {
   writeFileSync(join(root, path), content);
 }
 
-// CI sets CONFIGRA_EXPECT_PHP so a missing toolchain fails instead of skipping the tests.
-const skip = (!hasPhp || !hasComposer) && process.env.CONFIGRA_EXPECT_PHP !== "1";
+// CI sets CONFIGRA_EXPECT_PROGRAMS so a missing program fails instead of skipping the tests.
+const skip = (!hasPhp || !hasComposer) && process.env.CONFIGRA_EXPECT_PROGRAMS !== "1";
 
 describe.skipIf(skip)("WordPress site consumer installs", () => {
   it("installs npm and Composer tools and runs every check on the selected directories only", async () => {

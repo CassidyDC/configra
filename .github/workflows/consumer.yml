@@ -44,7 +44,7 @@ jobs:
           - { node: 24.15.0, npm: 11.0.0, php: "7.4", composer: "composer:2.7.0" }
           - { node: latest, php: "8.6", composer: "composer:v2" }
     env:
-      CONFIGRA_EXPECT_PHP: "1"
+      CONFIGRA_EXPECT_PROGRAMS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -60,5 +60,11 @@ jobs:
       - name: Install the minimum npm
         if: matrix.versions.npm
         run: npm install --global --ignore-scripts npm@${{ matrix.versions.npm }}
+      - name: Install actionlint
+        shell: bash
+        working-directory: dev/dependency-sets/go
+        run: |
+          go install tool
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - run: npm --version
       - run: npm run test:consumer

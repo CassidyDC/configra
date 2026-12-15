@@ -33,7 +33,13 @@ updates:
       dependency-sets:
         patterns:
           - "*"
+  # The Go programs the generated workflow installs.
+  - package-ecosystem: gomod
+    directory: /dev/dependency-sets/go
+    schedule:
+      interval: monthly
   # The workflows pin each action to a commit, and Dependabot updates the pin and its version comment.
+  # The generated workflow takes its pins from these.
   - package-ecosystem: github-actions
     directory: /
     schedule:
