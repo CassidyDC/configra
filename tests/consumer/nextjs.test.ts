@@ -5,7 +5,7 @@
  * `npm run test:consumer`.
  */
 
-import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { tempProject, writeFiles } from "../helpers.js";
@@ -57,7 +57,7 @@ function nextProblems(root: string): string[] {
     .flatMap(({ filePath, messages }) =>
       messages.map(
         ({ line, column, severity, ruleId, message }) =>
-          `${relative(root, filePath)}:${line}:${column} ${severity} ${ruleId} ${message.split("\n")[0]}`,
+          `${relative(realpathSync(root), realpathSync(filePath))}:${line}:${column} ${severity} ${ruleId} ${message.split("\n")[0]}`,
       ),
     )
     .sort();
