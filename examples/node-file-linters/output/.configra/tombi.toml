@@ -1,0 +1,19 @@
+# Managed by Configra. Put your changes in tombi.toml.
+
+[files]
+exclude = [
+  "**/node_modules/**",
+  "**/vendor/**",
+  "**/build/**",
+  "**/dist/**",
+  "**/.configra/**",
+  "**/.cache/**",
+  "**/*.min.js",
+  "**/*.min.css",
+]
+
+[format.rules]
+indent-style = "space"
+indent-width = 2
+line-ending = "lf"
+line-width = 80

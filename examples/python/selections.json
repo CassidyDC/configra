@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "project": "python",
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "ruff",
+    "mypy",
+    "lefthook",
+    "vscode",
+    "github-actions",
+    "agents-md"
+  ]
+}

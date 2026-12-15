@@ -1,0 +1,7 @@
+node_modules/
+.configra/tmp/
+*.configra-tmp
+.cache/
+/src-tauri/target/
+/src-tauri/gen/schemas/
+lefthook-local.yml

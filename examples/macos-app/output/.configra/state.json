@@ -1,0 +1,157 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "da1512aeb55678f5e76ad0f920f97f382a2aba7326cebce095cc508bd8f682ec",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "d4433bea003fdde6eca75149fded984a8c915fecf10aa06d4fe8f30748eef0ab",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/scripts/files.mjs": {
+      "hash": "c78b86ce9c50bbe37e6bb14bd4b04b57422a6d3297155c119108a3a0c647a263",
+      "kind": "file"
+    },
+    ".configra/scripts/swift.mjs": {
+      "hash": "c131d0a2794f2bfc71ff6fc6b0350cf0f9fa39c14ea881ddff2ab059848785ef",
+      "kind": "file"
+    },
+    ".configra/swiftlint.yml": {
+      "hash": "96336844f2aced203f8c16060c40dee6e2475edabb215244c75269b61b93745f",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "e025aeec1ce8c00fee76862328a4938695cf0404b26eb58313c9c6960e3d772e",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".github/workflows/quality.yml": {
+      "hash": "4015e24d962daf985d8da9e8425888e0c0d48daed17fa6a61d12faf12533d667",
+      "kind": "file"
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        "xcuserdata/",
+        "*.xcuserstate",
+        "DerivedData/",
+        "build/",
+        ".build/",
+        "*.xcresult",
+        ".swiftpm/xcode/",
+        "lefthook-local.yml"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        ".build/",
+        "DerivedData/",
+        "*.xcodeproj/",
+        "*.xcworkspace/",
+        "*.xcassets/",
+        "*.xcstrings",
+        "*.entitlements",
+        "Info.plist",
+        "package-lock.json",
+        "composer.lock",
+        "lefthook.yml",
+        ".github/workflows/quality.yml"
+      ]
+    },
+    ".swift-format": {
+      "items": {},
+      "keys": {
+        "/indentation": {
+          "spaces": 4
+        },
+        "/lineLength": 100,
+        "/version": 1
+      },
+      "kind": "settings"
+    },
+    ".swiftlint.yml": {
+      "kind": "entry"
+    },
+    ".vscode/extensions.json": {
+      "items": {
+        "/recommendations": [
+          "EditorConfig.EditorConfig",
+          "esbenp.prettier-vscode",
+          "DavidAnson.vscode-markdownlint",
+          "swiftlang.swift-vscode",
+          "vknabel.vscode-swiftlint",
+          "GitHub.vscode-github-actions"
+        ]
+      },
+      "keys": {},
+      "kind": "settings"
+    },
+    ".vscode/settings.json": {
+      "items": {},
+      "keys": {
+        "/[json]/editor.defaultFormatter": "esbenp.prettier-vscode",
+        "/[json]/editor.formatOnSave": true,
+        "/[jsonc]/editor.defaultFormatter": "esbenp.prettier-vscode",
+        "/[jsonc]/editor.formatOnSave": true,
+        "/[markdown]/editor.defaultFormatter": "esbenp.prettier-vscode",
+        "/[markdown]/editor.formatOnSave": true,
+        "/[swift]/editor.defaultFormatter": "swiftlang.swift-vscode",
+        "/[swift]/editor.formatOnSave": true,
+        "/[yaml]/editor.defaultFormatter": "esbenp.prettier-vscode",
+        "/[yaml]/editor.formatOnSave": true
+      },
+      "kind": "settings"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "f3d0fbdfc0632f91e28dd8f82142914b3f9aed504f19ad496bb830fbd4e32510",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/swift.mjs swift-format --fix",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/swift.mjs swift-format",
+        "/scripts/lint": "npm run lint:md && npm run lint:swift && npm run lint:xcode",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && node .configra/scripts/swift.mjs swiftlint --fix",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "/scripts/lint:swift": "node .configra/scripts/swift.mjs swiftlint",
+        "/scripts/lint:xcode": "xcodebuild -quiet -scheme Notes -destination platform=macOS build CODE_SIGNING_ALLOWED=NO"
+      },
+      "kind": "fields"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    }
+  },
+  "version": 1
+}

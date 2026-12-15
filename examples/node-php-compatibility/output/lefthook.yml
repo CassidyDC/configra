@@ -1,0 +1,53 @@
+# Managed by Configra. Put your changes in lefthook-project.yml, which overrides this file.
+# Put personal overrides in lefthook-local.yml, which overrides both.
+# Activate the hooks with `npx lefthook install`. See https://lefthook.dev/configuration/
+
+glob_matcher: doublestar
+
+extends:
+  - lefthook-project.yml
+
+pre-commit:
+  parallel: true
+  exclude:
+    - "**/node_modules/**"
+    - "**/vendor/**"
+    - "**/build/**"
+    - "**/dist/**"
+    - "**/.configra/**"
+    - "**/.cache/**"
+    - "**/*.min.js"
+    - "**/*.min.css"
+  commands:
+    prettier:
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    markdownlint:
+      glob:
+        - "**/*.md"
+      run: npx --no -- markdownlint-cli2 -- {staged_files}
+    php-lint:
+      glob:
+        - "**/*.php"
+      run: node .configra/scripts/php-lint.mjs -- {staged_files}
+    phpcs:
+      glob:
+        - "**/*.php"
+      run: node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
+    php-compatibility:
+      glob:
+        - "**/*.php"
+      run: node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist -- {staged_files}
+    actionlint:
+      glob:
+        - ".github/workflows/*.{yml,yaml}"
+      run: actionlint -- {staged_files}
+
+pre-push:
+  commands:
+    phpstan:
+      run: node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
+
+commit-msg:
+  commands:
+    commit-message:
+      run: node .configra/scripts/commit-msg.mjs --mode plain {1}

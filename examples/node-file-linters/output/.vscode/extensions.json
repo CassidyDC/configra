@@ -1,0 +1,16 @@
+{
+  "recommendations": [
+    "EditorConfig.EditorConfig",
+    "esbenp.prettier-vscode",
+    "DavidAnson.vscode-markdownlint",
+    "dbaeumer.vscode-eslint",
+    "timonwong.shellcheck",
+    "mkhl.shfmt",
+    "sqlfluff.vscode-sqlfluff",
+    "exiasr.hadolint",
+    "ms-vscode.powershell",
+    "tombi-toml.tombi",
+    "streetsidesoftware.code-spell-checker",
+    "GitHub.vscode-github-actions"
+  ]
+}

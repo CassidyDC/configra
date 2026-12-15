@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "node",
+  "languages": [
+    "typescript",
+    "scss"
+  ],
+  "ui": [
+    "vue"
+  ],
+  "standards": {
+    "typescript": "community",
+    "scss": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "tsc",
+    "stylelint-scss",
+    "lefthook",
+    "commitlint",
+    "vscode"
+  ],
+  "commitMessages": "conventional"
+}

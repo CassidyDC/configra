@@ -1,0 +1,185 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "11319ced6a2686975e3565eef7eddbd08ea2b592ec27ff795fc54927038350da",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "f8330f2daaec15f527522aeca5d6299c43c3c5daa445f28a0293e297b05266d6",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/scripts/files.mjs": {
+      "hash": "c78b86ce9c50bbe37e6bb14bd4b04b57422a6d3297155c119108a3a0c647a263",
+      "kind": "file"
+    },
+    ".configra/scripts/gofmt.mjs": {
+      "hash": "da7f39804b9d7f8b42cc325c084e6b755cab8102d4859695a5fd5a9e4d2fc2fd",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "e5d00b33907651593de48e831c1ab744cb1652012f73c1caf7823ff59ca897d7",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".github/workflows/quality.yml": {
+      "hash": "9fbc794e7bf886498a3f28ec46f9e35e9aeda5d920bd1a4cce14e6355cadec1a",
+      "kind": "file"
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        "/build/bin/",
+        "/frontend/dist/",
+        "lefthook-local.yml"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "/frontend/wailsjs/",
+        "/frontend/",
+        "package-lock.json",
+        "composer.lock",
+        "lefthook.yml",
+        ".github/workflows/quality.yml"
+      ]
+    },
+    "AGENTS.md": {
+      "hash": "65a27ee2f96a8b141097f6f435531415e5fb34fdf93e7a695a28829ddf2ee368",
+      "kind": "file"
+    },
+    "frontend/.configra/eslint.mjs": {
+      "hash": "6cda53a141564917bf6c4a6f40e72cd78f0d62a5667a64526b7a78d7ed921fab",
+      "kind": "file"
+    },
+    "frontend/.configra/markdownlint-cli2.mjs": {
+      "hash": "ef8c9e1c16732a4ab7d9ed78ae4f0e2e106adbf379d1101df7b0fb7b53d16670",
+      "kind": "file"
+    },
+    "frontend/.configra/prettier.mjs": {
+      "hash": "f8330f2daaec15f527522aeca5d6299c43c3c5daa445f28a0293e297b05266d6",
+      "kind": "file"
+    },
+    "frontend/.configra/stylelint.mjs": {
+      "hash": "d99640ca0861ef79e61def0946c415194cb234650e83908d9d98ca71e9a993e2",
+      "kind": "file"
+    },
+    "frontend/.editorconfig": {
+      "hash": "578cb336e2c1b68fd6a279b9a63a65efa5c55898a7d8b3ecd7c56e05bc5c32e2",
+      "kind": "file"
+    },
+    "frontend/.gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/"
+      ]
+    },
+    "frontend/.markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    "frontend/.prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "/wailsjs/",
+        "package-lock.json",
+        "composer.lock"
+      ]
+    },
+    "frontend/eslint.config.js": {
+      "kind": "entry"
+    },
+    "frontend/package.json": {
+      "fields": {
+        "/devDependencies/@eslint-react~1eslint-plugin": "^5.30.6",
+        "/devDependencies/@eslint~1js": "^10.0.1",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/eslint-plugin-react-hooks": "^7.1.1",
+        "/devDependencies/globals": "^17.14.0",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/devDependencies/stylelint": "^18.1.0",
+        "/devDependencies/stylelint-config-standard": "^41.1.0",
+        "/devDependencies/typescript": "~6.0.3",
+        "/devDependencies/typescript-eslint": "^8.73.0",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:js && npm run lint:css",
+        "/scripts/lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\"",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\"",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\""
+      },
+      "kind": "fields"
+    },
+    "frontend/prettier.config.js": {
+      "kind": "entry"
+    },
+    "frontend/stylelint.config.js": {
+      "kind": "entry"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "3ee5e7ce9a40a0e738a4fa3fbfdee760442b9e1feb3840045575dfc033095179",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/gofmt.mjs --write && npm --prefix frontend run format",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/gofmt.mjs && npm --prefix frontend run format:check",
+        "/scripts/lint": "npm run lint:local && npm --prefix frontend run lint",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && npm --prefix frontend run lint:fix",
+        "/scripts/lint:go": "go vet ./...",
+        "/scripts/lint:local": "npm run lint:md && npm run lint:go",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\""
+      },
+      "kind": "fields"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    }
+  },
+  "packages": {
+    "frontend": {}
+  },
+  "version": 1
+}

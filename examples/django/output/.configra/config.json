@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "django",
+  "languages": [
+    "python"
+  ],
+  "ui": [],
+  "standards": {
+    "python": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "ruff",
+    "mypy",
+    "django-check",
+    "lefthook",
+    "github-actions"
+  ],
+  "commitMessages": "plain",
+  "python": {
+    "installer": "pip"
+  }
+}

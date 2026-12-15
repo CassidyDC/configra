@@ -1,0 +1,13 @@
+node_modules/
+vendor/
+build/
+dist/
+.configra/
+.cache/
+*.min.js
+*.min.css
+/wp-content/plugins/example/
+/wp-content/themes/example/
+package-lock.json
+composer.lock
+lefthook.yml

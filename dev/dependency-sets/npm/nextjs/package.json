@@ -1,0 +1,8 @@
+{
+  "name": "configra-dependency-set-npm-nextjs",
+  "private": true,
+  "description": "Tested npm ranges for Next.js applications. Generate src/components/dependency-ranges.ts with npm run generate:ranges.",
+  "devDependencies": {
+    "eslint-config-next": "^16.0.0"
+  }
+}

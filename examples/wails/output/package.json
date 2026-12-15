@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.15"
+  },
+  "scripts": {
+    "lint:md": "markdownlint-cli2 \"**/*.md\"",
+    "lint:go": "go vet ./...",
+    "lint:local": "npm run lint:md && npm run lint:go",
+    "lint": "npm run lint:local && npm --prefix frontend run lint",
+    "lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && npm --prefix frontend run lint:fix",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/gofmt.mjs && npm --prefix frontend run format:check",
+    "format": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/gofmt.mjs --write && npm --prefix frontend run format"
+  },
+  "devDependencies": {
+    "lefthook": "^2.2.2",
+    "markdownlint-cli2": "^0.24.2",
+    "prettier": "^3.10.1"
+  }
+}

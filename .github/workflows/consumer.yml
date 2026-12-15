@@ -1,0 +1,131 @@
+# Clean Consumer Installs
+# Installs each generated setup from the npm registry and runs its checks when a preset, the generator, the
+# platform code, or a dependency set changes, every week, on demand, and before each release.
+#
+# Reference: https://docs.github.com/actions/reference/workflows-and-actions/workflow-syntax
+
+name: Consumer installs
+
+on:
+  pull_request:
+    paths:
+      - "src/components/**"
+      - "src/generator/**"
+      - "src/platform/**"
+      - "dev/dependency-sets/**"
+      - "package-lock.json"
+      - "tests/consumer/**"
+      - ".github/workflows/consumer.yml"
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: consumer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  consumer:
+    name: Consumer installs (${{ matrix.runner.os }}, Node.js ${{ matrix.versions.node }}, PHP ${{ matrix.versions.php }}, ${{ matrix.runner.shard }})
+    runs-on: ${{ matrix.runner.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Installs take about ten times as long on Windows, so its test files are split over several runners.
+        runner:
+          - { os: ubuntu-latest, shard: 1/1 }
+          - { os: windows-latest, shard: 1/4 }
+          - { os: windows-latest, shard: 2/4 }
+          - { os: windows-latest, shard: 3/4 }
+          - { os: windows-latest, shard: 4/4 }
+        # Pair the minimum supported Node.js, npm, PHP, Composer, Python, and uv, and then the latest of each.
+        # The minimum Node.js bundles a newer npm than the minimum, which the job installs before the tests.
+        versions:
+          - { node: 24.15.0, npm: 11.0.0, php: "7.4", composer: "composer:2.7.0", python: "3.11", uv: 0.8.0 }
+          - { node: latest, php: "8.6", composer: "composer:v2", python: "3.x", uv: latest }
+    env:
+      CONFIGRA_EXPECT_PROGRAMS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.versions.node }}
+          cache: npm
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.versions.php }}
+          tools: ${{ matrix.versions.composer }}
+          # Laravel needs it, and the Windows build leaves it off.
+          extensions: fileinfo
+          coverage: none
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.versions.python }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ matrix.versions.uv }}
+          enable-cache: false
+      - name: Install the Rust tools
+        run: rustup component add rustfmt clippy
+      - run: npm ci --ignore-scripts
+      - name: Install the minimum npm
+        if: matrix.versions.npm
+        run: npm install --global --ignore-scripts npm@${{ matrix.versions.npm }}
+      - name: Install actionlint and shfmt
+        shell: bash
+        working-directory: dev/dependency-sets/go
+        run: |
+          go install tool
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # Both runners have PowerShell 7 with PSScriptAnalyzer, and Ubuntu's has ShellCheck. shfmt came with actionlint.
+      - name: Install the file linters
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/linters"
+          cd "$RUNNER_TEMP/linters"
+          hadolint=https://github.com/hadolint/hadolint/releases/latest/download
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -fsSL "$hadolint/hadolint-windows-x86_64.exe" -o hadolint.exe
+            curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.zip -o shellcheck.zip
+            # Git Bash has no unzip, and its own tar can't read a zip file.
+            "$SYSTEMROOT/System32/tar.exe" -xf shellcheck.zip
+          else
+            curl -fsSL "$hadolint/hadolint-linux-x86_64" -o hadolint
+            chmod +x hadolint
+          fi
+          uv tool install sqlfluff
+          echo "$RUNNER_TEMP/linters" >> "$GITHUB_PATH"
+          uv tool dir --bin >> "$GITHUB_PATH"
+      - run: npm --version
+      - run: npm run test:consumer -- --shard=${{ matrix.runner.shard }}
+
+  # The Swift tools run only on macOS. GitHub's runners have Xcode, which the test VMs don't.
+  macos-app:
+    name: Consumer installs (macOS app)
+    runs-on: macos-latest
+    env:
+      CONFIGRA_EXPECT_PROGRAMS: "1"
+      CONFIGRA_EXPECT_XCODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.15.0
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install SwiftLint
+        run: command -v swiftlint || brew install swiftlint
+      - name: Show the versions
+        run: |
+          xcodebuild -version
+          xcrun swift-format --version
+          swiftlint version
+      - run: npm run test:consumer -- tests/consumer/macos-app.test.ts

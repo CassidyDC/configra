@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "project": "node",
+  "languages": [
+    "php"
+  ],
+  "php": {
+    "targetVersion": "8.1"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "php-lint",
+    "phpcs",
+    "php-compatibility",
+    "phpstan",
+    "actionlint",
+    "lefthook",
+    "github-actions",
+    "agents-md"
+  ]
+}

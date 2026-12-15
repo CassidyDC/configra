@@ -1,0 +1,24 @@
+# Managed by Configra. Put your changes in phpstan.neon.dist.
+
+includes:
+	- ../vendor/szepeviktor/phpstan-wordpress/extension.neon
+	- phpstan-scan.php
+
+parameters:
+	level: 5
+	phpVersion: 70400
+	tmpDir: ../.cache/phpstan
+	paths:
+		- ..
+	excludePaths:
+		analyse:
+			- '*/node_modules/*'
+			- '*/vendor/*'
+			- '*/build/*'
+			- '*/dist/*'
+			- '*/.configra/*'
+			- '*/.cache/*'
+			- '*/*.min.js'
+			- '*/*.min.css'
+		analyseAndScan:
+			- '*/node_modules/*'

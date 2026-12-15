@@ -1,0 +1,181 @@
+/**
+ * Dependency Range Generator
+ * @file Generates src/components/dependency-ranges.ts from the dependency-set fixture manifests and the
+ * actions this repository's own workflows pin.
+ *
+ * Run with `--check` to fail when the generated file is out of date.
+ */
+
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const root = new URL("../../", import.meta.url);
+const outputPath = fileURLToPath(new URL("src/components/dependency-ranges.ts", root));
+const standards = ["community", "wordpress"] as const;
+const actions = [
+  "actions/checkout",
+  "actions/setup-go",
+  "actions/setup-node",
+  "actions/setup-python",
+  "astral-sh/setup-uv",
+  "shivammathur/setup-php",
+];
+
+/** The Go programs the generated workflow installs, with the module each one comes from. */
+const goPrograms = {
+  actionlint: "github.com/rhysd/actionlint",
+  shfmt: "mvdan.cc/sh/v3",
+};
+
+/**
+ * Reads one development dependency table from a fixture manifest.
+ */
+function readRanges(path: string, field: "devDependencies" | "require-dev"): Record<string, string> {
+  const manifest = JSON.parse(readFileSync(new URL(path, root), "utf8")) as Record<string, Record<string, string>>;
+  const ranges = manifest[field] ?? {};
+
+  return Object.fromEntries(Object.entries(ranges).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+/**
+ * Reads the range of each Python package from the fixture's requirements file.
+ */
+function readPythonRanges(): Record<string, string> {
+  const text = readFileSync(new URL("dev/dependency-sets/python/requirements.txt", root), "utf8");
+
+  return Object.fromEntries(
+    [...text.matchAll(/^([\w.-]+)(\S+)$/gm)]
+      .map(([, name, range]): [string, string] => [name as string, range as string])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
+
+/**
+ * Reads the commit and version this repository's workflows pin each action of the generated workflow to. An
+ * update to the pins here then updates the generated ones too.
+ */
+function readActionPins(): Record<string, { commit: string; version: string }> {
+  const directory = new URL(".github/workflows/", root);
+  const pins = new Map<string, { commit: string; version: string }>();
+
+  for (const name of readdirSync(directory).sort()) {
+    const text = readFileSync(new URL(name, directory), "utf8");
+
+    for (const [, action, commit, version] of text.matchAll(/uses: ([\w.-]+\/[\w./-]+)@([0-9a-f]{40}) # (\S+)/g)) {
+      const pin = { commit: commit as string, version: version as string };
+      const known = pins.get(action as string);
+
+      if (known && known.commit !== pin.commit) {
+        throw new Error(`The workflows pin ${String(action)} to both ${known.version} and ${pin.version}`);
+      }
+
+      pins.set(action as string, pin);
+    }
+  }
+
+  return Object.fromEntries(
+    actions.map((action) => {
+      const pin = pins.get(action);
+
+      if (pin === undefined) {
+        throw new Error(`No workflow in .github/workflows pins ${action}`);
+      }
+
+      return [action, pin];
+    }),
+  );
+}
+
+/**
+ * Reads the version of each Go program the generated workflow installs.
+ */
+function readGoVersions(): Record<string, string> {
+  const manifest = readFileSync(new URL("dev/dependency-sets/go/go.mod", root), "utf8");
+
+  return Object.fromEntries(
+    Object.entries(goPrograms).map(([name, module]) => {
+      const version = [...manifest.matchAll(/^\s*(?:require )?(\S+) (v\S+)/gm)].find(
+        ([, path]) => path === module,
+      )?.[2];
+
+      if (version === undefined) {
+        throw new Error(`dev/dependency-sets/go/go.mod doesn't require ${module}`);
+      }
+
+      return [name, version];
+    }),
+  );
+}
+
+/**
+ * Reads the release of each other program the generated workflow installs: SQLFluff's version, and the image
+ * that holds Hadolint.
+ */
+function readProgramVersions(): Record<string, string> {
+  const read = (path: string, pattern: RegExp) => {
+    const value = pattern.exec(readFileSync(new URL(`dev/dependency-sets/programs/${path}`, root), "utf8"))?.[1];
+
+    if (value === undefined) {
+      throw new Error(`dev/dependency-sets/programs/${path} doesn't match ${String(pattern)}`);
+    }
+
+    return value;
+  };
+
+  return {
+    hadolint: read("Dockerfile", /^FROM (hadolint\/hadolint:\S+@sha256:[0-9a-f]{64})$/m),
+    sqlfluff: read("requirements.txt", /^sqlfluff==(\S+)$/m),
+  };
+}
+
+/**
+ * Renders the generated TypeScript module.
+ */
+export function renderDependencyRanges(): string {
+  const npm = Object.fromEntries(
+    [...standards, "nextjs"].map((standard) => [
+      standard,
+      readRanges(`dev/dependency-sets/npm/${standard}/package.json`, "devDependencies"),
+    ]),
+  );
+
+  const composer = Object.fromEntries(
+    [...standards, "laravel"].map((standard) => [
+      standard,
+      readRanges(`dev/dependency-sets/composer/${standard}/composer.json`, "require-dev"),
+    ]),
+  );
+
+  return [
+    "// Generated by dev/scripts/generate-dependency-ranges.ts from dev/dependency-sets/ and .github/workflows/.",
+    "// Do not edit.",
+    "",
+    `export const npmRanges = ${JSON.stringify(npm, null, 2)} as const;`,
+    "",
+    `export const composerRanges = ${JSON.stringify(composer, null, 2)} as const;`,
+    "",
+    `export const pythonRanges = ${JSON.stringify(readPythonRanges(), null, 2)} as const;`,
+    "",
+    `export const goVersions = ${JSON.stringify(readGoVersions(), null, 2)} as const;`,
+    "",
+    `export const programVersions = ${JSON.stringify(readProgramVersions(), null, 2)} as const;`,
+    "",
+    `export const actionPins = ${JSON.stringify(readActionPins(), null, 2)} as const;`,
+    "",
+  ].join("\n");
+}
+
+if (import.meta.main) {
+  const rendered = renderDependencyRanges();
+
+  if (process.argv.includes("--check")) {
+    const current = readFileSync(outputPath, "utf8");
+
+    if (current !== rendered) {
+      console.error("src/components/dependency-ranges.ts is out of date. Run npm run generate:ranges.");
+      process.exit(1);
+    }
+  } else {
+    writeFileSync(outputPath, rendered);
+  }
+}

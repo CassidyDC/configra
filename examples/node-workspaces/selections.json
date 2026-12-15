@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "project": "node",
+  "layout": "nested",
+  "packages": [
+    "@example/api",
+    "@example/web"
+  ],
+  "overrides": {
+    "@example/web": {
+      "languages": [
+        "typescript"
+      ],
+      "ui": [
+        "react"
+      ]
+    }
+  }
+}

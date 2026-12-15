@@ -1,0 +1,119 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    ".configra/phpcs.xml": {
+      "hash": "2054e22488a28ce10ebc46c8d4e67b98ed29a5a34ddfa4dfc81f3d86c1e6fb01",
+      "kind": "file"
+    },
+    ".configra/phpstan.neon": {
+      "hash": "3898fa32d41961f1e3e358c259e165d980d82e128c7841bee150532c30e666ab",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "643c71ec65ca6b9af8a61661fc4c9216dc4b80bc2661d12fab5ec0d33adc7fb5",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/scripts/php-lint.mjs": {
+      "hash": "a362dfa375683afd83140a68679a2f3a51b1d3caf6976eb0233bb2e626a944bf",
+      "kind": "file"
+    },
+    ".configra/scripts/php-tool.mjs": {
+      "hash": "5848c5942dc8461d4745a69b753ba581c9d72d8ee6f945c287113947ba050b54",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "3bbc7d3442dd3bbfffd3cca92a1aa68b32b0743a279e659ba37da9e970fbf406",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "/vendor/",
+        "lefthook-local.yml",
+        "/phpcs.xml",
+        "/phpstan.neon"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "composer.lock",
+        "lefthook.yml"
+      ]
+    },
+    "composer.json": {
+      "fields": {
+        "/require-dev/phpstan~1phpstan": "^2.3.7",
+        "/require-dev/squizlabs~1php_codesniffer": "^4.0.4"
+      },
+      "kind": "fields"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "2886d07986a9c32ffef790ba0beb7b4f6e8ebd961ec75d5f490e3134798943f0",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && node .configra/scripts/php-tool.mjs phpcbf",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",
+        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.mjs phpcs",
+        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+      },
+      "kind": "fields"
+    },
+    "phpcs.xml.dist": {
+      "kind": "entry"
+    },
+    "phpstan.neon.dist": {
+      "kind": "entry"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    }
+  },
+  "pendingComposer": [
+    "phpstan/phpstan",
+    "squizlabs/php_codesniffer"
+  ],
+  "version": 1
+}

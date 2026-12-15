@@ -1,0 +1,14 @@
+node_modules/
+vendor/
+build/
+dist/
+.configra/
+.cache/
+*.min.js
+*.min.css
+/apps/web/
+/packages/api/
+/services/billing/
+package-lock.json
+composer.lock
+lefthook.yml
