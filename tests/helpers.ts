@@ -133,7 +133,8 @@ export function parseDocument(stdout: string): OutputDocument {
 
 /**
  * Returns a dry run's document as the committed fixtures hold it: without the discovery report, and with the
- * lowest supported Node.js as the version found, so every machine writes the same files.
+ * lowest supported Node.js as the version found and a virtual environment's Python where macOS and Linux keep it,
+ * so every machine writes the same files.
  */
 export function fixtureDocument(document: OutputDocument): OutputDocument {
   const { discovery: _discovery, ...planned } = document;
@@ -143,6 +144,10 @@ export function fixtureDocument(document: OutputDocument): OutputDocument {
     prerequisites: planned.prerequisites.map((prerequisite) =>
       prerequisite.name === "node" ? { ...prerequisite, found: minimums.node, status: "ok" } : prerequisite,
     ),
+    commands: planned.commands.map((command) => ({
+      ...command,
+      executable: command.executable.replace("/Scripts/python.exe", "/bin/python"),
+    })),
   };
 }
 
