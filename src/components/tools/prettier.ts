@@ -84,7 +84,15 @@ function renderConfigraFile(settings: ResolvedSettings, entryFile: string): stri
     .map(([key, value]) => `  ${key}: ${JSON.stringify(value)},\n`)
     .join("");
 
-  return [header, '/** @type {import("prettier").Config} */', `export default {\n${options}};\n`].join("\n");
+  const { indentSize, indentStyle } = settings.formatting;
+
+  // .editorconfig gives YAML the same two spaces.
+  const yaml =
+    indentStyle === "tab" || indentSize !== 2
+      ? '  overrides: [{ files: ["*.yml", "*.yaml"], options: { tabWidth: 2, useTabs: false } }],\n'
+      : "";
+
+  return [header, '/** @type {import("prettier").Config} */', `export default {\n${options}${yaml}};\n`].join("\n");
 }
 
 /**

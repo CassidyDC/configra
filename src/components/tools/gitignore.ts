@@ -1,5 +1,6 @@
 import { runDirectory } from "../../constants.js";
 import type { ResolvedSettings } from "../../contracts.js";
+import { composerTools } from "./php/shared.js";
 import { emptyContribution } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 
@@ -16,7 +17,7 @@ function ignoreLines(settings: ResolvedSettings): string[] {
   }
 
   // Anchor Composer's directories to the root, so a plugin's or theme's own `vendor/` stays tracked.
-  if (tools.includes("phpcs") || tools.includes("phpstan")) {
+  if (tools.some((tool) => composerTools.includes(tool))) {
     const { vendor, bin } = settings.composerDirectories;
 
     lines.push(`/${vendor}/`, ...(bin.startsWith(`${vendor}/`) ? [] : [`/${bin}/`]));

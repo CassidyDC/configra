@@ -16,12 +16,14 @@ import type {
   WordPressPackageSettings,
 } from "../contracts.js";
 import { projects, tools } from "../components/registry.js";
+import type { ToolDefinition } from "../components/tools/types.js";
 import { toolIds } from "../ids.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import type { SavedConfig } from "../schemas/config.js";
+import { detectPackagePreset } from "./discover.js";
 import { detectRootPackage } from "./headers.js";
 import { defaultTools, normalizeSelections } from "./normalize.js";
-import { declaredVersions, isPackageFile, withWordPressDefaults } from "./wordpress.js";
+import { composerPhpVersion, declaredVersions, isPackageFile, withDetectedDefaults } from "./wordpress.js";
 
 /**
  * One selected directory of a nested layout.
@@ -66,13 +68,14 @@ export interface PackageGraph {
 
 /**
  * Chooses the preset of a nested package that doesn't name one: a plugin or theme by where it sits in a
- * site or by its header, and otherwise the preset of the package that contains it.
+ * site or by its header, a Laravel, PHP, or Node.js package by its manifests, and otherwise the preset of the
+ * package that contains it.
  */
 function detectPreset(snapshot: Snapshot, path: string, parent: PresetId): PresetId {
   const kind = detectRootPackage(snapshot.within(path));
 
   if (!projects[parent].usesPackages) {
-    return kind === undefined ? parent : `wordpress-${kind}`;
+    return kind === undefined ? (detectPackagePreset(snapshot.within(path)) ?? parent) : `wordpress-${kind}`;
   }
 
   if (/(?:^|\/)themes\/[^/]+$/.test(path)) {
@@ -100,12 +103,17 @@ function rebaseExclusion(entry: string, relative: string): string | undefined {
  * Returns the tools a package inherits: the parent's tools that apply to its languages, plus the default
  * tools of a language the parent doesn't have.
  */
-function inheritedTools(parent: Selections, languages: readonly LanguageId[]): ToolId[] {
+function inheritedTools(parent: Selections, languages: readonly LanguageId[], project: PresetId): ToolId[] {
   const added = languages.filter((language) => !parent.languages.includes(language));
-  const defaults = defaultTools(added);
+  const defaults = defaultTools(added, project);
 
   return toolIds.filter((id) => {
-    const needs = tools[id].languages;
+    const { languages: needs, presets }: ToolDefinition = tools[id];
+
+    if (presets !== undefined && !presets.includes(project)) {
+      return false;
+    }
+
     const applies = needs.length === 0 || needs.some((language) => languages.includes(language));
 
     return applies && (parent.tools.includes(id) || (needs.length > 0 && defaults.includes(id)));
@@ -139,7 +147,7 @@ function packageConfig(
         standards: Object.fromEntries(preset.languages.map((language) => [language, preset.standard])),
         tools: [
           ...new Set([
-            ...defaultTools(preset.languages),
+            ...defaultTools(preset.languages, project),
             ...parent.tools.filter((tool) => tools[tool].languages.length === 0),
           ]),
         ],
@@ -152,7 +160,7 @@ function packageConfig(
     standards[language] = overrides.standards?.[language] ?? base.standards[language] ?? preset.standard;
   }
 
-  const selected = overrides.tools ?? inheritedTools({ ...parent, ...base }, languages);
+  const selected = overrides.tools ?? inheritedTools({ ...parent, ...base }, languages, project);
   const rootOnly = (overrides.tools ?? []).filter((tool) => tools[tool].rootOnly === true);
   const add = parent.exclusions.add.flatMap((entry) => rebaseExclusion(entry, relative) ?? []);
   const targetVersion = overrides.php?.targetVersion ?? versions.php ?? parent.php.targetVersion;
@@ -235,7 +243,12 @@ export function buildGraph(root: Selections, snapshot: Snapshot, repositories: r
       continue;
     }
 
-    const versions = projects[project].rootPackage ? declaredVersions(snapshot, path) : {};
+    const composerPhp = composerPhpVersion(snapshot.within(path));
+    const versions = projects[project].rootPackage
+      ? declaredVersions(snapshot, path)
+      : composerPhp !== undefined
+        ? { php: composerPhp }
+        : {};
     const nested = repositories.filter((repository) => inside(repository, path));
     const { config, rootOnly, ownNames } = packageConfig(
       root,
@@ -278,7 +291,7 @@ export function buildGraph(root: Selections, snapshot: Snapshot, repositories: r
       ),
     );
 
-    const detected = withWordPressDefaults({ ...normalized.selections, decisions }, snapshot.within(path));
+    const detected = withDetectedDefaults({ ...normalized.selections, decisions }, snapshot.within(path));
 
     const names = ownNames ? detected.selections.wordpress.packages["."] : undefined;
 

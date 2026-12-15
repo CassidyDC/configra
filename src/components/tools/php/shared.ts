@@ -12,7 +12,7 @@ import { configraFile, emptyContribution, scriptAsset } from "../shared.js";
 export const phpToolScript = configraFile("scripts/php-tool");
 
 /** The tools Composer installs. */
-export const composerTools: readonly ToolId[] = ["phpcs", "php-compatibility", "phpstan"];
+export const composerTools: readonly ToolId[] = ["phpcs", "php-compatibility", "pint", "phpstan"];
 
 /**
  * The PHP_CodeSniffer standards the selected tools need Composer's installer plugin to register.

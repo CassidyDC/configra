@@ -2,6 +2,8 @@
  * Paths, package names, and minimum versions shared across the CLI, generator, and components.
  */
 
+import semver from "semver";
+
 /** The npm package name. */
 export const packageName = "@cassidydc/configra";
 
@@ -25,6 +27,15 @@ export const minimums = {
   composer: "2.7.0",
   git: "2.0.0",
 } as const;
+
+/**
+ * Returns the highest of the given versions, such as `8.3` or `24.15.0`, as it's written.
+ */
+export function highestVersion(versions: readonly [string, ...string[]]): string {
+  const order = (version: string) => semver.coerce(version) ?? "0.0.0";
+
+  return versions.reduce((highest, version) => (semver.gt(order(version), order(highest)) ? version : highest));
+}
 
 /** The `engines.node` range a new `package.json` declares. */
 export const nodeEngineRange = ">=24.15";

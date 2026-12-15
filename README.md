@@ -3,7 +3,7 @@
 ![Configra](dev/assets/logos/electric-iris/configra-icon-wordmark.svg#gh-light-mode-only)
 ![Configra](dev/assets/logos/electric-iris/configra-icon-wordmark-dark.svg#gh-dark-mode-only)
 
-Configra generates editable linting, formatting, and Git hook configuration for Node.js projects and WordPress sites, plugins, and themes. The generated checks run on their own, so a project keeps working without Configra installed.
+Configra generates editable linting, formatting, and Git hook configuration for Node.js projects, PHP packages, Laravel applications, and WordPress sites, plugins, and themes. The generated checks run on their own, so a project keeps working without Configra installed.
 
 ## Quickstart
 
@@ -23,18 +23,20 @@ Preview any run without writing anything with `--dry-run`, as text or as one JSO
 
 ## What Configra sets up
 
-- **Presets:** Node.js projects and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, SCSS, React, and Vue.
-- **Tools:** EditorConfig, `.gitignore` rules, a `.gitattributes` line-ending rule, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, and PHPStan.
+- **Presets:** Node.js projects, PHP packages, Laravel applications, and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, SCSS, React, and Vue.
+- **Tools:** EditorConfig, `.gitignore` rules, a `.gitattributes` line-ending rule, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, Laravel Pint, and PHPStan.
 - **Opt-in tools:** a TypeScript type check, SCSS linting, PHP compatibility checks, commitlint, actionlint, VS Code settings, a GitHub Actions workflow, and an `AGENTS.md` guide, each set up only when you [select it](#languages-and-opt-in-tools).
-- **Scripts:** `lint` runs every read-only check, `lint:fix` applies fixes, and `format:check` and `format` run Prettier. Each tool also gets its own script, such as `lint:js`.
+- **Scripts:** `lint` runs every read-only check, `lint:fix` applies fixes, and `format:check` and `format` run Prettier, and Pint in a Laravel application. Each tool also gets its own script, such as `lint:js`.
 - **Git hooks:** Lefthook checks staged files before each commit, runs PHPStan and the type check before each push, and checks commit-message subjects.
 - **Safe updates:** previews, ownership tracking, and conflict handling, so rerunning Configra never overwrites your changes.
 
-The WordPress presets and the PHP tools also need PHP 7.4 or later and Composer 2.7 or later.
+The PHP and WordPress presets and the PHP tools also need PHP 7.4 or later and Composer 2.7 or later. The Laravel preset needs PHP 8.3 or later.
 
 The generated checks require the line ending from the formatting settings, LF by default. Git for Windows converts text files to CRLF on checkout unless the repository says otherwise, so Configra adds `* text=auto eol=lf` to `.gitattributes`, or `eol=crlf` with the `crlf` setting, and leaves the file's other lines alone. An existing rule for every file that sets line endings differently raises a conflict. After the rule first applies, files committed with other line endings show as modified until you run `git add --renormalize .` and commit the result.
 
 Each tool gets two files. Configra owns the file in `.configra/`, such as `.configra/eslint.mjs`, and rewrites it when your selections change. Your project owns the tool's usual entry file, such as `eslint.config.js`. Configra creates it once to load its file, and your settings after that line win. Lefthook is the exception: Configra owns `lefthook.yml`, and your settings go in `lefthook-project.yml`, which overrides it. Configra's own JavaScript files always use `.mjs`, so they load under any module type and never move. Entry files use `.js` when `package.json` declares `"type": "module"` and `.mjs` otherwise. If the module type later changes to CommonJS, Configra warns that a `.js` entry file no longer loads and names the file to rename it to. The markdownlint entry file is always `.markdownlint-cli2.mjs`, because markdownlint-cli2 doesn't read a `.js` config.
+
+EditorConfig and Prettier share the formatting settings. Two file types keep their own indentation, whatever the project uses: YAML has two spaces, and PHP has four with the community standard.
 
 ## Usage
 
@@ -64,16 +66,17 @@ These tools are set up only when you select them. Add one to the tool list with 
 configra update --languages javascript,typescript --add-tools tsc
 ```
 
-| Tool                | Needs        | Sets up                                                                                 |
-| ------------------- | ------------ | --------------------------------------------------------------------------------------- |
-| `tsc`               | `typescript` | The `typecheck` script, a starter `tsconfig.json`, and ESLint's type-aware rules.       |
-| `stylelint-scss`    | `scss`       | The `lint:scss` script and a staged check, with the standard's SCSS rules.              |
-| `php-compatibility` | `php`        | The `lint:php-compatibility` script and a staged check against the minimum PHP version. |
-| `commitlint`        | Lefthook     | commitlint in the `commit-msg` hook, in place of the generated script.                  |
-| `actionlint`        |              | Checks of the GitHub Actions workflow files.                                            |
-| `vscode`            |              | Editor settings and extension recommendations in `.vscode/`.                            |
-| `github-actions`    |              | A workflow in `.github/workflows/quality.yml` that runs the checks on pull requests.    |
-| `agents-md`         |              | A guide to the project's commands and commit policy in `AGENTS.md`.                     |
+| Tool                | Needs        | Sets up                                                                                                 |
+| ------------------- | ------------ | ------------------------------------------------------------------------------------------------------- |
+| `tsc`               | `typescript` | The `typecheck` script, a starter `tsconfig.json`, and ESLint's type-aware rules.                       |
+| `stylelint-scss`    | `scss`       | The `lint:scss` script and a staged check, with the standard's SCSS rules.                              |
+| `php-compatibility` | `php`        | The `lint:php-compatibility` script and a staged check against the minimum PHP version.                 |
+| `commitlint`        | Lefthook     | commitlint in the `commit-msg` hook, in place of the generated script.                                  |
+| `pint`              | `php`        | Laravel Pint in `format` and a staged check, only in the `laravel` preset, which selects it by default. |
+| `actionlint`        |              | Checks of the GitHub Actions workflow files.                                                            |
+| `vscode`            |              | Editor settings and extension recommendations in `.vscode/`.                                            |
+| `github-actions`    |              | A workflow in `.github/workflows/quality.yml` that runs the checks on pull requests.                    |
+| `agents-md`         |              | A guide to the project's commands and commit policy in `AGENTS.md`.                                     |
 
 - **Type check.** `typecheck` runs `tsc --noEmit` with the project's `tsconfig.json`, as part of `lint` and in the `pre-push` hook. When the project has no `tsconfig.json`, Configra creates a starter one with strict checks, and the file is the project's from then on. The starter resolves modules as Node.js does, or as a bundler does in a WordPress preset or with a UI framework. The starter names no type packages, so add the ones the project needs, such as `@types/node`. An existing `tsconfig.json` is used as it is, so it must cover the files to check: `tsc --noEmit` checks nothing in one that only lists `references`. With the community standard, ESLint also runs the typescript-eslint rules that read type information, and reports a TypeScript file that the `tsconfig.json` leaves out. With Vue, the script runs `vue-tsc --noEmit`, which also checks the components, and ESLint leaves the type-aware rules off, because TypeScript alone can't read a component that a TypeScript file imports. `tsc` stops with `TS18003` until the project has a TypeScript file. The WordPress standard gets the script without the type-aware rules, because `@wordpress/eslint-plugin` bundles its own TypeScript parser.
 - **SCSS linting.** The community standard uses `stylelint-config-standard-scss`, and the WordPress standard uses the SCSS config of `@wordpress/stylelint-config`. The rules apply to `.scss` files only, with or without the `stylelint` tool, which lints CSS.
@@ -102,6 +105,23 @@ configra init --project wordpress-site --package wp-content/plugins/example --pa
 - Composer runs with `--no-scripts`. With an existing `composer.lock`, Configra updates only the packages it manages with `--minimal-changes`, so unrelated locked versions stay put. The WordPress standard needs Composer to allow `dealerdirect/phpcodesniffer-composer-installer`. Configra adds that entry to `config.allow-plugins`, keeps an existing denial, and checks that PHP_CodeSniffer lists the standard after installing. The Composer update that removes the plugin runs with `--no-plugins`, because Composer 2.7 refuses to run while a locked plugin isn't allowed.
 - Configra follows `config.vendor-dir` and `config.bin-dir` in `composer.json` in every generated file, ignores the vendor directory at the root in `.gitignore`, and skips it in every check. Both directories must be inside the project.
 
+### PHP packages and Laravel applications
+
+`configra init --project php` sets up a PHP project or Composer package, and `--project laravel` sets up a Laravel application:
+
+```sh
+configra init --project php
+configra init --project laravel --add-tools phpstan
+```
+
+- `init` without `--project` stops and names the `laravel` preset when `composer.json` requires `laravel/framework`, and the `php` preset when the project has a `composer.json` and no `package.json`. The wizard starts on that preset.
+- The checks run against the lowest PHP version that `require.php` in `composer.json` allows. Configra saves it as `php.targetVersion` on the first run, so change it there when the requirement changes.
+- The generated checks run through npm scripts, so Configra adds a `package.json` to a PHP package that has none.
+- **PHP.** PHP_CodeSniffer checks the community standard, PSR-12, and PHPStan runs at level 5. Files are indented with four spaces, as PSR-12 asks.
+- **Laravel.** [Laravel Pint](https://laravel.com/docs/pint) checks and formats PHP with Laravel's own style, in `format:check`, `format`, and a staged check, in place of PHP_CodeSniffer. Prettier formats the other files with four spaces and single quotes, as a new Laravel application does. The checks also skip `storage/app/`, `storage/framework/`, `storage/logs/`, `bootstrap/cache/`, and the files that Laravel IDE Helper generates. Configra leaves the Vite config and the `build` script alone.
+- **PHPStan in Laravel.** Add the `phpstan` tool to analyze the application with [Larastan](https://github.com/larastan/larastan), which teaches PHPStan Laravel's facades, models, and container. It reads the whole application, including its tests, and reports the placeholder `tests/Unit/ExampleTest.php` of a new one until you replace that test.
+- **Pint's own settings.** `pint.json` extends `.configra/pint.json`, and your settings there win. Pint merges lists by position, so an `exclude` list in `pint.json` replaces Configra's first entries instead of adding to them. Add exclusions to `.configra/config.json` instead, which applies them to every check.
+
 ### WordPress plugins and themes
 
 `configra init --project wordpress-plugin` and `--project wordpress-theme` set up a plugin or theme that is its own repository, with the tooling at its root:
@@ -127,7 +147,7 @@ configra init --project node --layout nested --package apps/web --package servic
 
 - Each selected directory gets its own `.configra/` folder, entry files, `package.json` scripts, and, for the PHP tools, `composer.json`. Its checks run from its own directory, so an editor opened on the directory alone finds its configuration. The root keeps the saved selections, the ownership state, `lefthook.yml`, and `.gitattributes` for every directory, so always run Configra from the root.
 - Select a directory by its path from the root. A selected directory can sit inside another one, such as `packages/api/tools/gen` inside `packages/api`. It then belongs to that directory in every way the others belong to the root. In a project that isn't a site, the wizard offers the directories that hold a `package.json` or `composer.json` of their own, and a dry run lists them under `discovery.packages`.
-- A directory inherits the languages, UI frameworks, standards, tools, formatting, and exclusions of the directory around it, or of the root. A plugin or theme of a site gets the `wordpress-plugin` or `wordpress-theme` preset. In another project, a directory with a plugin or theme header gets that preset and starts from its defaults, and any other directory gets the project's preset. Configra saves each directory's preset as `project` under `overrides`.
+- A directory inherits the languages, UI frameworks, standards, tools, formatting, and exclusions of the directory around it, or of the root. A plugin or theme of a site gets the `wordpress-plugin` or `wordpress-theme` preset. In another project, a directory with a plugin or theme header gets that preset, one whose `composer.json` requires `laravel/framework` gets `laravel`, and one with only a `composer.json` or only a `package.json` gets `php` or `node`. A directory whose preset differs from the project's starts from that preset's defaults. Any other directory gets the project's preset. Configra saves each directory's preset as `project` under `overrides`.
 - Change one directory's settings under `overrides` in `.configra/config.json`, keyed by its path. `standards` and `formatting` merge with the inherited values. `languages`, `ui`, and `tools` replace the inherited lists, and a language the directory adds brings its default tools. `php.targetVersion`, `php.phpstanLevel`, and `wordpress.minimumVersion` replace the inherited or detected values. A Node.js project can give one directory TypeScript and React and another PHP:
 
   ```json
@@ -219,7 +239,7 @@ The `pre-commit` hook checks only the staged content of each file, and the `comm
 - `configra update --dry-run --exit-code` exits with code 3 when the generated files have drifted from the selections, so CI can catch it. Pin the release in CI, such as `npx @cassidydc/configra@0.1.0 update --dry-run --exit-code`, and update it when you update the project. A new release alone isn't drift: it rewrites the release stamps in `.configra/` only alongside another change. A project last written by a newer release stops with an error, so run that release or a later one.
 - On a fresh checkout that committed only `.configra/config.json`, `configra update --install` regenerates the files, recreates the state, and installs the tools. Use the same Configra release and commit your lockfiles for repeatable results.
 
-Prettier, markdownlint, ESLint, and Stylelint also skip what the project's `.gitignore` matches. PHP_CodeSniffer and PHPStan can't read it. In a site they check only the selected plugin and theme directories, and elsewhere they check everything the exclusions don't skip. Every generated check skips `node_modules/`, `vendor/`, `build/`, `dist/`, `.configra/`, `.cache/`, `*.min.js`, and `*.min.css`. Change the list with `exclusions.add` and `exclusions.remove` in `.configra/config.json`. An added entry is a directory name such as `generated/`, which matches at any depth, a directory path such as `docs/api/`, which is relative to the project root, or a file-name glob such as `*.gen.js`. Other `.gitignore` forms, such as `**`, `!`, and a leading `/`, are errors. PHP_CodeSniffer and PHPStan can't anchor a pattern to the root, so they skip a directory path at any depth.
+Prettier, markdownlint, ESLint, and Stylelint also skip what the project's `.gitignore` matches. PHP_CodeSniffer, Pint, and PHPStan can't read it. In a site they check only the selected plugin and theme directories, and elsewhere they check everything the exclusions don't skip. Every generated check skips `node_modules/`, `vendor/`, `build/`, `dist/`, `.configra/`, `.cache/`, `*.min.js`, and `*.min.css`, and the Laravel preset [adds to them](#php-packages-and-laravel-applications). Change the list with `exclusions.add` and `exclusions.remove` in `.configra/config.json`. An added entry is a directory name such as `generated/`, which matches at any depth, a directory path such as `docs/api/`, which is relative to the project root, or a file-name glob such as `*.gen.js`. Other `.gitignore` forms, such as `**`, `!`, and a leading `/`, are errors. PHP_CodeSniffer and PHPStan can't anchor a pattern to the root, so they skip a directory path at any depth.
 
 In a Node.js project and in a single plugin or theme, Configra adds each nested Git repository it finds, such as a submodule, to the `repositories` list in `.configra/config.json`, and every generated check and fix command skips it. Configra never drops an entry, so a checkout without the repository generates the same files. Discovery looks 6 directory levels deep and stops after 20,000 entries, so add a repository it misses to the list by hand, and delete an entry to check that directory again. A WordPress site checks only its selected packages, so it records only the repositories inside the selected directories.
 
@@ -273,6 +293,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `STATE_VERSION_NEWER`                     | A newer Configra release last wrote the project, so this one stops.                       |
 | `INIT_CONFIG_EXISTS`                      | `init` found a saved config. Use `update`.                                                |
 | `INIT_WORDPRESS_DETECTED`                 | `init` without `--project` found a WordPress site, plugin, or theme.                      |
+| `INIT_PRESET_DETECTED`                    | `init` without `--project` found a project another preset sets up.                        |
 | `UPDATE_CONFIG_MISSING`                   | `update` found no saved config. Use `init`.                                               |
 | `SELECTION_UNKNOWN_ID`                    | A preset, language, UI framework, standard, or tool ID isn't supported.                   |
 | `SELECTION_INVALID_STANDARD`              | A standard is set for a language that doesn't have it.                                    |
@@ -293,6 +314,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `SELECTION_PACKAGE_PRESET_UNSUPPORTED`    | A nested package has a preset that can't be nested.                                       |
 | `SELECTION_PACKAGE_TOOL_ROOT_ONLY`        | A nested package lists a tool that only the project root sets up.                         |
 | `SELECTION_OVERRIDE_UNUSED`               | The overrides name a package that isn't selected.                                         |
+| `SELECTION_TOOL_PRESET_UNSUPPORTED`       | A selected tool doesn't work with the project preset.                                     |
 | `SELECTION_TOOL_NOTHING_TO_CHECK`         | A selected tool has nothing to check, so it's saved but not set up.                       |
 | `SELECTION_PHP_VERSIONS_DIFFER`           | The selected packages require different PHP versions.                                     |
 | `SELECTION_WORDPRESS_VERSIONS_DIFFER`     | The selected packages require different WordPress versions.                               |

@@ -19,6 +19,7 @@ import { markdownlintTool } from "./tools/markdownlint.js";
 import { phpCompatibilityTool } from "./tools/php/compatibility.js";
 import { phpLintTool } from "./tools/php/lint.js";
 import { phpcsTool } from "./tools/php/phpcs.js";
+import { pintTool } from "./tools/php/pint.js";
 import { phpstanTool } from "./tools/php/phpstan.js";
 import { prettierTool } from "./tools/prettier.js";
 import { stylelintScssTool, stylelintTool } from "./tools/stylelint.js";
@@ -43,6 +44,7 @@ export const tools = {
   "php-lint": phpLintTool,
   phpcs: phpcsTool,
   "php-compatibility": phpCompatibilityTool,
+  pint: pintTool,
   phpstan: phpstanTool,
   actionlint: actionlintTool,
   lefthook: lefthookTool,

@@ -1,5 +1,6 @@
 /**
- * PHPStan, installed with Composer, with the WordPress extension for the WordPress standard.
+ * PHPStan, installed with Composer, with the WordPress extension for the WordPress standard and Larastan for
+ * a Laravel application.
  */
 
 import { configPath } from "../../../constants.js";
@@ -39,6 +40,9 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
   const lines = ["# Managed by Configra. Put your changes in phpstan.neon.dist.", ""];
 
   const includes = [
+    ...(settings.selections.project === "laravel"
+      ? [fromConfigra(`${settings.composerDirectories.vendor}/larastan/larastan/extension.neon`)]
+      : []),
     ...(phpStandard(settings) === "wordpress"
       ? [fromConfigra(`${settings.composerDirectories.vendor}/szepeviktor/phpstan-wordpress/extension.neon`)]
       : []),
@@ -229,6 +233,9 @@ export const phpstanTool: ToolDefinition = {
 
     contribution.fields.push(
       ...packages.map((name) => composerDependency("phpstan", name, settings.composerRange(name, standard))),
+      ...(settings.selections.project === "laravel"
+        ? [composerDependency("phpstan", "larastan/larastan", settings.composerRange("larastan/larastan", "laravel"))]
+        : []),
     );
 
     return contribution;

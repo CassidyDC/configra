@@ -1,0 +1,17 @@
+node_modules/
+vendor/
+build/
+dist/
+.configra/
+.cache/
+*.min.js
+*.min.css
+/storage/app/
+/storage/framework/
+/storage/logs/
+/bootstrap/cache/
+_ide_helper*.php
+package-lock.json
+composer.lock
+lefthook.yml
+.github/workflows/quality.yml

@@ -33,6 +33,17 @@ updates:
       dependency-sets:
         patterns:
           - "*"
+  # Pint's range starts where Laravel's own application skeleton does, so a new application's declaration
+  # stays compatible. It moves only when a release falls outside it.
+  - package-ecosystem: composer
+    directory: /dev/dependency-sets/composer/laravel
+    versioning-strategy: increase-if-necessary
+    schedule:
+      interval: monthly
+    groups:
+      laravel-set:
+        patterns:
+          - "*"
   # The Go programs the generated workflow installs.
   - package-ecosystem: gomod
     directory: /dev/dependency-sets/go

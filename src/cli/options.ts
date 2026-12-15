@@ -56,9 +56,9 @@ export const commands: CommandDefinition[] = [
     description: [
       "In a terminal with no saved config and no selection flags, init opens the setup wizard.",
       "Otherwise it uses saved selections from --config, the flags, and the preset defaults. Without",
-      "--project it uses the node preset, or stops and suggests the matching WordPress preset when the",
-      "target looks like a WordPress site, plugin, or theme. It stops and points to update when the target",
-      "already has",
+      "--project it uses the node preset, or stops and suggests the matching preset when the target looks",
+      "like a PHP package, a Laravel application, or a WordPress site, plugin, or theme. It stops and points",
+      "to update when the target already has",
       `${configPath}.`,
     ],
     examples: [
@@ -71,6 +71,10 @@ export const commands: CommandDefinition[] = [
         command:
           "configra init --project wordpress-site --package wp-content/plugins/example --package wp-content/themes/example",
         description: "Set up a WordPress site that checks one plugin and one theme",
+      },
+      {
+        command: "configra init --project laravel --add-tools phpstan",
+        description: "Set up a Laravel application with Pint, and PHPStan with Larastan",
       },
       {
         command: "configra init --project wordpress-plugin",

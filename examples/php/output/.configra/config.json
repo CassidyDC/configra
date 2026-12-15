@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "php",
+  "languages": [
+    "php"
+  ],
+  "ui": [],
+  "standards": {
+    "php": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "php-lint",
+    "phpcs",
+    "phpstan",
+    "lefthook"
+  ],
+  "commitMessages": "plain",
+  "php": {
+    "targetVersion": "8.2"
+  }
+}

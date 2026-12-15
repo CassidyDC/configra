@@ -32,7 +32,7 @@ import {
 import { checkPrerequisites, discover, registeredWorkspaces } from "./discover.js";
 import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
 import { installWith } from "./install.js";
-import { plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
+import { plannedMinimumPhp, plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
 import { normalizeSelections } from "./normalize.js";
 import { composerInstallerPlugin, configPath, schemaUrlFor, statePath } from "../constants.js";
 import { buildGraph, type PackageGraph } from "./graph.js";
@@ -41,7 +41,7 @@ import { createPlan, type PackagePlan, type Plan } from "./plan/index.js";
 import { aggregateScripts } from "./plan/scripts.js";
 import { serializeState } from "./serialize.js";
 import { resolveSettings } from "./resolve.js";
-import { isPackageFile, withWordPressDefaults } from "./wordpress.js";
+import { isPackageFile, withDetectedDefaults } from "./wordpress.js";
 import { duplicateWorkspaces, scopedName } from "./workspaces.js";
 import { configSchema, type SavedConfig } from "../schemas/config.js";
 import { stateSchema, type OwnershipState } from "../schemas/state.js";
@@ -773,6 +773,21 @@ export function planWorkflow(
 
       return result;
     }
+
+    if (discovery.project !== "node") {
+      const { label } = projects[discovery.project];
+
+      report.discovery = discovery;
+      fail(report, [
+        {
+          code: "INIT_PRESET_DETECTED",
+          severity: "error",
+          message: `This looks like a ${label} project. Pass --project ${discovery.project} to set it up as one, or pass --project node to set up a Node.js project.`,
+        },
+      ]);
+
+      return result;
+    }
   }
 
   const normalized = normalizeSelections(
@@ -840,7 +855,7 @@ export function planWorkflow(
       }
     : spelled;
 
-  const detected = withWordPressDefaults(answered, snapshot);
+  const detected = withDetectedDefaults(answered, snapshot);
 
   report.diagnostics.push(...detected.diagnostics);
 
@@ -967,7 +982,7 @@ export function planWorkflow(
   }
 
   const requested = args.install || args.installHooks;
-  const prerequisites = checkPrerequisites(plannedTools(plan), environment.runner, root);
+  const prerequisites = checkPrerequisites(plannedTools(plan), environment.runner, root, plannedMinimumPhp(plan));
 
   report.prerequisites = prerequisites;
 

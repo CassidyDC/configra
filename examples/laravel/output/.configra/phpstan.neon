@@ -1,0 +1,26 @@
+# Managed by Configra. Put your changes in phpstan.neon.dist.
+
+includes:
+    - ../vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    phpVersion: 80300
+    tmpDir: ../.cache/phpstan
+    paths:
+        - ..
+    excludePaths:
+        analyse:
+            - '*/node_modules/*'
+            - '*/vendor/*'
+            - '*/build/*'
+            - '*/dist/*'
+            - '*/.configra/*'
+            - '*/.cache/*'
+            - '*/*.min.js'
+            - '*/*.min.css'
+            - '*/storage/app/*'
+            - '*/storage/framework/*'
+            - '*/storage/logs/*'
+            - '*/bootstrap/cache/*'
+            - '*/_ide_helper*.php'

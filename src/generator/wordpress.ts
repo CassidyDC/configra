@@ -1,30 +1,20 @@
 /**
- * The saved-selection defaults derived from WordPress plugin and theme headers: the target PHP version, the
- * minimum WordPress version, and each selected directory's text domain and prefix.
+ * The saved-selection defaults derived from the project's files: the target PHP version, and from WordPress
+ * plugin and theme headers the minimum WordPress version and each selected directory's text domain and
+ * prefix.
  */
 
 import { basename } from "node:path";
 import semver from "semver";
 import { projects } from "../components/registry.js";
 import { configPath } from "../constants.js";
-import type { Diagnostic, DiscoveryReport, PresetId, Selections, WordPressPackageSettings } from "../contracts.js";
+import type { Diagnostic, Selections, WordPressPackageSettings } from "../contracts.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import { readJson } from "./discover.js";
 import { readPackageHeaders, rootPackagePath } from "./headers.js";
 
 /** The lowest PHP version WordPress core and the shipped PHP tools support. */
 export const defaultPhpTargetVersion = "7.4";
-
-/**
- * Returns the preset to suggest for what discovery found at the target.
- */
-export function suggestedPreset(kind: DiscoveryReport["wordpress"]["kind"]): PresetId {
-  if (kind === "plugin" || kind === "theme") {
-    return `wordpress-${kind}`;
-  }
-
-  return kind === "none" ? "node" : "wordpress-site";
-}
 
 /**
  * Returns whether a path is a selected single file, such as a must-use plugin, which stays under the
@@ -74,6 +64,15 @@ export function declaredVersions(snapshot: Snapshot, path: string): { php?: stri
 }
 
 /**
+ * Returns the lowest PHP version the project's composer.json requires, as `major.minor`.
+ */
+export function composerPhpVersion(snapshot: Snapshot): string | undefined {
+  const required = readJson(snapshot, "composer.json")?.require as Record<string, unknown> | undefined;
+
+  return typeof required?.php === "string" ? majorMinor(required.php) : undefined;
+}
+
+/**
  * Returns the lowest of the given `major.minor` versions.
  */
 function lowest(versions: string[]): string | undefined {
@@ -100,18 +99,25 @@ export function suggestTextDomain(snapshot: Snapshot, path: string): string {
 }
 
 /**
- * Fills the WordPress and PHP settings a WordPress project's saved selections leave unset, from the
+ * Fills the WordPress and PHP settings the saved selections leave unset, from composer.json or from the
  * headers of a site's selected directories or of the plugin or theme at the root, and keeps only those
  * paths' settings. Saved values win, so a differently named checkout reproduces them.
  */
-export function withWordPressDefaults(
+export function withDetectedDefaults(
   selections: Selections,
   snapshot: Snapshot,
 ): { selections: Selections; diagnostics: Diagnostic[] } {
   const project = projects[selections.project];
 
+  const composerVersion = composerPhpVersion(snapshot);
+
+  // Outside WordPress, the PHP target comes from composer.json alone.
   if (!project.usesPackages && !project.rootPackage) {
-    return { selections, diagnostics: [] };
+    const detected = composerVersion ?? project.minimumPhp;
+
+    return selections.languages.includes("php") && selections.php.targetVersion === undefined && detected !== undefined
+      ? { selections: { ...selections, php: { ...selections.php, targetVersion: detected } }, diagnostics: [] }
+      : { selections, diagnostics: [] };
   }
 
   const diagnostics: Diagnostic[] = [];
@@ -138,8 +144,6 @@ export function withWordPressDefaults(
 
   if (selections.languages.includes("php") && php.targetVersion === undefined) {
     const versions = declared("requiresPhp");
-    const composer = readJson(snapshot, "composer.json")?.require as Record<string, unknown> | undefined;
-    const composerVersion = typeof composer?.php === "string" ? majorMinor(composer.php) : undefined;
 
     php.targetVersion = lowest(versions) ?? composerVersion ?? defaultPhpTargetVersion;
 

@@ -2,6 +2,7 @@ import type {
   Contribution,
   FileContribution,
   LanguageId,
+  PresetId,
   ResolvedCheck,
   ResolvedSettings,
   ToolId,
@@ -64,6 +65,9 @@ export interface ToolDefinition {
 
   /** The tool needs at least one of these languages. Universal tools leave this empty. */
   languages: LanguageId[];
+
+  /** The only presets the tool works with. A tool that works with every preset leaves this out. */
+  presets?: PresetId[];
 
   /** Only the project root sets the tool up, because it works on the whole repository, such as Git hooks. */
   rootOnly?: boolean;

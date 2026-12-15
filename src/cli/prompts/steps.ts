@@ -16,8 +16,9 @@ import type {
   WordPressPackageSettings,
 } from "../../contracts.js";
 import { languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
+import type { ToolDefinition } from "../../components/tools/types.js";
 import { defaultTools } from "../../generator/normalize.js";
-import { isPackageFile, suggestedPreset, wordpressPackagePaths } from "../../generator/wordpress.js";
+import { isPackageFile, wordpressPackagePaths } from "../../generator/wordpress.js";
 import {
   agentCommitModes,
   commitMessageModes,
@@ -149,11 +150,15 @@ function ordered<Id extends string>(order: readonly Id[], ids: Iterable<Id>): Id
 }
 
 /**
- * The tools a language selection offers: universal tools and those for a selected language.
+ * The tools a selection offers: universal tools and those for a selected language, when the preset fits.
  */
-function offeredTools(selected: readonly LanguageId[]): ToolId[] {
+function offeredTools(selected: readonly LanguageId[], project: PresetId): ToolId[] {
   return toolIds.filter((id) => {
-    const tool = tools[id];
+    const tool: ToolDefinition = tools[id];
+
+    if (tool.presets !== undefined && !tool.presets.includes(project)) {
+      return false;
+    }
 
     return tool.languages.length === 0 || tool.languages.some((language) => selected.includes(language));
   });
@@ -173,7 +178,7 @@ export function presetDefaults(project: PresetId, discovery: Discovery): Answers
     languages: selectedLanguages,
     ui: ordered(uiIds, [...preset.ui, ...discovery.ui]),
     standards: Object.fromEntries(selectedLanguages.map((language) => [language, preset.standard])),
-    tools: defaultTools(selectedLanguages),
+    tools: defaultTools(selectedLanguages, project),
     commitMessages: "plain",
     agentCommits: "on-request",
     wordpress: {},
@@ -210,7 +215,7 @@ export const steps: Record<StepId, Step> = {
     label: "Project preset",
     dependents: ["packages", "nested", "layout", "customize", "names"],
     async ask(answers, discovery, prompter) {
-      const suggested = suggestedPreset(discovery.wordpress.kind);
+      const suggested = discovery.project;
 
       const project = await prompter.select<PresetId>({
         message: "What kind of project is this?",
@@ -402,7 +407,7 @@ export const steps: Record<StepId, Step> = {
         ...answers,
         languages: selected,
         standards,
-        tools: sameLanguages ? answers.tools : defaultTools(selected),
+        tools: sameLanguages ? answers.tools : defaultTools(selected, answers.project),
       };
     },
   },
@@ -455,7 +460,7 @@ export const steps: Record<StepId, Step> = {
     label: "Tools",
     dependents: ["names", "agentCommits"],
     async ask(answers, _discovery, prompter) {
-      const offered = offeredTools(answers.languages);
+      const offered = offeredTools(answers.languages, answers.project);
 
       const selected = await prompter.multiselect<ToolId>({
         message: "Which tools should Configra set up?",

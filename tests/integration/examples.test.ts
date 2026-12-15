@@ -91,6 +91,45 @@ const examples: Array<{
     files: { "src/Invoice.php": "<?php\n\ndeclare(strict_types=1);\n" },
   },
   {
+    name: "php",
+    description: "A Composer package with the community standard, whose composer.json sets the PHP target.",
+    selections: { version: 1, project: "php" },
+    files: {
+      "composer.json":
+        '{\n    "name": "example/billing",\n    "require": {\n        "php": "^8.2"\n    },\n    "scripts": {\n        "test": "phpunit"\n    }\n}\n',
+      "src/Invoice.php": "<?php\n\ndeclare(strict_types=1);\n",
+    },
+  },
+  {
+    name: "laravel",
+    description: "A Laravel application with the opt-in PHPStan, which loads Larastan, and a GitHub Actions workflow.",
+    selections: {
+      version: 1,
+      project: "laravel",
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "php-lint",
+        "pint",
+        "phpstan",
+        "lefthook",
+        "github-actions",
+      ],
+    },
+    files: {
+      artisan: "#!/usr/bin/env php\n<?php\n",
+      "composer.json":
+        '{\n    "name": "example/shop",\n    "require": {\n        "php": "^8.3",\n        "laravel/framework": "^13.17"\n    },\n    "require-dev": {\n        "laravel/pint": "^1.27"\n    },\n    "scripts": {\n        "test": "@php artisan test"\n    }\n}\n',
+      "package.json":
+        '{\n    "private": true,\n    "type": "module",\n    "scripts": {\n        "build": "vite build"\n    }\n}\n',
+      "vite.config.js":
+        "import laravel from 'laravel-vite-plugin';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({\n    plugins: [laravel({ input: ['resources/js/app.js'] })],\n});\n",
+    },
+  },
+  {
     name: "node-wordpress-javascript",
     description: "JavaScript with the WordPress standard and WordPress formatting.",
     selections: { version: 1, project: "node", standards: { javascript: "wordpress" } },

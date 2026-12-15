@@ -1,4 +1,4 @@
-import type { LanguageId, PresetId, StandardId, UiId } from "../../contracts.js";
+import type { FormatSettings, LanguageId, PresetId, StandardId, ToolId, UiId } from "../../contracts.js";
 
 /**
  * A project preset and the defaults it provides.
@@ -22,4 +22,16 @@ export interface ProjectDefinition {
    * text domain and prefix are saved under the path `.`.
    */
   rootPackage?: "plugin" | "theme";
+
+  /** Formatting defaults that replace the standard's. */
+  formatting?: Partial<FormatSettings>;
+
+  /** Exclusions on top of the ones every preset has, in the form a saved exclusion takes. */
+  exclusions?: string[];
+
+  /** Opt-in tools the preset turns on by default, and default tools it leaves out. */
+  tools?: { add: ToolId[]; remove: ToolId[] };
+
+  /** The lowest PHP version the preset's tools run on, when it's higher than Configra's own minimum. */
+  minimumPhp?: string;
 }

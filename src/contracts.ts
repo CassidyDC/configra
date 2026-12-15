@@ -322,8 +322,8 @@ export interface ResolvedSettings {
   /** The lowest Node.js version that both the package's `engines.node` and the generated checks accept. */
   nodeVersion: string;
 
-  /** The build and test scripts the package's own `package.json` has. */
-  projectScripts: string[];
+  /** The build and test scripts the package's own `package.json` and `composer.json` have. */
+  projectScripts: { npm: string[]; composer: string[] };
 
   /** Whether the directory has GitHub Actions workflow files. */
   hasWorkflows: boolean;
@@ -351,5 +351,5 @@ export interface ResolvedSettings {
 
   /** Development dependency ranges for the given standard. */
   npmRange: (name: string, standard?: StandardId) => string;
-  composerRange: (name: string, standard?: StandardId) => string;
+  composerRange: (name: string, set?: StandardId | "laravel") => string;
 }

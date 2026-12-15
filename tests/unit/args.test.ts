@@ -121,6 +121,6 @@ describe("parseCliArgs", () => {
   it("validates single-value options against the registry", () => {
     const result = parseCliArgs(["init", "--project", "rails"]);
 
-    expect(!result.ok && result.diagnostics[0]?.message).toContain("node, wordpress-site");
+    expect(!result.ok && result.diagnostics[0]?.message).toContain("node, php, laravel, wordpress-site");
   });
 });
