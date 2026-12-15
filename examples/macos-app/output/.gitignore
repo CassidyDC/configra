@@ -1,0 +1,11 @@
+node_modules/
+.configra/tmp/
+*.configra-tmp
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.build/
+*.xcresult
+.swiftpm/xcode/
+lefthook-local.yml

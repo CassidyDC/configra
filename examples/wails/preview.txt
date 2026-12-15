@@ -16,6 +16,7 @@ Changes
   create  .configra/markdownlint-cli2.mjs           markdownlint rules and exclusions
   create  .configra/prettier.mjs                    Prettier options derived from the formatting settings
   create  .configra/scripts/commit-msg.mjs          Commit-message check for plain subjects
+  create  .configra/scripts/files.mjs               Finds the files that the other generated helpers check
   create  .configra/scripts/gofmt.mjs               Runs gofmt on the project's Go files on every platform
   create  .configra/state.json                      Ownership state for Configra's files, lines, and fields
   create  .editorconfig                             EditorConfig settings derived from the formatting settings

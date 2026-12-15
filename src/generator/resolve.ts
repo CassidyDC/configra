@@ -17,6 +17,7 @@ import { hasTypeDependentScripts } from "./discover.js";
 import { nativeSettings } from "./native.js";
 import { pythonSettings } from "./python.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
+import { xcodeSettings } from "./xcode.js";
 import { parseJson, readJson } from "../platform/json.js";
 
 /** Formatting defaults for each standard. The WordPress values match `@wordpress/prettier-config`. */
@@ -292,6 +293,7 @@ export function resolveSettings(
     composerDirectories: { vendor: composer.vendor, bin: composer.bin },
     python,
     native,
+    xcode: xcodeSettings(selections, snapshot),
     scopePrefixes,
     npmRange: (name, rangeStandard) => {
       const set: Record<string, string> = npmRanges[rangeStandard ?? standard];

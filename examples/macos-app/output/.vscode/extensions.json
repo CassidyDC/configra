@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "EditorConfig.EditorConfig",
+    "esbenp.prettier-vscode",
+    "DavidAnson.vscode-markdownlint",
+    "swiftlang.swift-vscode",
+    "vknabel.vscode-swiftlint",
+    "GitHub.vscode-github-actions"
+  ]
+}

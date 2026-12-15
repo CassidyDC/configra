@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as commitMsg from "../../src/components/tools/assets/commit-msg.mjs";
 import * as cargo from "../../src/components/tools/assets/cargo.mjs";
-import * as gofmt from "../../src/components/tools/assets/gofmt.mjs";
+import * as files from "../../src/components/tools/assets/files.mjs";
 import * as phpLint from "../../src/components/tools/php/assets/php-lint.mjs";
 import * as phpTool from "../../src/components/tools/php/assets/php-tool.mjs";
 import * as pythonTool from "../../src/components/tools/python/assets/python-tool.mjs";
@@ -79,6 +79,13 @@ describe("helper scripts started through a symbolic link", () => {
     expect(result.stderr).toContain("gofmt isn't installed");
   });
 
+  it("runs swift.mjs", () => {
+    const result = runLinked(assets, "swift.mjs", ["swiftlint"], tempProject({ "a.swift": "" }));
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("SwiftLint isn't installed");
+  });
+
   it("runs cargo.mjs", () => {
     const result = runLinked(assets, "cargo.mjs", ["src-tauri", "fmt"], tempProject({ "src-tauri/Cargo.toml": "" }));
 
@@ -101,7 +108,7 @@ describe("helper scripts on an older Node.js release", () => {
     ["php-lint.mjs", phpLint.nodeSupported],
     ["php-tool.mjs", phpTool.nodeSupported],
     ["python-tool.mjs", pythonTool.nodeSupported],
-    ["gofmt.mjs", gofmt.nodeSupported],
+    ["files.mjs", files.nodeSupported],
     ["cargo.mjs", cargo.nodeSupported],
   ])("%s accepts only the minimum and later", (_name, nodeSupported) => {
     const [major, minor] = minimums.node.split(".").map(Number) as [number, number];

@@ -26,6 +26,7 @@ import { nativeSettings } from "./native.js";
 import { defaultTools, normalizeSelections } from "./normalize.js";
 import { suggestInstaller, withPythonInstaller } from "./python.js";
 import { composerPhpVersion, declaredVersions, isPackageFile, withDetectedDefaults } from "./wordpress.js";
+import { withXcodeScheme } from "./xcode.js";
 
 /**
  * One selected directory of a nested layout.
@@ -218,6 +219,7 @@ function packageConfig(
       ...(phpstanLevel !== undefined ? { phpstanLevel } : {}),
       ...(scanRemoved.length > 0 ? { scanDirectories: { remove: scanRemoved } } : {}),
     },
+    ...(overrides.xcode ? { xcode: overrides.xcode } : {}),
     wordpress: {
       ...(minimumVersion ? { minimumVersion } : {}),
       ...(preset.rootPackage && names ? { packages: { ".": names } } : {}),
@@ -380,7 +382,10 @@ export function buildGraph(
       path,
       parent: parentPath,
       children: [],
-      selections: withInheritedPython(filled.selections, overrides, parent, relative, directory, !planned.has(path)),
+      selections: withXcodeScheme(
+        withInheritedPython(filled.selections, overrides, parent, relative, directory, !planned.has(path)),
+        directory,
+      ),
       scanParents: projects[root.project].usesPackages ? scanParentsOf(path) : [],
       generated: generated.flatMap((entry) =>
         entry.startsWith(`${relative}/`) ? [entry.slice(relative.length + 1)] : [],

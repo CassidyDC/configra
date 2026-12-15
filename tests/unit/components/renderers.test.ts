@@ -45,7 +45,7 @@ function render(tool: ToolId, settings: ResolvedSettings): Contribution {
 }
 
 /** A preset that has each language whose tools don't work with a WordPress site. */
-const presetFor: Record<string, string> = { python: "django", go: "go", rust: "rust" };
+const presetFor: Record<string, string> = { python: "django", go: "go", rust: "rust", swift: "macos-app" };
 
 /**
  * Returns the content of the file a contribution writes at a path.

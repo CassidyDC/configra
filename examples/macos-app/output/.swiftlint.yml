@@ -1,0 +1,5 @@
+# SwiftLint configuration.
+#
+# Configra manages .configra/swiftlint.yml. Add your own rules below.
+# See https://realm.github.io/SwiftLint/rule-directory.html
+parent_config: .configra/swiftlint.yml

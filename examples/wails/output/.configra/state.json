@@ -13,8 +13,12 @@
       "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
       "kind": "file"
     },
+    ".configra/scripts/files.mjs": {
+      "hash": "c78b86ce9c50bbe37e6bb14bd4b04b57422a6d3297155c119108a3a0c647a263",
+      "kind": "file"
+    },
     ".configra/scripts/gofmt.mjs": {
-      "hash": "a610dea4ef8cfd8eef8a11bf20bf43718c409177eee04ed66b6f4746c79a9b6d",
+      "hash": "da7f39804b9d7f8b42cc325c084e6b755cab8102d4859695a5fd5a9e4d2fc2fd",
       "kind": "file"
     },
     ".editorconfig": {

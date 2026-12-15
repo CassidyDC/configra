@@ -69,6 +69,7 @@ import { enclosingWorkspaceRoot, npmInstall } from "../platform/package-managers
 import { findEnvironment, pipInstall } from "../platform/package-managers/python.js";
 import type { ProcessRunner } from "../platform/process.js";
 import type { OutputDocument } from "../schemas/output.js";
+import { withXcodeScheme } from "./xcode.js";
 
 /**
  * The environment a workflow runs in. Injected so tests control the terminal, processes, and paths.
@@ -122,6 +123,9 @@ export interface WorkflowRequest {
   /** What installs the Python tools, and the virtual environment pip installs into. */
   pythonInstaller?: string;
   pythonEnvironment?: string;
+
+  /** The scheme the Xcode build builds. */
+  xcodeScheme?: string;
   onConflict?: string;
 
   /** Decisions for individual conflicts from `--decision`, by conflict ID. They outrank `onConflict`. */
@@ -533,7 +537,7 @@ function removedToolingNotes(
     .filter((path) => !nested.has(path))
     .sort()
     .map((path) => {
-      const { project: _project, python: _python, ...overrides } = selections.overrides[path] ?? {};
+      const { project: _project, python: _python, xcode: _xcode, ...overrides } = selections.overrides[path] ?? {};
       const settings = Object.keys(overrides);
       const selected = selections.packages.includes(path);
 
@@ -923,6 +927,7 @@ export function planWorkflow(
       ...(args.agentCommits !== undefined ? { agentCommits: args.agentCommits } : {}),
       ...(args.pythonInstaller !== undefined ? { pythonInstaller: args.pythonInstaller } : {}),
       ...(args.pythonEnvironment !== undefined ? { pythonEnvironment: args.pythonEnvironment } : {}),
+      ...(args.xcodeScheme !== undefined ? { xcodeScheme: args.xcodeScheme } : {}),
     },
     saved,
     "node",
@@ -984,7 +989,7 @@ export function planWorkflow(
 
   // A later run keeps the installer open once a run set up the Python tools without one.
   const isSetUp = command === "update" && (saved?.tools ?? []).some((tool) => pythonTools.includes(tool));
-  const detected = { selections: withPythonInstaller(filled, snapshot, !isSetUp) };
+  const detected = { selections: withXcodeScheme(withPythonInstaller(filled, snapshot, !isSetUp), snapshot) };
 
   const graph: PackageGraph =
     detected.selections.layout === "nested"
@@ -1002,7 +1007,7 @@ export function planWorkflow(
 
   report.diagnostics.push(...graph.diagnostics);
 
-  // Each nested package saves its preset and its Python installer with the project, so a later run doesn't
+  // Each nested package saves its preset, Python installer, and Xcode scheme with the project, so a later run doesn't
   // detect them again, and a plugin or theme saves its text domain and prefix there, as a site's selected directories do.
   const selections: Selections = {
     ...detected.selections,
@@ -1016,6 +1021,7 @@ export function planWorkflow(
             ...detected.selections.overrides[node.path],
             project: node.selections.project,
             ...savedPython(node.selections, detected.selections.overrides[node.path]),
+            ...(node.selections.xcode.scheme === undefined ? {} : { xcode: node.selections.xcode }),
           },
         ]),
       ),

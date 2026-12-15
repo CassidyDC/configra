@@ -47,6 +47,7 @@ import type { ToolDefinition } from "../components/tools/types.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
 import type { SavedConfig } from "../schemas/config.js";
 import { scopedName } from "./workspaces.js";
+import { isSchemeName } from "./xcode.js";
 
 /**
  * Selection values supplied on the command line or by the wizard, before validation.
@@ -71,6 +72,9 @@ export interface SelectionInput {
 
   /** The virtual environment pip installs into. An empty value clears the saved one. */
   pythonEnvironment?: string;
+
+  /** The scheme the Xcode build builds. An empty value clears the saved one. */
+  xcodeScheme?: string;
 }
 
 export interface NormalizeResult {
@@ -546,6 +550,15 @@ export function normalizeSelections(
   }
 
   const python = pythonSelections(input, saved?.python, diagnostics);
+  const scheme = input.xcodeScheme ?? saved?.xcode?.scheme ?? "";
+
+  if (scheme !== "" && !isSchemeName(scheme)) {
+    diagnostics.push({
+      code: "SELECTION_INVALID_XCODE_SCHEME",
+      severity: "error",
+      message: `The Xcode scheme ${JSON.stringify(scheme)} goes into the generated scripts, so it must start with a letter or digit and hold only letters, digits, spaces, ".", "_", "-", "+", "(", and ")". Rename the scheme in Xcode.`,
+    });
+  }
 
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     return { diagnostics };
@@ -583,6 +596,7 @@ export function normalizeSelections(
         scanDirectories: { remove: saved?.php?.scanDirectories?.remove ?? [] },
       },
       python,
+      xcode: scheme === "" ? {} : { scheme },
       wordpress: {
         ...(saved?.wordpress?.minimumVersion ? { minimumVersion: saved.wordpress.minimumVersion } : {}),
         packages: Object.fromEntries(Object.entries(wordpressPackages).filter(([path]) => namedPaths.includes(path))),
@@ -657,6 +671,10 @@ export function toSavedConfig(selections: Selections, schemaUrl: string): SavedC
 
   if (Object.keys(selections.python).length > 0) {
     config.python = selections.python;
+  }
+
+  if (selections.xcode.scheme !== undefined) {
+    config.xcode = selections.xcode;
   }
 
   const wordpress = {

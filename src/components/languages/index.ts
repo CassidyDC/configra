@@ -93,6 +93,15 @@ export const languages: Record<LanguageId, LanguageDefinition> = {
       community: "rustfmt's default style",
     },
   },
+  swift: {
+    id: "swift",
+    label: "Swift",
+    extensions: ["swift"],
+    uiExtensions: {},
+    standards: {
+      community: "swift-format's default rules",
+    },
+  },
 };
 
 /**

@@ -62,6 +62,11 @@ const pythonSchema = Type.Object(
   { additionalProperties: false },
 );
 
+const xcodeSchema = Type.Object(
+  { scheme: Type.Optional(Type.String({ description: "The shared Xcode scheme the xcodebuild tool builds." })) },
+  { additionalProperties: false },
+);
+
 const phpstanLevel = Type.Integer({ minimum: 0, maximum: 10 });
 const wordpressMinimumVersion = Type.String({ pattern: "^\\d+\\.\\d+(\\.\\d+)?$" });
 
@@ -93,6 +98,7 @@ const overridesSchema = Type.Object(
       ),
     ),
     python: Type.Optional(pythonSchema),
+    xcode: Type.Optional(xcodeSchema),
     wordpress: Type.Optional(
       Type.Object({ minimumVersion: Type.Optional(wordpressMinimumVersion) }, { additionalProperties: false }),
     ),
@@ -201,6 +207,7 @@ export const configSchema = Type.Object(
       ),
     ),
     python: Type.Optional(pythonSchema),
+    xcode: Type.Optional(xcodeSchema),
     wordpress: Type.Optional(
       Type.Object(
         {

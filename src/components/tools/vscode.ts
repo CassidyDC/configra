@@ -16,6 +16,7 @@ const ruffExtension = "charliermarsh.ruff";
 const phpcsExtension = "ValeryanM.vscode-phpsab";
 const goExtension = "golang.go";
 const rustExtension = "rust-lang.rust-analyzer";
+const swiftExtension = "swiftlang.swift-vscode";
 const pintExtension = "open-southeners.laravel-pint";
 
 /** The extension each tool's editor support comes from. */
@@ -36,6 +37,8 @@ const extensions: Partial<Record<ToolId, string>> = {
   "go-vet": goExtension,
   rustfmt: rustExtension,
   clippy: rustExtension,
+  "swift-format": swiftExtension,
+  swiftlint: "vknabel.vscode-swiftlint",
   actionlint: "GitHub.vscode-github-actions",
   "github-actions": "GitHub.vscode-github-actions",
 };
@@ -99,6 +102,7 @@ function editorSettings(setups: Setups): Array<[key: string[], value: JsonValue]
   for (const [tool, language, extension] of [
     ["gofmt", "go", goExtension],
     ["rustfmt", "rust", rustExtension],
+    ["swift-format", "swift", swiftExtension],
   ] as const) {
     if (uses(setups, tool)) {
       entries.push([[`[${language}]`, "editor.defaultFormatter"], extension]);

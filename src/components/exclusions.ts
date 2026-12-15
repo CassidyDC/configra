@@ -25,6 +25,21 @@ export const pythonExclusions = [".venv/", "venv/", "__pycache__/"];
 /** The directory Cargo builds into, which the Rust tools add to the defaults. */
 export const rustExclusions = ["target/"];
 
+/**
+ * What Xcode and Swift packages build into, and the files Xcode writes and formats itself, which the Swift tools
+ * add to the defaults. A saved exclusion can't hold a directory glob such as `*.xcodeproj/`.
+ */
+export const swiftExclusions = [
+  ".build/",
+  "DerivedData/",
+  "*.xcodeproj/",
+  "*.xcworkspace/",
+  "*.xcassets/",
+  "*.xcstrings",
+  "*.entitlements",
+  "Info.plist",
+];
+
 /** Characters a path segment may hold. A file-name glob may also hold `*`. */
 const segmentCharacters = /^[\p{L}\p{N} ._-]+$/u;
 
@@ -121,11 +136,12 @@ export function tsconfigExcludes(entries: readonly string[]): string[] {
  */
 export function pathPattern(entries: readonly string[]): string {
   const escape = (text: string) => text.replaceAll(/[.+?^${}()|[\]\\]/g, "\\$&");
-  const names = entries.filter((entry) => /^[^/].*\/$/.test(entry)).map((entry) => escape(entry.slice(0, -1)));
+  const glob = (text: string) => escape(text).replaceAll("*", "[^/]*");
+  const names = entries.filter((entry) => /^[^/].*\/$/.test(entry)).map((entry) => glob(entry.slice(0, -1)));
   const paths = entries.filter((entry) => entry.startsWith("/")).map((entry) => `^${escape(entry.slice(1))}`);
   const files = entries
     .filter((entry) => !entry.endsWith("/") && !/\.(?!pyi?$)[\p{L}\p{N}]+$/u.test(entry))
-    .map((entry) => `(^|/)${escape(entry).replaceAll("*", "[^/]*")}$`);
+    .map((entry) => `(^|/)${glob(entry)}$`);
 
   return [...(names.length > 0 ? [`(^|/)(${names.join("|")})/`] : []), ...paths, ...files].join("|");
 }

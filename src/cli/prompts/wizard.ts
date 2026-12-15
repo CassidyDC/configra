@@ -12,6 +12,7 @@ import { pythonTools } from "../../components/tools/python/shared.js";
 import { discover, suggestedPackages, wordpressCandidates } from "../../generator/discover.js";
 import { hookPreflight } from "../../generator/preflight.js";
 import { suggestInstaller } from "../../generator/python.js";
+import { sharedSchemes } from "../../generator/xcode.js";
 import { readPackageHeaders } from "../../generator/headers.js";
 import { isPackageFile, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";
 import { planWorkflow, type PlannedWorkflow, type WorkflowEnvironment } from "../../generator/workflow.js";
@@ -25,15 +26,7 @@ import { workflowRequest } from "../request.js";
 import { approve, settleConflicts, unresolvedConflicts } from "./approval.js";
 import { askAfterErrors } from "./plan-errors.js";
 import { canceled, type Prompter } from "./prompter.js";
-import {
-  asksStep,
-  needsInstaller,
-  presetDefaults,
-  reviseAnswer,
-  steps,
-  type Answers,
-  type Discovery,
-} from "./steps.js";
+import { asksStep, isSettled, presetDefaults, reviseAnswer, steps, type Answers, type Discovery } from "./steps.js";
 
 /**
  * What the wizard writes: just the config, the config and the tooling files, or both plus an install.
@@ -78,6 +71,7 @@ function plannedAnswers(planned: PlannedWorkflow): Answers | undefined {
     commitMessages: selections.commitMessages ?? "plain",
     agentCommits: selections.agentCommits ?? "on-request",
     python: selections.python ?? {},
+    xcode: selections.xcode ?? {},
     wordpress: selections.wordpress?.packages ?? {},
   };
 }
@@ -107,8 +101,9 @@ function answersToArgs(args: ParsedArgs, answers: Answers): ParsedArgs {
     commitMessages: answers.commitMessages,
     agentCommits: answers.agentCommits,
 
-    // An empty environment clears the saved one.
+    // An empty environment or scheme clears the saved one.
     pythonEnvironment: answers.python.environment ?? "",
+    xcodeScheme: answers.xcode.scheme ?? "",
     hasSelectionFlags: true,
     dryRun: false,
     install: false,
@@ -194,6 +189,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
       ...(environmentFound === undefined ? {} : { environment: environmentFound }),
       requirementsFile: developmentRequirements((path) => snapshot.exists(path)),
     },
+    schemes: sharedSchemes(snapshot),
   };
 
   const fallback: PresetId = (context.args.project as PresetId | undefined) ?? discovery.project;
@@ -201,8 +197,8 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
 
   prompter.intro(command === "init" ? "Set up Configra" : "Change the Configra setup");
 
-  for (const step of ["project", "packages", "nested", "layout", "customize", "python", "names"] as const) {
-    if (!asksStep(step, answers, discovery) || (step === "python" && !needsInstaller(answers, discovery))) {
+  for (const step of ["project", "packages", "nested", "layout", "customize", "python", "xcode", "names"] as const) {
+    if (!asksStep(step, answers, discovery) || isSettled(step, answers, discovery)) {
       continue;
     }
 

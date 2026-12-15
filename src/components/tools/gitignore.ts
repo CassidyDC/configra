@@ -3,6 +3,7 @@ import type { ResolvedSettings } from "../../contracts.js";
 import { composerTools } from "./php/shared.js";
 import { pythonTools } from "./python/shared.js";
 import { emptyContribution } from "./shared.js";
+import { swiftTools } from "./swift.js";
 import type { ToolDefinition } from "./types.js";
 import { viteOutput } from "./vite.js";
 import { wordpressOutput } from "./webpack.js";
@@ -62,11 +63,16 @@ function ignoreLines(settings: ResolvedSettings): string[] {
     );
   }
 
+  // Xcode's own state and every build, without `Package.resolved`, which pins the package versions.
+  if (tools.some((tool) => swiftTools.includes(tool))) {
+    lines.push("xcuserdata/", "*.xcuserstate", "DerivedData/", "build/", ".build/", "*.xcresult", ".swiftpm/xcode/");
+  }
+
   // The app's builds, and the frontend build that goes into them.
   if (settings.native.wails) {
     const { version, frontend } = settings.native.wails;
 
-    lines.push(...(version === 3 ? ["/bin/", "/.task/"] : ["/build/bin/"]), `/${frontend}/dist/`);
+    lines.push(...(version === 3 ? ["/bin/", "/.task/", "/.wails/"] : ["/build/bin/"]), `/${frontend}/dist/`);
   }
 
   if (tools.includes("lefthook")) {

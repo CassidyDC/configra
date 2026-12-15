@@ -1,4 +1,5 @@
 import type { PresetId } from "../../contracts.js";
+import { macosAppProject } from "./macos-app.js";
 import { nextjsProject } from "./nextjs.js";
 import { nodeProject } from "./node.js";
 import { laravelProject } from "./laravel.js";
@@ -27,6 +28,7 @@ export const projects: Record<PresetId, ProjectDefinition> = {
   rust: rustProject,
   tauri: tauriProject,
   wails: wailsProject,
+  "macos-app": macosAppProject,
   "wordpress-site": wordpressSiteProject,
   "wordpress-plugin": wordpressPluginProject,
   "wordpress-theme": wordpressThemeProject,

@@ -72,6 +72,9 @@ export const fakeRunner: ProcessRunner = {
       uv: "uv 0.13.15",
       go: "go version go1.27.5 linux/arm64",
       cargo: args.includes("fmt") ? "rustfmt 1.11.0-stable (20ddd01716 2026-11-25)" : "clippy 0.1.100 (20ddd01716)",
+      xcrun: "6.4.4",
+      xcodebuild: "Xcode 26.4\nBuild version 17E190",
+      swiftlint: "0.63.2",
     };
 
     // A virtual environment's own interpreter, and its pip.

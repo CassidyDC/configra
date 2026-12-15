@@ -291,6 +291,14 @@ export const options: OptionSpec[] = [
     defaultText: ".venv, venv, or the activated one",
   },
   {
+    name: "xcode-scheme",
+    type: "string",
+    placeholder: "<name>",
+    commands: workflow,
+    description: "Select the scheme the xcodebuild tool builds. Pass --xcode-scheme= to clear it.",
+    defaultText: "the only scheme the project shares",
+  },
+  {
     name: "interactive",
     type: "boolean",
     commands: workflow,
