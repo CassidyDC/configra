@@ -105,6 +105,13 @@ Git hooks
   pre-push    phpstan        node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
   commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode conventional {1}
 
+Prerequisites
+  node      ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra
+  npm       ok  11.6.0 (needs >=11.0.0)  for dependency installation, generated checks
+  git       ok  2.50.0 (needs >=2.0.0)  for Git hooks
+  php       ok  8.3.0 (needs >=7.4.0)  for PHP checks
+  composer  ok  2.8.0 (needs >=2.7.0)  for PHP tool installation
+
 Commands
   npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)
   composer update --no-scripts --no-interaction --no-progress  in .  (pass --install to run)

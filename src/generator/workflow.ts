@@ -153,6 +153,7 @@ export function emptyReport(): WorkflowReport {
     dependencies: { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] } },
     scripts: [],
     hooks: [],
+    prerequisites: [],
     commands: [],
     diagnostics: [],
   };
@@ -764,7 +765,7 @@ export function planWorkflow(
         },
       ]);
 
-      report.discovery = { ...discovery, prerequisites: [] };
+      report.discovery = discovery;
 
       return result;
     }
@@ -960,18 +961,19 @@ export function planWorkflow(
   }
 
   const requested = args.install || args.installHooks;
-  const prerequisites =
-    args.dryRun || requested ? checkPrerequisites(plannedTools(plan), environment.runner, root) : undefined;
+  const prerequisites = checkPrerequisites(plannedTools(plan), environment.runner, root);
 
-  if (requested && prerequisites) {
+  report.prerequisites = prerequisites;
+
+  if (requested) {
     const problems = preflight(root, plan, args, discovery.packageManagers, prerequisites, environment.runner);
 
     // A dry run reports what would stop the requested phases as the real run would, so it fails too.
     report.diagnostics.push(...problems);
   }
 
-  if (args.dryRun && prerequisites) {
-    report.discovery = { ...discovery, prerequisites };
+  if (args.dryRun) {
+    report.discovery = discovery;
   }
 
   const hasErrors = report.diagnostics.some((diagnostic) => diagnostic.severity === "error");

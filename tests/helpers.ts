@@ -6,6 +6,7 @@ import { afterEach, expect } from "vitest";
 import { run } from "../src/cli/main.js";
 import type { OutputDocument } from "../src/cli/output/document.js";
 import { canceled, type Canceled, type Prompter } from "../src/cli/prompts/prompter.js";
+import { minimums } from "../src/constants.js";
 import { outputSchema, versionSchema } from "../src/schemas/output.js";
 import { systemRunner, type ProcessRunner } from "../src/platform/process.js";
 
@@ -121,6 +122,21 @@ export function parseDocument(stdout: string): OutputDocument {
   expect(errors, "The JSON document doesn't match the output schema").toEqual([]);
 
   return document as OutputDocument;
+}
+
+/**
+ * Returns a dry run's document as the committed fixtures hold it: without the discovery report, and with the
+ * lowest supported Node.js as the version found, so every machine writes the same files.
+ */
+export function fixtureDocument(document: OutputDocument): OutputDocument {
+  const { discovery: _discovery, ...planned } = document;
+
+  return {
+    ...planned,
+    prerequisites: planned.prerequisites.map((prerequisite) =>
+      prerequisite.name === "node" ? { ...prerequisite, found: minimums.node, status: "ok" } : prerequisite,
+    ),
+  };
 }
 
 /**

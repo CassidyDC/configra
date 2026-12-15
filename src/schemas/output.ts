@@ -88,8 +88,8 @@ export type PlannedCommand = Static<typeof commandSchema>;
 
 const prerequisiteSchema = Type.Object(
   {
-    name: literals(["node", "npm", "git", "php", "composer", "lefthook"]),
-    required: Type.String(),
+    name: Type.String({ description: "The program, such as `node`, `composer`, or `actionlint`." }),
+    required: Type.String({ description: "The lowest version, such as `>=24.15.0`, or `any version`." }),
     found: Type.Union([Type.String(), Type.Null()]),
     status: literals(["ok", "missing", "unsupported"]),
     neededFor: Type.Array(Type.String()),
@@ -121,7 +121,6 @@ const discoverySchema = Type.Object(
     languages: Type.Array(literals(languageIds)),
     ui: Type.Array(literals(uiIds)),
     packageManagers: Type.Array(Type.String()),
-    prerequisites: Type.Array(prerequisiteSchema),
   },
   { additionalProperties: false },
 );
@@ -190,6 +189,7 @@ export const outputSchema = Type.Object(
     hooks: Type.Array(
       Type.Object({ hook: Type.String(), name: Type.String(), run: Type.String() }, { additionalProperties: false }),
     ),
+    prerequisites: Type.Array(prerequisiteSchema),
     commands: Type.Array(commandSchema),
     phases: Type.Optional(Type.Array(phaseSchema)),
     discovery: Type.Optional(discoverySchema),

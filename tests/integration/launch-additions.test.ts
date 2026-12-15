@@ -360,7 +360,7 @@ describe("PHP compatibility", () => {
     expect(read(root, "lefthook.yml")).toContain(
       "run: node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist -- {staged_files}",
     );
-    expect(preview.document.discovery?.prerequisites.map((entry) => entry.name)).toContain("composer");
+    expect(preview.document.prerequisites.map((entry) => entry.name)).toContain("composer");
   });
 
   it("checks a WordPress plugin against its header's PHP version with PHPCompatibilityWP", async () => {

@@ -11,6 +11,19 @@ export interface PackageChecks {
 }
 
 /**
+ * A program a tool's generated checks call that Configra never installs, such as `actionlint`.
+ */
+export interface ToolPrerequisite {
+  /** The executable, which prints its version when run with `args`. */
+  name: string;
+  args: string[];
+
+  /** The lowest version a generated command depends on, when there is one. */
+  minimum?: string;
+  neededFor: string;
+}
+
+/**
  * A tool Configra can configure, with its renderer.
  */
 export interface ToolDefinition {
@@ -26,6 +39,9 @@ export interface ToolDefinition {
 
   /** The tool is set up only when it's selected by name, so the default tool list leaves it out. */
   optIn?: boolean;
+
+  /** Programs the developer installs, which every run reports and the generated checks fail without. */
+  prerequisites?: ToolPrerequisite[];
 
   /**
    * Says why the tool has nothing to check in these settings, such as PHP checks in a WordPress site with

@@ -16,7 +16,7 @@ import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output/document.js";
 import { createStyle, renderText } from "../../src/cli/output/text.js";
 import { devellaPackages, devellaSelections, devellaSite, pluginFile, siteWith } from "../fixtures/wordpress.js";
-import { fakeRunner, parseDocument, tempProject, writeFiles } from "../helpers.js";
+import { fakeRunner, fixtureDocument, parseDocument, tempProject, writeFiles } from "../helpers.js";
 
 const scenariosRoot = fileURLToPath(new URL("../scenarios/", import.meta.url));
 const update = process.env.UPDATE_EXAMPLES === "1";
@@ -319,7 +319,7 @@ describe("existing-project scenarios", () => {
   it.each(scenarios)("$name matches its plan and preview snapshots", async (scenario) => {
     const { caller } = await prepare(scenario);
     const { document } = await cli(caller, scenario.run, ["--dry-run"]);
-    const { discovery: _discovery, ...planned } = document;
+    const planned = fixtureDocument(document);
     const expected = new Map([
       ["plan.json", `${JSON.stringify(planned, null, 2)}\n`],
       ["preview.txt", renderText(planned, createStyle(false), "project")],
