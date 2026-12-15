@@ -37,7 +37,7 @@ const examples: Array<{
   {
     name: "node-vue-typescript",
     description:
-      "TypeScript, SCSS, and Vue with the opt-in tools: the type check with vue-tsc, Stylelint for SCSS, and commitlint.",
+      "TypeScript, SCSS, and Vue with the opt-in tools: the type check with vue-tsc, Stylelint for SCSS, commitlint, and VS Code.",
     selections: {
       version: 1,
       project: "node",
@@ -54,6 +54,7 @@ const examples: Array<{
         "stylelint-scss",
         "lefthook",
         "commitlint",
+        "vscode",
       ],
     },
     files: {

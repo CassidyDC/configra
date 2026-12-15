@@ -18,6 +18,7 @@
     "tsc",
     "stylelint-scss",
     "lefthook",
-    "commitlint"
+    "commitlint",
+    "vscode"
   ]
 }

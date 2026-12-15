@@ -214,7 +214,7 @@ export const options: OptionSpec[] = [
     placeholder: "<ids>",
     commands: workflow,
     description:
-      "Add the comma-separated tools to the tool list, such as the opt-in tsc, stylelint-scss, php-compatibility, and commitlint.",
+      "Add the comma-separated tools to the tool list, such as the opt-in tsc, stylelint-scss, php-compatibility, commitlint, and vscode.",
     values: toolIds,
   },
   {

@@ -25,6 +25,7 @@ import { prettierTool } from "./tools/prettier.js";
 import { stylelintScssTool, stylelintTool } from "./tools/stylelint.js";
 import { tscTool } from "./tools/tsc.js";
 import type { ToolDefinition } from "./tools/types.js";
+import { vscodeTool } from "./tools/vscode.js";
 import { uis } from "./ui/index.js";
 
 export const projects: Record<PresetId, ProjectDefinition> = {
@@ -53,6 +54,7 @@ export const tools = {
   phpstan: phpstanTool,
   lefthook: lefthookTool,
   commitlint: commitlintTool,
+  vscode: vscodeTool,
 } satisfies Record<ToolId, ToolDefinition>;
 
 /** Tools every setup gets unless the selection removes them. */

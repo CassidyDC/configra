@@ -85,17 +85,17 @@ describe.concurrent("a generated project passes its own checks", () => {
     await generateAndCheck(caller, root, { version: 1, project: "node", formatting });
   });
 
-  it.each(settings)("with the type check and %s", { timeout: 120_000 }, async (_name, formatting) => {
+  it.each(settings)("with the type check, VS Code, and %s", { timeout: 120_000 }, async (_name, formatting) => {
     const { caller, root } = cachedProject({
       "README.md": "# Project\n\nA sample project.\n",
       // A source file that every formatting setting leaves alone.
       "src/index.ts": "export function noop(): void {}\n",
     });
 
-    // The starter tsconfig.json is the project's file, so it has to pass the project's own formatting.
+    // The starter tsconfig.json and the .vscode files are the project's, so they have to pass its formatting.
     await generateAndCheck(caller, root, { version: 1, project: "node", languages: ["typescript"], formatting }, [
       "--add-tools",
-      "tsc",
+      "tsc,vscode",
     ]);
   });
 

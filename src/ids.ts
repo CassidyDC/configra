@@ -45,6 +45,7 @@ export const toolIds = [
   "phpstan",
   "lefthook",
   "commitlint",
+  "vscode",
 ] as const;
 
 export type ToolId = (typeof toolIds)[number];
