@@ -75,11 +75,14 @@ export function recordStagedRun(root: string, staged: string[]): Map<string, str
     throw new Error(`lefthook run pre-commit failed: ${run.stdout}${run.stderr}`);
   }
 
+  // Only the native call expands a Windows short name such as `RUNNER~1`, which the temporary directory's
+  // path can hold and the directory Lefthook runs a command in doesn't.
+  const projectRoot = realpathSync.native(root);
   const seen = new Map<string, string[]>();
 
   for (const line of existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []) {
     const entry = JSON.parse(line) as { check: string; cwd: string; files: string[] };
-    const directory = relative(realpathSync(root), realpathSync(entry.cwd)).replaceAll("\\", "/") || ".";
+    const directory = relative(projectRoot, realpathSync.native(entry.cwd)).replaceAll("\\", "/") || ".";
 
     seen.set(
       `${directory}: ${entry.check}`,
