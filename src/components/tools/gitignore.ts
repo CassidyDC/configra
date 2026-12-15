@@ -1,6 +1,7 @@
-import { runDirectory } from "../../constants.js";
+import { environmentNames, runDirectory } from "../../constants.js";
 import type { ResolvedSettings } from "../../contracts.js";
 import { composerTools } from "./php/shared.js";
+import { pythonTools } from "./python/shared.js";
 import { emptyContribution } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 import { viteOutput } from "./vite.js";
@@ -12,10 +13,22 @@ import { wordpressOutput } from "./webpack.js";
 function ignoreLines(settings: ResolvedSettings): string[] {
   const { tools } = settings;
   // A run killed between a write and its rename leaves a temporary file, which the next run removes.
+  const usesPython = tools.some((tool) => pythonTools.includes(tool));
   const lines = ["node_modules/", `${runDirectory}/`, "*.configra-tmp"];
 
-  if (tools.includes("eslint") || tools.includes("phpcs") || tools.includes("phpstan")) {
+  if (tools.includes("eslint") || tools.includes("phpcs") || tools.includes("phpstan") || usesPython) {
     lines.push(".cache/");
+  }
+
+  if (usesPython) {
+    const { environment } = settings.python;
+    const isOwn = environment === undefined || environment.startsWith("../") || environmentNames.includes(environment);
+
+    lines.push("__pycache__/", "*.py[cod]", ...environmentNames.map((name) => `${name}/`));
+
+    if (!isOwn) {
+      lines.push(`/${environment}/`);
+    }
   }
 
   // Anchor Composer's directories to the root, so a plugin's or theme's own `vendor/` stays tracked.

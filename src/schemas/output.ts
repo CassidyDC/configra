@@ -82,7 +82,7 @@ export type Proposal = Static<typeof proposalSchema>;
 const commandSchema = Type.Object(
   {
     phase: literals(["install", "activate-hooks"]),
-    manager: Type.Optional(literals(["npm", "composer"])),
+    manager: Type.Optional(literals(["npm", "composer", "uv", "pip"])),
     executable: Type.String(),
     args: Type.Array(Type.String()),
     cwd: Type.String({ description: "The working directory, relative to the project root." }),
@@ -120,7 +120,7 @@ const discoverySchema = Type.Object(
     }),
     packages: Type.Array(Type.String(), {
       description:
-        "Directories below the root that hold a package.json or composer.json of their own, which the nested layout can set up as packages.",
+        "Directories below the root that hold a package.json, composer.json, pyproject.toml, setup.py, or manage.py of their own, which the nested layout can set up as packages.",
     }),
     workspaces: Type.Array(Type.Object({ name: Type.String(), path: Type.String() }, { additionalProperties: false }), {
       description:
@@ -140,6 +140,7 @@ export type DiscoveryReport = Static<typeof discoverySchema>;
 const dependencyChangesSchema = Type.Object({
   npm: Type.Object({ add: Type.Record(Type.String(), Type.String()), remove: Type.Array(Type.String()) }),
   composer: Type.Object({ add: Type.Record(Type.String(), Type.String()), remove: Type.Array(Type.String()) }),
+  python: Type.Object({ add: Type.Record(Type.String(), Type.String()), remove: Type.Array(Type.String()) }),
 });
 
 /** Dependencies a plan adds or removes, by package manager. */
@@ -165,7 +166,7 @@ export type ScriptSummary = Static<typeof scriptSchema>;
 const phaseSchema = Type.Object(
   {
     phase: literals(["apply", "install", "activate-hooks"]),
-    manager: Type.Optional(literals(["npm", "composer"])),
+    manager: Type.Optional(literals(["npm", "composer", "uv", "pip"])),
     status: literals(["done", "skipped", "failed"]),
     message: Type.Optional(Type.String()),
     cwd: Type.Optional(
@@ -228,12 +229,14 @@ export const versionSchema = Type.Object(
         npm: Type.String(),
         php: Type.String(),
         composer: Type.String(),
+        python: Type.String(),
+        uv: Type.String(),
         git: Type.String(),
       },
       {
         additionalProperties: false,
         description:
-          "The lowest version of each program the generated checks and their installs support, such as 24.15.0. PHP and Composer are needed only for the PHP tools.",
+          "The lowest version of each program the generated checks and their installs support, such as 24.15.0. PHP and Composer are needed only for the PHP tools, Python only for the Python tools, and uv only when it installs them.",
       },
     ),
   },

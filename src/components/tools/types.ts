@@ -16,7 +16,7 @@ export interface PackageChecks {
   /** The package's directory, relative to the project root. */
   path: string;
   settings: ResolvedSettings;
-  plan: { checks: ResolvedCheck[]; scripts: ScriptSummary[]; managedPackages: { npm: string[] } };
+  plan: { checks: ResolvedCheck[]; scripts: ScriptSummary[]; managedPackages: { npm: string[]; python: string[] } };
 
   /** Set for an npm workspace of the project, whose npm packages the project's install covers. */
   workspace?: boolean;
@@ -53,6 +53,9 @@ export interface ProjectContext {
 
   /** The files the tools before this one contribute. */
   files: readonly FileContribution[];
+
+  /** The project's own configuration files that the tools before this one add a setting to, such as `ruff.toml`. */
+  settingFiles: readonly string[];
 }
 
 /**

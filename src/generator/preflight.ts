@@ -4,11 +4,13 @@
 
 import { join, resolve } from "node:path";
 import { projects } from "../components/registry.js";
-import { composerInstallerPlugin, highestVersion, minimums } from "../constants.js";
-import type { Diagnostic, DiagnosticCode, Prerequisite, ToolId } from "../contracts.js";
+import { pythonPackageTools } from "../components/tools/python/shared.js";
+import { composerInstallerPlugin, configPath, environmentNames, highestVersion, minimums } from "../constants.js";
+import type { Diagnostic, DiagnosticCode, Prerequisite, PythonInstaller, ToolId } from "../contracts.js";
 import { error, type Wording } from "../diagnostics.js";
 import { findGitRoot } from "../platform/git.js";
 import { enclosingWorkspaceRoot, installedBinary } from "../platform/package-managers/npm.js";
+import { findEnvironment } from "../platform/package-managers/python.js";
 import type { ProcessRunner } from "../platform/process.js";
 import { diskReader } from "../platform/project.js";
 import { checkPrerequisites } from "./discover.js";
@@ -138,9 +140,66 @@ export function preflight(
     }
   }
 
+  if (request.install) {
+    diagnostics.push(...pythonPreflight(root, plan, find));
+  }
+
   if (request.installHooks) {
     diagnostics.push(...hookPreflight(root, plan, request.install, runner, find("git")));
   }
+
+  return diagnostics;
+}
+
+/**
+ * Checks that the Python tools can be installed in the project and its nested packages: a chosen installer,
+ * the program itself, and for pip a virtual environment.
+ */
+function pythonPreflight(root: string, plan: Plan, find: (name: string) => Prerequisite | undefined): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const owners = [{ path: ".", plan }, ...plan.packages].filter(({ plan: owner }) =>
+    owner.tools.some((tool) => pythonPackageTools.includes(tool)),
+  );
+  const uses = (installer: PythonInstaller) => owners.some((owner) => owner.plan.python.installer === installer);
+
+  for (const { path, plan: owner } of owners) {
+    const { installer, environment } = owner.python;
+    const where = path === "." ? "This project" : path;
+
+    if (installer === undefined) {
+      const problem = `${where} doesn't say whether uv or pip installs its Python packages.`;
+
+      diagnostics.push({
+        code: "INSTALL_PYTHON_INSTALLER_UNSELECTED",
+        severity: "error",
+        path,
+        message: `${problem} ${path === "." ? "Pass --python-installer uv or --python-installer pip" : `Set overrides["${path}"].python.installer in ${configPath} to uv or pip`}, or run without --install.`,
+        wizard: `${problem} ${path === "." ? 'Choose one under "Python installer"' : `Set overrides["${path}"].python.installer in ${configPath} to uv or pip`}, or choose Generate files.`,
+      });
+    } else if (installer === "pip" && findEnvironment(join(root, path), environment) === undefined) {
+      const problem =
+        environment === undefined
+          ? `${where} has no virtual environment in ${environmentNames.join(" or ")}, and none is activated.`
+          : `${environment} isn't a virtual environment.`;
+
+      diagnostics.push({
+        code: "INSTALL_PYTHON_ENVIRONMENT_MISSING",
+        severity: "error",
+        path,
+        message: `${problem} pip installs only into an existing one. Create it with \`python3 -m venv ${environment ?? ".venv"}\`, name another with --python-environment, or run without --install.`,
+        wizard: `${problem} Create it with \`python3 -m venv ${environment ?? ".venv"}\`, name another under "Python installer", or choose Generate files.`,
+      });
+    }
+  }
+
+  const missing = [
+    ...(uses("uv") ? [find("uv")] : []),
+    ...(uses("pip") && diagnostics.length === 0 ? [find("python"), find("pip")] : []),
+  ];
+
+  diagnostics.push(
+    ...missing.flatMap((prerequisite) => prerequisiteError(prerequisite, "Installing the Python tools") ?? []),
+  );
 
   return diagnostics;
 }

@@ -9,6 +9,7 @@ import type {
   LanguageId,
   LayoutId,
   PresetId,
+  PythonInstaller,
   StandardId,
   ToolId,
   UiId,
@@ -40,6 +41,7 @@ export type {
   PlannedCommand,
   Prerequisite,
   PresetId,
+  PythonInstaller,
   Severity,
   StandardId,
   ToolId,
@@ -77,6 +79,15 @@ export interface WordPressPackageSettings {
 }
 
 /**
+ * How a project installs its Python tools: with uv, or with the pip of a virtual environment inside the
+ * project.
+ */
+export interface PythonSelections {
+  installer?: PythonInstaller;
+  environment?: string;
+}
+
+/**
  * The settings one package of a nested layout sets for itself. Everything it leaves out comes from the
  * nearest selected package that contains it, or from the project.
  */
@@ -88,6 +99,7 @@ export interface PackageOverrides {
   tools?: ToolId[];
   formatting?: Partial<FormatSettings>;
   php?: { targetVersion?: string; phpstanLevel?: number };
+  python?: PythonSelections;
   wordpress?: { minimumVersion?: string };
 }
 
@@ -124,6 +136,7 @@ export interface Selections {
   repositories: string[];
   formatting: Partial<FormatSettings>;
   php: { targetVersion?: string; phpstanLevel?: number; scanDirectories: { remove: string[] } };
+  python: PythonSelections;
   wordpress: { minimumVersion?: string; packages: Record<string, WordPressPackageSettings> };
   decisions: Record<string, "retain">;
 }
@@ -190,7 +203,7 @@ export interface ManifestFieldContribution {
 }
 
 /**
- * A key Configra sets in a shared JSON file with comments, such as `.vscode/settings.json`, or one item it
+ * A key Configra sets in a shared file, such as `.vscode/settings.json` or `pyproject.toml`, or one item it
  * adds to an array there.
  */
 export type SettingContribution = {
@@ -199,8 +212,17 @@ export type SettingContribution = {
 
   /** The key path, such as `["[css]", "editor.defaultFormatter"]`. */
   key: string[];
+
+  /** The comments a new file starts with. Without it, the file holds only the settings. */
+  starter?: string;
 } & (
-  | { value: JsonValue; item?: undefined }
+  | {
+      value: JsonValue;
+      item?: undefined;
+
+      /** Set the value only when the file has none, and leave it to the project from then on. */
+      fill?: true;
+    }
   | {
       /** The item added to the array at `key`. */
       item: string;
@@ -271,6 +293,52 @@ export interface Contribution {
   settings: SettingContribution[];
   competing: CompetingConfig[];
   diagnostics: Diagnostic[];
+}
+
+/**
+ * What a directory says about its Python setup.
+ */
+export interface PythonSettings {
+  /** What installs the tools. Without one, Configra configures them and declares nothing. */
+  installer?: PythonInstaller;
+
+  /** The selected virtual environment, for pip, relative to the directory. */
+  environment?: string;
+
+  /** The development requirements file pip reads, which the project has or Configra creates. */
+  requirementsFile: string;
+
+  /** Every requirements file a development setup installs, with the project's own packages first. */
+  requirements: string[];
+
+  /** Whether the project's own packages are only in `pyproject.toml`, so pip needs the project to install them. */
+  installsProject: boolean;
+
+  /** The packages a development setup already installs from the project's own declarations. */
+  declared: string[];
+
+  /** The packages the project declares in a group or extra that a development setup leaves out. */
+  declaredElsewhere: string[];
+
+  /** Whether `pyproject.toml` describes a project, which uv needs. */
+  hasProjectTable: boolean;
+
+  /** The name a new project table gets. */
+  projectName: string;
+
+  /** The lowest Python version the project supports, such as `3.12`, or the default when it names none. */
+  version: string;
+  namesVersion: boolean;
+
+  /** The file that configures Ruff, and the table its settings are in. */
+  ruffConfig: { path: string; table: string[] };
+
+  /** The file that configures mypy, when there is one, and whether it names what to check. */
+  mypyConfig?: { path: string; namesFiles: boolean };
+
+  /** Django's `manage.py`, and the settings module it names. */
+  manage?: string;
+  djangoSettings?: string;
 }
 
 /**
@@ -348,6 +416,9 @@ export interface ResolvedSettings {
 
   /** Composer's vendor and bin directories from composer.json, relative to the project root. */
   composerDirectories: { vendor: string; bin: string };
+
+  /** The directory's Python setup. */
+  python: PythonSettings;
 
   /** Glob prefixes for check scopes: `**\/` for the whole project, a directory path, or `` for root files only. */
   scopePrefixes: string[];

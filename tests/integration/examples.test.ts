@@ -187,6 +187,61 @@ const examples: Array<{
     },
   },
   {
+    name: "python",
+    description:
+      "A Python package that uv installs, with the opt-in mypy, VS Code, GitHub Actions workflow, and AGENTS.md guide.",
+    selections: {
+      version: 1,
+      project: "python",
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "ruff",
+        "mypy",
+        "lefthook",
+        "vscode",
+        "github-actions",
+        "agents-md",
+      ],
+    },
+    files: {
+      "pyproject.toml":
+        '[project]\nname = "billing"\nversion = "1.2.0"\nrequires-python = ">=3.13"\ndependencies = [\n    "httpx>=0.28",\n]\n\n[dependency-groups]\ndev = [\n    "pytest>=9.0", # The test runner\n]\n\n# The package is in src/billing.\n[build-system]\nrequires = ["uv_build>=0.9,<1"]\nbuild-backend = "uv_build"\n',
+      "src/billing/__init__.py": "",
+    },
+  },
+  {
+    name: "django",
+    description:
+      "A Django project that pip installs, with the opt-in mypy, which loads django-stubs, and a GitHub Actions workflow.",
+    selections: {
+      version: 1,
+      project: "django",
+      python: { installer: "pip" },
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "ruff",
+        "mypy",
+        "django-check",
+        "lefthook",
+        "github-actions",
+      ],
+    },
+    files: {
+      "manage.py":
+        '#!/usr/bin/env python\nimport os\nimport sys\n\nif __name__ == "__main__":\n    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "shop.settings")\n\n    from django.core.management import execute_from_command_line\n\n    execute_from_command_line(sys.argv)\n',
+      "shop/settings.py": 'SECRET_KEY = "development"\n',
+      "requirements.txt": "Django~=6.0\n",
+    },
+  },
+  {
     name: "node-wordpress-javascript",
     description: "JavaScript with the WordPress standard and WordPress formatting.",
     selections: { version: 1, project: "node", standards: { javascript: "wordpress" } },

@@ -38,6 +38,10 @@
     "composer": {
       "add": {},
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [

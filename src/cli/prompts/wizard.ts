@@ -8,13 +8,16 @@ import { resolve } from "node:path";
 import { configPath } from "../../constants.js";
 import type { CommandName, ConflictAction, PresetId } from "../../contracts.js";
 import { projects } from "../../components/registry.js";
+import { pythonTools } from "../../components/tools/python/shared.js";
 import { discover, wordpressCandidates } from "../../generator/discover.js";
 import { hookPreflight } from "../../generator/preflight.js";
+import { suggestInstaller } from "../../generator/python.js";
 import { readPackageHeaders } from "../../generator/headers.js";
 import { isPackageFile, suggestPrefix, suggestTextDomain } from "../../generator/wordpress.js";
 import { planWorkflow, type PlannedWorkflow, type WorkflowEnvironment } from "../../generator/workflow.js";
 import { presetIds } from "../../ids.js";
 import { Snapshot } from "../../platform/filesystem.js";
+import { developmentRequirements, findEnvironment } from "../../platform/package-managers/python.js";
 import type { ParsedArgs } from "../args.js";
 import { buildDocument } from "../output/document.js";
 import { renderText, type Style } from "../output/text.js";
@@ -22,7 +25,15 @@ import { workflowRequest } from "../request.js";
 import { approve, settleConflicts, unresolvedConflicts } from "./approval.js";
 import { askAfterErrors } from "./plan-errors.js";
 import { canceled, type Prompter } from "./prompter.js";
-import { asksStep, presetDefaults, reviseAnswer, steps, type Answers, type Discovery } from "./steps.js";
+import {
+  asksStep,
+  needsInstaller,
+  presetDefaults,
+  reviseAnswer,
+  steps,
+  type Answers,
+  type Discovery,
+} from "./steps.js";
 
 /**
  * What the wizard writes: just the config, the config and the tooling files, or both plus an install.
@@ -66,6 +77,7 @@ function plannedAnswers(planned: PlannedWorkflow): Answers | undefined {
     tools: selections.tools ?? [],
     commitMessages: selections.commitMessages ?? "plain",
     agentCommits: selections.agentCommits ?? "on-request",
+    python: selections.python ?? {},
     wordpress: selections.wordpress?.packages ?? {},
   };
 }
@@ -94,6 +106,9 @@ function answersToArgs(args: ParsedArgs, answers: Answers): ParsedArgs {
     toolsPassed: false,
     commitMessages: answers.commitMessages,
     agentCommits: answers.agentCommits,
+
+    // An empty environment clears the saved one.
+    pythonEnvironment: answers.python.environment ?? "",
     hasSelectionFlags: true,
     dryRun: false,
     install: false,
@@ -103,6 +118,11 @@ function answersToArgs(args: ParsedArgs, answers: Answers): ParsedArgs {
   // The answers already hold the tools that --add-tools and --remove-tools changed.
   delete selected.addTools;
   delete selected.removeTools;
+  delete selected.pythonInstaller;
+
+  if (answers.python.installer !== undefined) {
+    selected.pythonInstaller = answers.python.installer;
+  }
 
   return selected;
 }
@@ -131,15 +151,6 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
   const root = resolve(environment.cwd, context.args.cwd ?? ".");
   const snapshot = new Snapshot(root);
 
-  const discovery: Discovery = {
-    ...discover(snapshot),
-    candidatesUnder: (base) => wordpressCandidates(snapshot, base),
-    suggestNames: (path) => ({
-      textDomain: readPackageHeaders(snapshot, path).textDomain ?? suggestTextDomain(snapshot, path),
-      prefix: suggestPrefix(snapshot, path),
-    }),
-  };
-
   const decisions: Record<string, ConflictAction> = {};
   const rerun = command === "init" ? "configra init" : "configra update --interactive";
   const plan = (args: ParsedArgs) =>
@@ -160,13 +171,37 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
     return { kind: "failed", planned: first };
   }
 
+  const saved = plannedAnswers(first);
+  const found = discover(snapshot);
+
+  // A setup that left the installer open keeps it open until the wizard's question settles it.
+  const installer = suggestInstaller(
+    snapshot,
+    command === "init" || !saved?.tools.some((id) => pythonTools.includes(id)),
+  );
+  const environmentFound = findEnvironment(root, undefined, snapshot.reader);
+
+  const discovery: Discovery = {
+    ...found,
+    candidatesUnder: (base) => wordpressCandidates(snapshot, base),
+    suggestNames: (path) => ({
+      textDomain: readPackageHeaders(snapshot, path).textDomain ?? suggestTextDomain(snapshot, path),
+      prefix: suggestPrefix(snapshot, path),
+    }),
+    python: {
+      ...(installer === undefined ? {} : { installer }),
+      ...(environmentFound === undefined ? {} : { environment: environmentFound }),
+      requirementsFile: developmentRequirements((path) => snapshot.exists(path)),
+    },
+  };
+
   const fallback: PresetId = (context.args.project as PresetId | undefined) ?? discovery.project;
-  let answers = plannedAnswers(first) ?? presetDefaults(presetIds.includes(fallback) ? fallback : "node", discovery);
+  let answers = saved ?? presetDefaults(presetIds.includes(fallback) ? fallback : "node", discovery);
 
   prompter.intro(command === "init" ? "Set up Configra" : "Change the Configra setup");
 
-  for (const step of ["project", "packages", "nested", "layout", "customize", "names"] as const) {
-    if (!asksStep(step, answers, discovery)) {
+  for (const step of ["project", "packages", "nested", "layout", "customize", "python", "names"] as const) {
+    if (!asksStep(step, answers, discovery) || (step === "python" && !needsInstaller(answers, discovery))) {
       continue;
     }
 

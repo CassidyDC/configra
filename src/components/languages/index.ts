@@ -10,7 +10,9 @@ export interface LanguageDefinition {
 
   /** Extra extensions a UI selection adds to this language's scope. */
   uiExtensions: Partial<Record<UiId, string[]>>;
-  standards: Record<StandardId, string>;
+
+  /** The standards the language has, each with the rules it stands for. Every language has the community one. */
+  standards: { community: string } & Partial<Record<StandardId, string>>;
 }
 
 export const languages: Record<LanguageId, LanguageDefinition> = {
@@ -64,4 +66,21 @@ export const languages: Record<LanguageId, LanguageDefinition> = {
       wordpress: "WordPress Coding Standards",
     },
   },
+  python: {
+    id: "python",
+    label: "Python",
+    extensions: ["py", "pyi"],
+    uiExtensions: {},
+    standards: {
+      community: "Ruff's default rules with sorted imports",
+    },
+  },
 };
+
+/**
+ * Returns the standard a language starts with: the preset's, or the community one when the language doesn't
+ * have it.
+ */
+export function defaultStandard(language: LanguageId, preset: StandardId): StandardId {
+  return languages[language].standards[preset] === undefined ? "community" : preset;
+}

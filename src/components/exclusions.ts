@@ -19,6 +19,9 @@ export const defaultExclusions = [
   "*.min.css",
 ];
 
+/** The directories Python's environments and caches add, which the Python tools add to the defaults. */
+export const pythonExclusions = [".venv/", "venv/", "__pycache__/"];
+
 /** Characters a path segment may hold. A file-name glob may also hold `*`. */
 const segmentCharacters = /^[\p{L}\p{N} ._-]+$/u;
 
@@ -107,6 +110,21 @@ export function tsconfigExcludes(entries: readonly string[]): string[] {
   return entries
     .filter((entry) => entry.endsWith("/"))
     .map((entry) => (entry.startsWith("/") ? entry.slice(1, -1) : `**/${entry.slice(0, -1)}`));
+}
+
+/**
+ * Translates exclusions to one regular expression mypy matches against project-relative paths. A file-name
+ * glob for another language's files is left out.
+ */
+export function pathPattern(entries: readonly string[]): string {
+  const escape = (text: string) => text.replaceAll(/[.+?^${}()|[\]\\]/g, "\\$&");
+  const names = entries.filter((entry) => /^[^/].*\/$/.test(entry)).map((entry) => escape(entry.slice(0, -1)));
+  const paths = entries.filter((entry) => entry.startsWith("/")).map((entry) => `^${escape(entry.slice(1))}`);
+  const files = entries
+    .filter((entry) => !entry.endsWith("/") && !/\.(?!pyi?$)[\p{L}\p{N}]+$/u.test(entry))
+    .map((entry) => `(^|/)${escape(entry).replaceAll("*", "[^/]*")}$`);
+
+  return [...(names.length > 0 ? [`(^|/)(${names.join("|")})/`] : []), ...paths, ...files].join("|");
 }
 
 /**

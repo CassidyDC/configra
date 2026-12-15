@@ -6,6 +6,7 @@
 
 import type { Contribution, Diagnostic, ResolvedSettings } from "../../contracts.js";
 import { tools } from "../../components/registry.js";
+import { pythonPackages } from "../../components/tools/python/shared.js";
 import type { ToolDefinition, ToolPrerequisite } from "../../components/tools/types.js";
 import type { Snapshot } from "../../platform/filesystem.js";
 import type { DependencyChanges, ScriptSummary } from "../../schemas/output.js";
@@ -56,6 +57,9 @@ export function createPlan(input: PlanInput): Plan {
         programs,
         scripts: summary.map((script) => script.name),
         files: contributions.flatMap((contribution) => contribution.files),
+        settingFiles: contributions
+          .flatMap((contribution) => contribution.settings)
+          .flatMap((setting) => (setting.starter === undefined ? [] : [setting.path])),
       }),
     );
   }
@@ -120,6 +124,11 @@ export function createPlan(input: PlanInput): Plan {
     );
   }
 
+  const takeManifest = (manifest: ManifestPlan) => {
+    absorb(context, manifest);
+    mergeDependencies(dependencies, manifest.dependencies);
+  };
+
   for (const { path, lines, reason, rules } of lineFiles(contributions)) {
     desiredPaths.add(path);
     absorb(context, planLines(context, path, lines, reason, rules));
@@ -127,13 +136,8 @@ export function createPlan(input: PlanInput): Plan {
 
   for (const [path, contributed] of settingFiles(contributions)) {
     desiredPaths.add(path);
-    absorb(context, planSettings(context, path, contributed, "Settings for the selected tools"));
+    takeManifest(planSettings(context, path, contributed, "Settings for the selected tools"));
   }
-
-  const takeManifest = (manifest: ManifestPlan) => {
-    absorb(context, manifest);
-    mergeDependencies(dependencies, manifest.dependencies);
-  };
 
   const setting = settingFields(snapshot, settings);
 
@@ -194,6 +198,7 @@ export function createPlan(input: PlanInput): Plan {
 
   return {
     selections,
+    python: settings.python,
     tools: settings.tools,
     config,
     changes: context.changes.sort(byPath),
@@ -206,6 +211,7 @@ export function createPlan(input: PlanInput): Plan {
     managedPackages: {
       npm: managedNames(contributions, "package.json"),
       composer: managedNames(contributions, "composer.json"),
+      python: settings.python.installer === undefined ? [] : pythonPackages(settings).map(({ name }) => name),
     },
     writes: withNewFileLineEndings(mergeWrites(context.writes), snapshot, settings.formatting.endOfLine),
     state,

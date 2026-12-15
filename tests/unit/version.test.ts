@@ -19,7 +19,15 @@ describe("configra --version", () => {
     expect(JSON.parse(result.stdout)).toEqual({
       version: 1,
       configra: manifest.version,
-      minimums: { node: "24.15.0", npm: "11.0.0", php: "7.4.0", composer: "2.7.0", git: "2.0.0" },
+      minimums: {
+        node: "24.15.0",
+        npm: "11.0.0",
+        php: "7.4.0",
+        composer: "2.7.0",
+        git: "2.0.0",
+        python: "3.11.0",
+        uv: "0.8.0",
+      },
     });
   });
 });

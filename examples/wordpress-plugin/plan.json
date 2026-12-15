@@ -433,6 +433,10 @@
         "szepeviktor/phpstan-wordpress": "^2.0.4"
       },
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [

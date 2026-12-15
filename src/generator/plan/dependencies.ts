@@ -1,5 +1,6 @@
 /**
- * The dependency declarations in `package.json` and `composer.json` that the selected tools manage.
+ * The dependency declarations in `package.json` and `composer.json` that the selected tools manage, and the
+ * changes to every package manager's.
  */
 
 import semver from "semver";
@@ -27,7 +28,7 @@ export function managerOf(manifestPath: string): keyof DependencyChanges | undef
  * Returns dependency changes with nothing added or removed.
  */
 export function emptyDependencies(): DependencyChanges {
-  return { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] } };
+  return { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] }, python: { add: {}, remove: [] } };
 }
 
 /**
@@ -56,7 +57,7 @@ export function record(
  * Adds one planner's dependency changes to the running total.
  */
 export function mergeDependencies(total: DependencyChanges, changes: DependencyChanges): void {
-  for (const manager of ["npm", "composer"] as const) {
+  for (const manager of ["npm", "composer", "python"] as const) {
     Object.assign(total[manager].add, changes[manager].add);
     total[manager].remove.push(...changes[manager].remove);
   }
@@ -68,6 +69,7 @@ export function mergeDependencies(total: DependencyChanges, changes: DependencyC
 export function sortDependencies(changes: DependencyChanges): DependencyChanges {
   changes.npm.remove.sort();
   changes.composer.remove.sort();
+  changes.python.remove.sort();
 
   return changes;
 }

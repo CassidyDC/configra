@@ -59,6 +59,8 @@ export const diagnosticCatalog = {
   SELECTION_TOOLS_CONFLICT: "Two selected tools write the same files or scripts.",
   SELECTION_TOOL_NOTHING_TO_CHECK:
     "A selected tool has nothing to check, or the project doesn't meet its requirements, so it's saved but not set up.",
+  SELECTION_INVALID_PYTHON_ENVIRONMENT: "The selected Python environment isn't a directory path inside the project.",
+  SELECTION_PYTHON_ENVIRONMENT_UNUSED: "A Python environment is selected with uv, which manages its own.",
   SELECTION_PHP_VERSIONS_DIFFER: "The selected packages require different PHP versions.",
   SELECTION_WORDPRESS_VERSIONS_DIFFER: "The selected packages require different WordPress versions.",
   SELECTION_INVALID_EXCLUSION: "An exclusion isn't one of the accepted forms.",
@@ -71,6 +73,9 @@ export const diagnosticCatalog = {
   PLAN_PATH_UNREADABLE: "A path Configra reads can't be read.",
   PLAN_RETAINED_CONFIG_INCOMPATIBLE: "A retained competing config would replace Configra's.",
   PLAN_ENGINES_BELOW_MINIMUM: "`engines.node` allows a Node.js version the generated checks don't support.",
+  PLAN_PYTHON_INSTALLER_UNSELECTED:
+    "Configra can't tell how the project installs its Python packages, so it doesn't declare the Python tools.",
+  PLAN_PYTHON_BELOW_MINIMUM: "The project supports a Python version that a selected tool doesn't run on.",
   PLAN_VITE_WORDPRESS_VERSION: "The code supports a WordPress version without the script modules a Vite build needs.",
   PLAN_WORKFLOW_EMPTY: "The GitHub Actions workflow isn't generated, because no selected tool has a check to run.",
   PLAN_WORKFLOW_NOT_GIT_ROOT:
@@ -96,6 +101,8 @@ export const diagnosticCatalog = {
   INSTALL_PACKAGE_MANAGER_UNSUPPORTED: "The project uses a package manager other than npm.",
   INSTALL_OUTSIDE_SCOPE: "npm would install in an enclosing workspace root.",
   INSTALL_COMPOSER_PLUGIN_DENIED: "Composer would refuse the plugin that registers PHP_CodeSniffer standards.",
+  INSTALL_PYTHON_INSTALLER_UNSELECTED: "`--install` was passed without a choice between uv and pip.",
+  INSTALL_PYTHON_ENVIRONMENT_MISSING: "pip has no virtual environment to install the Python tools into.",
   INSTALL_FAILED: "Installing dependencies failed.",
   HOOKS_NOT_SELECTED: "`--install-hooks` was passed without the lefthook tool.",
   HOOKS_NO_REPOSITORY: "The project isn't in a Git repository.",

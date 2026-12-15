@@ -8,6 +8,7 @@ import type { FileContribution, ResolvedSettings } from "../../contracts.js";
 import { languages } from "../languages/index.js";
 import { projects } from "../projects/index.js";
 import { composerTools } from "./php/shared.js";
+import { installCommandText, pythonTools } from "./python/shared.js";
 import { emptyContribution } from "./shared.js";
 import type { PackageChecks, ProjectContext, ToolDefinition } from "./types.js";
 
@@ -136,6 +137,9 @@ function commands(settings: ResolvedSettings, scripts: readonly string[], instal
     ...(settings.tools.some((tool) => composerTools.includes(tool))
       ? [`${code("composer install --no-scripts")}: install the Composer packages.`]
       : []),
+    ...(settings.python.installer !== undefined && settings.tools.some((tool) => pythonTools.includes(tool))
+      ? [`${code(installCommandText(settings))}: install the Python packages.`]
+      : []),
     ...(settings.tools.includes("lefthook") ? [`${code("npx lefthook install")}: activate the Git hooks.`] : []),
     ...scriptPurposes
       .filter(([script]) => available.has(script))
@@ -149,11 +153,15 @@ function commands(settings: ResolvedSettings, scripts: readonly string[], instal
 /**
  * Renders which files are generated, and where to change them instead.
  */
-function generatedFiles(files: readonly FileContribution[], nested: boolean): string[] {
+function generatedFiles(
+  files: readonly FileContribution[],
+  settingFiles: readonly string[],
+  nested: boolean,
+): string[] {
   const outside = files
     .filter((file) => file.ownership === "file" && !file.path.startsWith(`${configraDirectory}/`))
     .map((file) => code(file.path));
-  const entries = files.filter((file) => file.ownership === "entry").map((file) => file.path);
+  const entries = [...files.filter((file) => file.ownership === "entry").map((file) => file.path), ...settingFiles];
 
   return list([
     `Configra generates ${sentence([...outside, `everything in ${code(`${configraDirectory}/`)} except ${code("config.json")}`])}. Don't edit those files by hand.`,
@@ -213,7 +221,7 @@ const managedNote = [
  */
 function renderGuide(
   settings: ResolvedSettings,
-  { packages, scripts, files }: ProjectContext,
+  { packages, scripts, files, settingFiles }: ProjectContext,
   note: readonly string[],
 ): string {
   const nested = packages.flatMap((item) => {
@@ -242,7 +250,7 @@ function renderGuide(
     "",
     "## Generated files",
     "",
-    ...generatedFiles(files, packages.length > 0),
+    ...generatedFiles(files, settingFiles, packages.length > 0),
     "",
     "## Commits",
     "",

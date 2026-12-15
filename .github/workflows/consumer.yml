@@ -38,11 +38,11 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-        # Pair the minimum supported Node.js, npm, PHP, and Composer, and then the latest of each.
+        # Pair the minimum supported Node.js, npm, PHP, Composer, Python, and uv, and then the latest of each.
         # The minimum Node.js bundles a newer npm than the minimum, which the job installs before the tests.
         versions:
-          - { node: 24.15.0, npm: 11.0.0, php: "7.4", composer: "composer:2.7.0" }
-          - { node: latest, php: "8.6", composer: "composer:v2" }
+          - { node: 24.15.0, npm: 11.0.0, php: "7.4", composer: "composer:2.7.0", python: "3.11", uv: 0.8.0 }
+          - { node: latest, php: "8.6", composer: "composer:v2", python: "3.x", uv: latest }
     env:
       CONFIGRA_EXPECT_PROGRAMS: "1"
     steps:
@@ -56,6 +56,13 @@ jobs:
           php-version: ${{ matrix.versions.php }}
           tools: ${{ matrix.versions.composer }}
           coverage: none
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.versions.python }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ matrix.versions.uv }}
+          enable-cache: false
       - run: npm ci --ignore-scripts
       - name: Install the minimum npm
         if: matrix.versions.npm

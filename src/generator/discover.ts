@@ -1,17 +1,27 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import semver from "semver";
 import { tools as registry } from "../components/registry.js";
 import { composerTools } from "../components/tools/php/shared.js";
 import type { ToolDefinition } from "../components/tools/types.js";
 import { minimums } from "../constants.js";
-import type { DiscoveryReport, LanguageId, Prerequisite, PresetId, ToolId, UiId } from "../contracts.js";
+import type {
+  DiscoveryReport,
+  LanguageId,
+  Prerequisite,
+  PresetId,
+  PythonInstaller,
+  ToolId,
+  UiId,
+} from "../contracts.js";
 import { toProjectPath, unsupportedPathCharacter, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
+import { environmentPython } from "../platform/package-managers/python.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
 import { detectRootPackage } from "./headers.js";
 import type { ProjectReader } from "../platform/project.js";
 import { languageIds } from "../ids.js";
 import { parseJson } from "../platform/json.js";
+import { detectPythonPreset } from "./python.js";
 import { matchWorkspaces, type Workspace } from "./workspaces.js";
 
 /** Directories the scanner never enters. Recursive checks treat them as out of scope too. */
@@ -28,6 +38,12 @@ export const skippedDirectories = new Set([
   "wp-admin",
   "wp-includes",
   "uploads",
+  ".venv",
+  "venv",
+  "__pycache__",
+  "site-packages",
+  ".tox",
+  ".nox",
 ]);
 
 const maxDepth = 6;
@@ -45,12 +61,14 @@ const languageByExtension: Record<string, LanguageId> = {
   css: "css",
   scss: "scss",
   php: "php",
+  py: "python",
+  pyi: "python",
 };
 
 const typeDependentExtensions = new Set(["js", "jsx", "ts", "tsx"]);
 
 /** The files that mark a directory as a package of its own, which the nested layout can set up. */
-const manifestNames = new Set(["package.json", "composer.json"]);
+const manifestNames = new Set(["package.json", "composer.json", "pyproject.toml", "setup.py", "manage.py"]);
 
 /**
  * What a bounded project scan found.
@@ -86,7 +104,14 @@ function scanProject(root: string, reader: ProjectReader): Scan {
   while (queue.length > 0 && seen < maxEntries) {
     const current = queue.shift() as { path: string; depth: number };
 
-    for (const entry of reader.list(current.path)) {
+    const entries = reader.list(current.path);
+
+    // A virtual environment can have any name.
+    if (entries.some((entry) => entry.name === "pyvenv.cfg")) {
+      continue;
+    }
+
+    for (const entry of entries) {
       seen += 1;
 
       if (entry.symlink) {
@@ -301,8 +326,9 @@ function dependsOn(snapshot: Snapshot, name: string): boolean {
 
 /**
  * Returns the preset a directory's manifests name: Laravel for an application that requires the framework,
- * Next.js for one that depends on it, a web frontend for one whose page Vite serves, PHP or Node.js for a directory with only that one's
- * manifest, and none when they don't settle it.
+ * Next.js for one that depends on it, a web frontend for one whose page Vite serves, Django for one with its
+ * `manage.py`, PHP, Python, or Node.js for a directory with only that one's manifest, and none when they don't
+ * settle it.
  */
 export function detectPackagePreset(snapshot: Snapshot): PresetId | undefined {
   const requires = readJson(snapshot, "composer.json")?.require;
@@ -320,9 +346,20 @@ export function detectPackagePreset(snapshot: Snapshot): PresetId | undefined {
     return "web-frontend";
   }
 
-  const php = snapshot.exists("composer.json");
+  const python = detectPythonPreset(snapshot);
 
-  return php === snapshot.exists("package.json") ? undefined : php ? "php" : "node";
+  // A Django project often has a package.json for its frontend, and its manage.py settles the preset.
+  if (python === "django") {
+    return python;
+  }
+
+  const named: PresetId[] = [
+    ...(snapshot.exists("composer.json") ? (["php"] as const) : []),
+    ...(snapshot.exists("package.json") ? (["node"] as const) : []),
+    ...(python === undefined ? [] : [python]),
+  ];
+
+  return named.length === 1 ? named[0] : undefined;
 }
 
 /**
@@ -372,8 +409,29 @@ export function discover(snapshot: Snapshot): DiscoveryReport {
 }
 
 /**
+ * One directory that runs Python tools, with its installer and its virtual environment.
+ */
+export interface PythonSetup {
+  directory: string;
+  installer?: PythonInstaller;
+  environment?: string;
+}
+
+/**
+ * Probes a program in each directory that needs it, and returns the version that fails the minimum, or the
+ * first one.
+ */
+function lowestVersion(found: readonly (string | null)[]): string | null {
+  return found.includes(null)
+    ? null
+    : ([...found].sort((a, b) => semver.compareLoose(semver.coerce(a) ?? "0.0.0", semver.coerce(b) ?? "0.0.0"))[0] ??
+        null);
+}
+
+/**
  * Checks the executables the generated checks and requested phases need. `minimumPhp` is the lowest PHP the
- * presets' own tools run on, when that's higher than Configra's minimum.
+ * presets' own tools run on, when that's higher than Configra's minimum, and `python` lists the setups that
+ * run Python tools.
  */
 export function checkPrerequisites(
   tools: readonly ToolId[],
@@ -381,6 +439,7 @@ export function checkPrerequisites(
   cwd: string,
   minimumPhp: string = minimums.php,
   nodeVersion: string = process.versions.node,
+  python: readonly PythonSetup[] = [],
 ): Prerequisite[] {
   const usesComposer = tools.some((tool) => composerTools.includes(tool));
   const usesPhp = usesComposer || tools.includes("php-lint");
@@ -417,6 +476,44 @@ export function checkPrerequisites(
       found: probeVersion(runner, "composer", ["--version", "--no-ansi"], cwd),
       neededFor: ["PHP tool installation"],
     });
+  }
+
+  if (python.some((setup) => setup.installer === "uv")) {
+    entries.push({
+      name: "uv",
+      minimum: minimums.uv,
+      found: probeVersion(runner, "uv", ["--version"], cwd),
+      neededFor: ["Python tool installation"],
+    });
+  }
+
+  // uv brings a Python of its own, and the other setups run on the one in their virtual environment.
+  const interpreted = python.filter((setup) => setup.installer !== "uv");
+
+  if (interpreted.length > 0) {
+    const probe = ({ directory, environment }: PythonSetup, ...args: string[]) =>
+      environment === undefined
+        ? null
+        : probeVersion(runner, resolve(directory, environmentPython(environment)), args, directory);
+
+    entries.push({
+      name: "python",
+      minimum: minimums.python,
+      found: lowestVersion(interpreted.map((setup) => probe(setup, "--version"))),
+      neededFor: ["Python checks"],
+    });
+
+    if (interpreted.some((setup) => setup.installer === "pip")) {
+      entries.push({
+        name: "pip",
+        found: lowestVersion(
+          interpreted
+            .filter((setup) => setup.installer === "pip")
+            .map((setup) => probe(setup, "-m", "pip", "--version")),
+        ),
+        neededFor: ["Python tool installation"],
+      });
+    }
   }
 
   // Programs Configra never installs, which the tools that call them declare.

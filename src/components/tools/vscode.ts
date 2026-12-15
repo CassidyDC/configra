@@ -12,6 +12,7 @@ const settingsFile = ".vscode/settings.json";
 const extensionsFile = ".vscode/extensions.json";
 
 const prettierExtension = "esbenp.prettier-vscode";
+const ruffExtension = "charliermarsh.ruff";
 const phpcsExtension = "ValeryanM.vscode-phpsab";
 const pintExtension = "open-southeners.laravel-pint";
 
@@ -26,6 +27,9 @@ const extensions: Partial<Record<ToolId, string>> = {
   phpcs: phpcsExtension,
   pint: pintExtension,
   phpstan: "SanderRonde.phpstan-vscode",
+  ruff: ruffExtension,
+  mypy: "ms-python.mypy-type-checker",
+  "django-check": "ms-python.python",
   actionlint: "GitHub.vscode-github-actions",
   "github-actions": "GitHub.vscode-github-actions",
 };
@@ -36,7 +40,7 @@ const rootExtensions: readonly ToolId[] = ["phpcs", "pint", "phpstan"];
 /** VS Code's names for the files Prettier formats in every project. */
 const commonLanguages = ["json", "jsonc", "markdown", "yaml"];
 
-/** VS Code's names for the files of each language. PHP isn't Prettier's to format. */
+/** VS Code's names for the files of each language. PHP and Python aren't Prettier's to format. */
 const editorLanguages: Partial<Record<LanguageId, string>> = {
   javascript: "javascript",
   typescript: "typescript",
@@ -79,6 +83,11 @@ function editorSettings(setups: Setups): Array<[key: string[], value: JsonValue]
       entries.push([[`[${language}]`, "editor.defaultFormatter"], prettierExtension]);
       entries.push([[`[${language}]`, "editor.formatOnSave"], true]);
     }
+  }
+
+  if (uses(setups, "ruff")) {
+    entries.push([["[python]", "editor.defaultFormatter"], ruffExtension]);
+    entries.push([["[python]", "editor.formatOnSave"], true]);
   }
 
   // Pint is a formatter, so it goes first when both are selected.

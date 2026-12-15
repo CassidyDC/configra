@@ -25,6 +25,8 @@ export const minimums = {
   npm: "11.0.0",
   php: "7.4.0",
   composer: "2.7.0",
+  python: "3.11.0",
+  uv: "0.8.0",
   git: "2.0.0",
 } as const;
 
@@ -39,6 +41,15 @@ export function highestVersion(versions: readonly [string, ...string[]]): string
 
 /** The `engines.node` range a new `package.json` declares. */
 export const nodeEngineRange = ">=24.15";
+
+/** The virtual environment directories the Python checks and installs look for. */
+export const environmentNames = [".venv", "venv"];
+
+/**
+ * The command that installs a `uv` project's packages. It leaves the packages it doesn't know and the
+ * project itself alone, so it never runs the project's own build.
+ */
+export const uvSync = { executable: "uv", args: ["sync", "--inexact", "--no-install-project"] };
 
 /** The Composer plugin that registers PHP_CodeSniffer standards, which needs explicit permission to run. */
 export const composerInstallerPlugin = "dealerdirect/phpcodesniffer-composer-installer";

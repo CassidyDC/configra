@@ -41,7 +41,7 @@ function formatOption(option: OptionSpec): string[] {
 export function overviewHelp(version: string): string {
   const lines = [
     `Configra ${version}`,
-    "Generate editable linting, formatting, and Git hook configuration for Node.js, web frontend, PHP, Laravel, and WordPress projects.",
+    "Generate editable linting, formatting, and Git hook configuration for Node.js, web frontend, PHP, Laravel, WordPress, Python, and Django projects.",
     "",
     "Usage: configra <command> [options]",
     "",
@@ -52,7 +52,7 @@ export function overviewHelp(version: string): string {
     ...options.filter((option) => option.commands === "all").flatMap(formatOption),
     "",
     "Run `configra <command> --help` for a command's options and examples.",
-    "Generated checks need Node.js 24.15 and npm 11 or later, plus PHP 7.4 and Composer 2.7 or later for PHP tools.",
+    "Generated checks need Node.js 24.15 and npm 11 or later, plus PHP 7.4 and Composer 2.7 or later for PHP tools, and Python 3.11 with pip, or uv 0.8 or later, for Python tools.",
     "",
   ];
 

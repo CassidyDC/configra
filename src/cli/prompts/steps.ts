@@ -10,14 +10,17 @@ import type {
   LanguageId,
   LayoutId,
   PresetId,
+  PythonInstaller,
+  PythonSelections,
   StandardId,
   ToolId,
   UiId,
   WordPressPackageSettings,
 } from "../../contracts.js";
-import { languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
+import { defaultStandard, languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
+import { pythonPackageTools } from "../../components/tools/python/shared.js";
 import type { ToolDefinition } from "../../components/tools/types.js";
-import { defaultTools } from "../../generator/normalize.js";
+import { defaultTools, environmentPath } from "../../generator/normalize.js";
 import { isPackageFile, wordpressPackagePaths } from "../../generator/wordpress.js";
 import {
   agentCommitModes,
@@ -39,6 +42,9 @@ export type Discovery = DiscoveryReport & {
 
   /** Suggests a selected directory's text domain and prefix from its headers and name. */
   suggestNames: (path: string) => Required<WordPressPackageSettings>;
+
+  /** What the project's files say about its Python setup: its installer, its virtual environment, and where pip reads. */
+  python: PythonSelections & { requirementsFile: string };
 };
 
 /**
@@ -54,6 +60,7 @@ export interface Answers {
   tools: ToolId[];
   commitMessages: CommitMessageMode;
   agentCommits: AgentCommitMode;
+  python: PythonSelections;
   wordpress: Record<string, WordPressPackageSettings>;
 }
 
@@ -63,6 +70,7 @@ export type StepId =
   | "nested"
   | "layout"
   | "customize"
+  | "python"
   | "languages"
   | "ui"
   | "standards"
@@ -108,12 +116,32 @@ export function asksStep(step: StepId, answers: Answers, discovery: Discovery): 
     return !usesPackages && (discovery.packages.length > 0 || answers.packages.length > 0);
   }
 
+  if (step === "python") {
+    return answers.tools.some((tool) => pythonPackageTools.includes(tool));
+  }
+
+  if (step === "standards") {
+    return standardQuestions(answers.languages).length > 0;
+  }
+
   // Only AGENTS.md says when to commit.
   if (step === "agentCommits") {
     return answers.tools.includes("agents-md");
   }
 
   return step !== "layout" || offersLayout(answers);
+}
+
+/**
+ * Returns whether the Python installer still needs an answer, because neither the project's files nor an
+ * earlier answer settles it.
+ */
+export function needsInstaller(answers: Answers, discovery: Discovery): boolean {
+  return (
+    asksStep("python", answers, discovery) &&
+    answers.python.installer === undefined &&
+    discovery.python.installer === undefined
+  );
 }
 
 /**
@@ -177,23 +205,34 @@ export function presetDefaults(project: PresetId, discovery: Discovery): Answers
     layout: "single",
     languages: selectedLanguages,
     ui: ordered(preset.onlyUi ?? uiIds, [...preset.ui, ...discovery.ui]),
-    standards: Object.fromEntries(selectedLanguages.map((language) => [language, preset.standard])),
+    standards: Object.fromEntries(
+      selectedLanguages.map((language) => [language, defaultStandard(language, preset.standard)]),
+    ),
     tools: defaultTools(selectedLanguages, project),
     commitMessages: "plain",
     agentCommits: "on-request",
+    python: {},
     wordpress: {},
   };
 }
 
 /**
- * Groups the selected languages that share one standard question, such as JavaScript and TypeScript.
+ * Lists the standards a language can use.
+ */
+function standardsOf(language: LanguageId): StandardId[] {
+  return standardIds.filter((id) => languages[language].standards[id] !== undefined);
+}
+
+/**
+ * Groups the selected languages that share one standard question, such as JavaScript and TypeScript. A
+ * language with a single standard has no question.
  */
 function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
   const questions: LanguageId[][] = [];
   const asked = new Set<LanguageId>();
 
   for (const language of selected) {
-    if (asked.has(language)) {
+    if (asked.has(language) || standardsOf(language).length < 2) {
       continue;
     }
 
@@ -213,7 +252,7 @@ function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
 export const steps: Record<StepId, Step> = {
   project: {
     label: "Project preset",
-    dependents: ["packages", "nested", "layout", "customize", "names"],
+    dependents: ["packages", "nested", "layout", "customize", "python", "names"],
     async ask(answers, discovery, prompter) {
       const suggested = discovery.project;
 
@@ -237,6 +276,7 @@ export const steps: Record<StepId, Step> = {
             ...presetDefaults(project, discovery),
             commitMessages: answers.commitMessages,
             agentCommits: answers.agentCommits,
+            python: answers.python,
           };
     },
   },
@@ -381,7 +421,7 @@ export const steps: Record<StepId, Step> = {
   },
   languages: {
     label: "Languages",
-    dependents: ["standards", "tools", "names"],
+    dependents: ["standards", "tools", "python", "names"],
     async ask(answers, discovery, prompter) {
       const selected = await prompter.multiselect<LanguageId>({
         message: "Which languages should Configra check? Clear them all to keep only the universal tools.",
@@ -399,7 +439,10 @@ export const steps: Record<StepId, Step> = {
 
       const preset = projects[answers.project];
       const standards = Object.fromEntries(
-        selected.map((language) => [language, answers.standards[language] ?? preset.standard]),
+        selected.map((language) => [
+          language,
+          answers.standards[language] ?? defaultStandard(language, preset.standard),
+        ]),
       );
       const sameLanguages = selected.join() === answers.languages.join();
 
@@ -438,10 +481,10 @@ export const steps: Record<StepId, Step> = {
 
         const standard = await prompter.select<StandardId>({
           message: `Which coding standard should ${group.map((id) => languages[id].label).join(" and ")} use?`,
-          choices: standardIds.map((id) => ({
+          choices: standardsOf(first).map((id) => ({
             value: id,
             label: id === "wordpress" ? "WordPress" : "Community",
-            hint: languages[first].standards[id],
+            hint: languages[first].standards[id] ?? "",
           })),
           initial: standards[first] ?? projects[answers.project].standard,
         });
@@ -458,7 +501,7 @@ export const steps: Record<StepId, Step> = {
   },
   tools: {
     label: "Tools",
-    dependents: ["names", "agentCommits"],
+    dependents: ["python", "names", "agentCommits"],
     async ask(answers, _discovery, prompter) {
       const offered = offeredTools(answers.languages, answers.project);
 
@@ -482,6 +525,62 @@ export const steps: Record<StepId, Step> = {
         tools: ordered(toolIds, selected),
         ...(selected.includes("commitlint") ? { commitMessages: "conventional" as const } : {}),
       };
+    },
+  },
+  python: {
+    label: "Python installer",
+    async ask(answers, discovery, prompter) {
+      const { requirementsFile, environment: found } = discovery.python;
+      const current = answers.python.installer ?? discovery.python.installer;
+
+      const installer = await prompter.select<PythonInstaller | "later">({
+        message: "What installs this project's Python packages?",
+        choices: [
+          { value: "uv", label: "uv", hint: "declares the tools in pyproject.toml and locks them in uv.lock" },
+          {
+            value: "pip",
+            label: "pip",
+            hint: `declares the tools in ${requirementsFile} and installs into a virtual environment the project has`,
+          },
+
+          // A project whose installer is settled has nothing to leave open.
+          ...(current === undefined
+            ? [{ value: "later" as const, label: "Decide later", hint: "configures the tools without declaring them" }]
+            : []),
+        ],
+        initial: current ?? "uv",
+      });
+
+      if (installer === canceled) {
+        return canceled;
+      }
+
+      if (installer === "later") {
+        return answers;
+      }
+
+      // uv fills its own environment, and pip finds one in the usual directories without an answer.
+      if (installer === "uv" || (found !== undefined && answers.python.environment === undefined)) {
+        return { ...answers, python: { installer } };
+      }
+
+      const environment = await prompter.text({
+        message:
+          "Which virtual environment should pip install into? Leave it empty to use .venv, venv, or the activated one.",
+        initial: answers.python.environment ?? "",
+        validate: (value) =>
+          value.trim() === "" || environmentPath(value.trim()) !== undefined
+            ? undefined
+            : 'Use a directory inside the project whose path holds only letters, digits, spaces, ".", "_", and "-".',
+      });
+
+      if (environment === canceled) {
+        return canceled;
+      }
+
+      const path = environmentPath(environment.trim());
+
+      return { ...answers, python: { installer, ...(path === undefined ? {} : { environment: path }) } };
     },
   },
   names: {
@@ -593,8 +692,9 @@ export function answerSteps(answers: Answers, discovery: Discovery): StepId[] {
     ...(["packages", "nested", "layout"] as const).filter((step) => asksStep(step, answers, discovery)),
     "languages",
     "ui",
-    ...(answers.languages.length > 0 ? (["standards"] as const) : []),
+    ...(asksStep("standards", answers, discovery) ? (["standards"] as const) : []),
     "tools",
+    ...(asksStep("python", answers, discovery) ? (["python"] as const) : []),
     ...(needsNames(answers) ? (["names"] as const) : []),
     "commitMessages",
     ...(asksStep("agentCommits", answers, discovery) ? (["agentCommits"] as const) : []),
@@ -613,7 +713,10 @@ export async function askAgain(
   let current = answers;
 
   for (const next of [step, ...(steps[step].dependents ?? [])]) {
-    if (!asksStep(next, current, discovery)) {
+    if (
+      !asksStep(next, current, discovery) ||
+      (next === "python" && next !== step && !needsInstaller(current, discovery))
+    ) {
       continue;
     }
 

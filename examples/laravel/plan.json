@@ -343,6 +343,10 @@
         "larastan/larastan": "^3.16.0"
       },
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [

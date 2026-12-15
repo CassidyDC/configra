@@ -32,14 +32,14 @@ npm run typecheck     # Type-check source, tests, and scripts with tsc
 npm test              # Run the offline unit and integration tests with Vitest
 npm run test:coverage # Run the offline tests and report coverage in coverage/
 npm run test:smoke    # Build, pack, install into a clean consumer, and run the installed CLI
-npm run test:consumer # Install generated setups with npm and Composer and run their checks
+npm run test:consumer # Install generated setups with npm, Composer, uv, and pip and run their checks
 npm run test:vm       # Run test:smoke and test:consumer in fresh macOS and Ubuntu Tart VMs
-npm run test:vm -- ubuntu-minimum  # Run them on Ubuntu with PHP 7.4 and Composer 2.7.0
+npm run test:vm -- ubuntu-minimum  # Run them on Ubuntu with the lowest supported PHP, Composer, Python, and uv
 npm run test:vm -- macos-quickstart  # Run the README quickstart from the tarball in a macOS VM terminal
 npm run build         # Compile src/ to dist/ and copy runtime assets
 ```
 
-Run `npm run check` before committing. It runs `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test`. Run `npm run test:smoke` when a change affects the build, the packed files, or the CLI entry point. Run `npm run test:consumer` when a preset, tool renderer, or dependency set changes. Both install npm and Composer packages and run their code, so never run them on the development Mac: run them through `npm run test:vm`, which runs them in fresh macOS and Ubuntu Tart VMs and deletes the VMs afterwards. The script creates only VMs named `configra-test-*` and never starts, changes, or deletes any other VM.
+Run `npm run check` before committing. It runs `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test`. Run `npm run test:smoke` when a change affects the build, the packed files, or the CLI entry point. Run `npm run test:consumer` when a preset, tool renderer, or dependency set changes. Both install npm, Composer, and Python packages and run their code, so never run them on the development Mac: run them through `npm run test:vm`, which runs them in fresh macOS and Ubuntu Tart VMs and deletes the VMs afterwards. The script creates only VMs named `configra-test-*` and never starts, changes, or deletes any other VM.
 
 ## Code conventions
 
@@ -50,7 +50,7 @@ Run `npm run check` before committing. It runs `npm run typecheck`, `npm run lin
 
 - Configra manages this repository's EditorConfig, Prettier, markdownlint, ESLint, and Lefthook setup. Don't edit `.configra/`, `.editorconfig`, or `lefthook.yml` by hand.
 - Change shared settings, such as the line width and exclusions, in `.configra/config.json`, then run `npm run build` and `node dist/cli/index.js update`. Put repository-specific rules in `eslint.config.js`, `prettier.config.js`, `.markdownlint-cli2.mjs`, and `lefthook-project.yml`.
-- `dev/dependency-sets/` holds the npm and Composer packages each standard installs and the Go programs the generated workflow installs, and Dependabot proposes updates to them. The generated workflow pins its actions to the commits `.github/workflows/` uses, which Dependabot updates too. On an update's branch, run `npm run generate:ranges` to regenerate `src/components/dependency-ranges.ts` and `npm run examples:update` to regenerate `examples/` and `tests/scenarios/`, then run `npm run check` and `npm run test:vm`, and commit the results. Until both run, the tests fail.
+- `dev/dependency-sets/` holds the npm, Composer, and Python packages each standard installs and the Go programs the generated workflow installs, and Dependabot proposes updates to them. The generated workflow pins its actions to the commits `.github/workflows/` uses, which Dependabot updates too. On an update's branch, run `npm run generate:ranges` to regenerate `src/components/dependency-ranges.ts` and `npm run examples:update` to regenerate `examples/` and `tests/scenarios/`, then run `npm run check` and `npm run test:vm`, and commit the results. Until both run, the tests fail.
 
 ## Commits
 

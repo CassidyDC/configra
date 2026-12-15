@@ -1,0 +1,15 @@
+node_modules/
+vendor/
+build/
+dist/
+.configra/
+.cache/
+*.min.js
+*.min.css
+.venv/
+venv/
+__pycache__/
+package-lock.json
+composer.lock
+lefthook.yml
+.github/workflows/quality.yml

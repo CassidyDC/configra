@@ -11,6 +11,7 @@ import type {
   JsonValue,
   PlannedChange,
   Proposal,
+  PythonSettings,
   ResolvedCheck,
   ResolvedSettings,
   Selections,
@@ -90,6 +91,9 @@ export interface PackagePlan {
 export interface Plan {
   selections: Selections;
 
+  /** The directory's Python setup, which its installs read. */
+  python: PythonSettings;
+
   /** The selected tools the plan sets up: those with something to check. */
   tools: ToolId[];
   config: SavedConfig;
@@ -102,7 +106,7 @@ export interface Plan {
   dependencies: DependencyChanges;
 
   /** Every dependency the selected tools declare, per package manager, including reused declarations. */
-  managedPackages: { npm: string[]; composer: string[] };
+  managedPackages: { npm: string[]; composer: string[]; python: string[] };
   writes: FileWrite[];
   state: OwnershipState;
 

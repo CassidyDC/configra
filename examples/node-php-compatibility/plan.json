@@ -395,6 +395,10 @@
         "phpstan/phpstan": "^2.3.7"
       },
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [

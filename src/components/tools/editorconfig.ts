@@ -42,6 +42,14 @@ function renderEditorConfig(settings: ResolvedSettings): string {
     lines.push("", "[*.php]", "indent_size = 4", "indent_style = space");
   }
 
+  // Python's style guide indents with four spaces, and so does Ruff's configuration here.
+  if (
+    settings.selections.languages.includes("python") &&
+    (formatting.indentStyle === "tab" || formatting.indentSize !== 4)
+  ) {
+    lines.push("", "[*.{py,pyi}]", "indent_size = 4", "indent_style = space");
+  }
+
   return `${lines.join("\n")}\n`;
 }
 
