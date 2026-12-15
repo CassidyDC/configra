@@ -3,7 +3,8 @@
  * parser, validator, and help output all read these definitions.
  */
 
-import { type LanguageId, type StandardId, type ToolId } from "../ids.js";
+import { type LanguageId, type PresetId, type StandardId, type ToolId } from "../ids.js";
+import { defaultExclusions } from "./exclusions.js";
 import { languages } from "./languages/index.js";
 import { projects } from "./projects/index.js";
 import { agentsMdTool } from "./tools/agents-md.js";
@@ -27,6 +28,8 @@ import { tscTool } from "./tools/tsc.js";
 import type { ToolDefinition } from "./tools/types.js";
 import { viteTool } from "./tools/vite.js";
 import { vscodeTool } from "./tools/vscode.js";
+import { webpackTool, wpScriptsTool } from "./tools/webpack.js";
+import { wpBuildTool } from "./tools/wp-build.js";
 import { uis } from "./ui/index.js";
 
 export { languages, projects, uis };
@@ -47,6 +50,9 @@ export const tools = {
   "php-compatibility": phpCompatibilityTool,
   pint: pintTool,
   phpstan: phpstanTool,
+  "wp-scripts": wpScriptsTool,
+  "wp-build": wpBuildTool,
+  webpack: webpackTool,
   vite: viteTool,
   actionlint: actionlintTool,
   lefthook: lefthookTool,
@@ -55,6 +61,18 @@ export const tools = {
   "github-actions": githubActionsTool,
   "agents-md": agentsMdTool,
 } satisfies Record<ToolId, ToolDefinition>;
+
+/**
+ * Returns the exclusions a project starts with: the ones every project has, then its preset's and its
+ * tools'.
+ */
+export function presetExclusions(project: PresetId, selected: readonly ToolId[]): string[] {
+  return [
+    ...defaultExclusions,
+    ...(projects[project].exclusions ?? []),
+    ...selected.flatMap((id) => (tools[id] as ToolDefinition).exclusions ?? []),
+  ];
+}
 
 /** Tools every setup gets unless the selection removes them. */
 export const universalTools: ToolId[] = [

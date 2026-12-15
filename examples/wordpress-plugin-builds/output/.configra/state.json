@@ -1,0 +1,136 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/eslint.mjs": {
+      "hash": "2aff8d17b336977bd8f2a85bf87a02eb4d1ea68cdaee590498165ecf9e74a9a5",
+      "kind": "file"
+    },
+    ".configra/phpcs.xml": {
+      "hash": "b83fede55a8b0885a72465a4a7ea98434fd8643b23a45bde7476a81592035183",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "ccb506ca8c51633f8943471b9712ee63312a15fc604b1b76c11ed80932f17a5c",
+      "kind": "file"
+    },
+    ".configra/scripts/php-tool.mjs": {
+      "hash": "5848c5942dc8461d4745a69b753ba581c9d72d8ee6f945c287113947ba050b54",
+      "kind": "file"
+    },
+    ".configra/stylelint.mjs": {
+      "hash": "f0bdf2e4bf0db0db02496a9cac595e10ef9b3bd8269a8a96ff25763cc5cb24bf",
+      "kind": "file"
+    },
+    ".configra/vite.mjs": {
+      "hash": "114ea6c2e797285a4feffc30e19540b3feb60e21fc82b7c7831851dfb562ee57",
+      "kind": "file"
+    },
+    ".configra/wp-scripts.mjs": {
+      "hash": "d21b98c4115bd1fd0dd76125e2562a5668c419ef1069f032c056a7e83e4ac3a1",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "7a8b8c34834af78d8490bbbed11c86adc70c0384893abd47d04401bd6b7c1807",
+      "kind": "file"
+    },
+    ".github/workflows/quality.yml": {
+      "hash": "f65e3048d52582419ed04791a85708e737beeeaf9e0d43bbf5821aae94eb5b49",
+      "kind": "file"
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "/vendor/",
+        "/build/",
+        "/dist/",
+        "/phpcs.xml"
+      ]
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "composer.lock",
+        ".github/workflows/quality.yml"
+      ]
+    },
+    "AGENTS.md": {
+      "hash": "69dc7c7476c4de66987fc71d0e4e933d1400c41e532ce2381e70e4f64927c143",
+      "kind": "file"
+    },
+    "composer.json": {
+      "fields": {
+        "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer": true,
+        "/require-dev/dealerdirect~1phpcodesniffer-composer-installer": "^1.2.1",
+        "/require-dev/squizlabs~1php_codesniffer": "^3.13.5",
+        "/require-dev/wp-coding-standards~1wpcs": "^3.4.1"
+      },
+      "kind": "fields"
+    },
+    "eslint.config.js": {
+      "kind": "entry"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/@wordpress~1eslint-plugin": "^28.2.0",
+        "/devDependencies/@wordpress~1prettier-config": "^5.2.0",
+        "/devDependencies/@wordpress~1scripts": "^37.3.0",
+        "/devDependencies/@wordpress~1stylelint-config": "^27.2.0",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/prettier": "^3.10.1",
+        "/devDependencies/stylelint": "^17.16.0",
+        "/devDependencies/stylelint-scss": "^7.5.0",
+        "/devDependencies/vite": "^8.4.4",
+        "/devDependencies/webpack-merge": "^6.0.1",
+        "/scripts/build": "wp-scripts build --config webpack.config.js",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:js && npm run lint:css && npm run lint:phpcs",
+        "/scripts/lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\"",
+        "/scripts/lint:fix": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.mjs phpcs",
+        "/scripts/start": "wp-scripts start --config webpack.config.js",
+        "/scripts/vite:build": "vite build",
+        "/scripts/vite:watch": "vite build --watch"
+      },
+      "kind": "fields"
+    },
+    "phpcs.xml.dist": {
+      "kind": "entry"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    },
+    "stylelint.config.js": {
+      "kind": "entry"
+    },
+    "vite-assets.php": {
+      "kind": "entry"
+    },
+    "vite.config.js": {
+      "kind": "entry"
+    },
+    "webpack.config.js": {
+      "kind": "entry"
+    }
+  },
+  "pendingComposer": [
+    "dealerdirect/phpcodesniffer-composer-installer",
+    "squizlabs/php_codesniffer",
+    "wp-coding-standards/wpcs"
+  ],
+  "version": 1
+}

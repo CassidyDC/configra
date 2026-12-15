@@ -6,8 +6,8 @@ import { dirname, join } from "node:path";
 import semver from "semver";
 import type { FormatSettings, LanguageId, ModuleType, ResolvedSettings, Selections, StandardId } from "../contracts.js";
 import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
-import { defaultExclusions, repositoryExclusion, userExclusion } from "../components/exclusions.js";
-import { languages, projects, tools } from "../components/registry.js";
+import { repositoryExclusion, userExclusion } from "../components/exclusions.js";
+import { languages, presetExclusions, projects, tools } from "../components/registry.js";
 import { workflowDirectory } from "../components/tools/github-actions.js";
 import { minimums } from "../constants.js";
 import type { Snapshot } from "../platform/filesystem.js";
@@ -147,6 +147,22 @@ function projectScripts(
 }
 
 /**
+ * Returns whether `@wordpress/build` has something to build: a plugin named in `package.json`, and at least
+ * one package in `packages/`.
+ */
+function hasWordPressPackages(snapshot: Snapshot): boolean {
+  const plugin = readJson(snapshot, "package.json")?.wpPlugin;
+  const name = plugin !== null && typeof plugin === "object" ? (plugin as Record<string, unknown>).name : undefined;
+
+  return (
+    typeof name === "string" &&
+    snapshot.reader
+      .list(join(snapshot.root, "packages"))
+      .some((entry) => snapshot.exists(`packages/${entry.name}/package.json`))
+  );
+}
+
+/**
  * Where a plan sits in a nested layout.
  */
 export interface PackageScope {
@@ -185,7 +201,7 @@ export function resolveSettings(
 
   // A custom vendor directory holds third-party code too, so every check skips it.
   const exclusions = [
-    ...[...defaultExclusions, ...(project.exclusions ?? [])]
+    ...presetExclusions(selections.project, selections.tools)
       .filter((entry) => !selections.exclusions.remove.includes(entry))
       .map(userExclusion),
     ...selections.exclusions.add.map(userExclusion),
@@ -248,6 +264,7 @@ export function resolveSettings(
     hasWorkflows: snapshot.reader
       .list(join(snapshot.root, workflowDirectory))
       .some((entry) => /\.ya?ml$/.test(entry.name)),
+    hasWordPressPackages: hasWordPressPackages(snapshot),
     scanParents,
     scanSiblings: scope.scanParents !== undefined,
     scanExcluded: [...selections.php.scanDirectories.remove].sort(),

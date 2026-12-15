@@ -69,6 +69,12 @@ export interface ToolDefinition {
   /** The only presets the tool works with. A tool that works with every preset leaves this out. */
   presets?: PresetId[];
 
+  /** The tools it can't be selected with, because they write the same files or scripts. */
+  conflicts?: ToolId[];
+
+  /** The directories the tool writes besides the default exclusions, which every check then skips. */
+  exclusions?: string[];
+
   /** Only the project root sets the tool up, because it works on the whole repository, such as Git hooks. */
   rootOnly?: boolean;
 
@@ -80,7 +86,7 @@ export interface ToolDefinition {
 
   /**
    * Says why the tool has nothing to check in these settings, such as PHP checks in a WordPress site with
-   * no selected plugin or theme. A tool with nothing to check stays selected but isn't set up.
+   * no selected plugin or theme, or why the project doesn't meet a build's requirements. Such a tool with nothing to check stays selected but isn't set up.
    */
   idle?: (settings: ResolvedSettings) => string | undefined;
 

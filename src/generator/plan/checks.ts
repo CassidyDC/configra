@@ -8,7 +8,8 @@ import type { Diagnostic } from "../../contracts.js";
 import { phpstanMinimumVersion, phpstanTargetVersion } from "../../components/tools/php/phpstan.js";
 import { workflowFile } from "../../components/tools/github-actions.js";
 import { composerTools } from "../../components/tools/php/shared.js";
-import { packageName, statePath } from "../../constants.js";
+import { scriptModulesVersion, supportsScriptModules, viteAssetsFile } from "../../components/tools/vite.js";
+import { configPath, packageName, statePath } from "../../constants.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
 import { findGitRoot } from "../../platform/git.js";
 import type { PlanInput } from "./context.js";
@@ -16,7 +17,7 @@ import { parseJson } from "../../platform/json.js";
 
 /**
  * Returns the diagnostics for a state file a newer release wrote, a workflow GitHub won't read, a PHP target
- * older than PHPStan supports, and Composer directories outside the project.
+ * older than PHPStan supports, a WordPress version older than the Vite assets need, and Composer directories outside the project.
  */
 export function planChecks(input: PlanInput): Diagnostic[] {
   const { settings, snapshot } = input;
@@ -60,6 +61,24 @@ export function planChecks(input: PlanInput): Diagnostic[] {
       severity: "warning",
       path: ".configra/phpstan.neon",
       message: `The checked code targets PHP ${settings.phpTargetVersion}, but PHPStan analyses for PHP ${phpstanMinimumVersion} and later, so PHPStan targets ${phpstanMinimumVersion}. Code that only older PHP versions accept may not be reported.`,
+    });
+  }
+
+  const minimumWordPress = settings.selections.wordpress.minimumVersion;
+
+  // The starter file is the project's once it's there, so only the run that creates it warns.
+  if (
+    settings.tools.includes("vite") &&
+    minimumWordPress !== undefined &&
+    !supportsScriptModules(settings) &&
+    settings.selections.languages.includes("php") &&
+    snapshot.read(viteAssetsFile) === undefined
+  ) {
+    diagnostics.push({
+      code: "PLAN_VITE_WORDPRESS_VERSION",
+      severity: "warning",
+      path: viteAssetsFile,
+      message: `${viteAssetsFile} enqueues the assets Vite builds as script modules, which need WordPress ${scriptModulesVersion}, and the code supports WordPress ${minimumWordPress}. Raise "Requires at least" and wordpress.minimumVersion in ${configPath}, or load the assets another way in ${viteAssetsFile}.`,
     });
   }
 

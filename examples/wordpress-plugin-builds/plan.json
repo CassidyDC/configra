@@ -1,0 +1,595 @@
+{
+  "version": 1,
+  "configra": "0.1.0",
+  "command": "init",
+  "status": "changes",
+  "exitCode": 0,
+  "dryRun": true,
+  "changes": [
+    {
+      "path": ".configra/config.json",
+      "action": "create",
+      "ownership": "selections",
+      "reason": "Saved selections",
+      "details": []
+    },
+    {
+      "path": ".configra/eslint.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "ESLint rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": ".configra/phpcs.xml",
+      "action": "create",
+      "ownership": "file",
+      "reason": "PHP_CodeSniffer rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": ".configra/prettier.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Prettier options derived from the formatting settings",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/php-tool.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Runs Composer-installed PHP tools the same way on every platform",
+      "details": []
+    },
+    {
+      "path": ".configra/state.json",
+      "action": "create",
+      "ownership": "state",
+      "reason": "Ownership state for Configra's files, lines, and fields",
+      "details": []
+    },
+    {
+      "path": ".configra/stylelint.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Stylelint rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": ".configra/vite.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Vite plugins for the selected UI frameworks",
+      "details": []
+    },
+    {
+      "path": ".configra/wp-scripts.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Helper that extends the Webpack configuration of @wordpress/scripts",
+      "details": []
+    },
+    {
+      "path": ".editorconfig",
+      "action": "create",
+      "ownership": "file",
+      "reason": "EditorConfig settings derived from the formatting settings",
+      "details": []
+    },
+    {
+      "path": ".github/workflows/quality.yml",
+      "action": "create",
+      "ownership": "file",
+      "reason": "GitHub Actions workflow that runs the checks on pull requests",
+      "details": []
+    },
+    {
+      "path": ".gitignore",
+      "action": "create",
+      "ownership": "lines",
+      "reason": "Ignore dependencies, tool caches, and personal override files",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".configra/tmp/"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.configra-tmp"
+        },
+        {
+          "kind": "add-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "add-line",
+          "target": "/vendor/"
+        },
+        {
+          "kind": "add-line",
+          "target": "/build/"
+        },
+        {
+          "kind": "add-line",
+          "target": "/dist/"
+        },
+        {
+          "kind": "add-line",
+          "target": "/phpcs.xml"
+        }
+      ]
+    },
+    {
+      "path": ".prettierignore",
+      "action": "create",
+      "ownership": "lines",
+      "reason": "Keep excluded directories, minified files, and lockfiles out of formatting",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "add-line",
+          "target": "vendor/"
+        },
+        {
+          "kind": "add-line",
+          "target": "build/"
+        },
+        {
+          "kind": "add-line",
+          "target": "dist/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".configra/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.min.js"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.min.css"
+        },
+        {
+          "kind": "add-line",
+          "target": "package-lock.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "composer.lock"
+        },
+        {
+          "kind": "add-line",
+          "target": ".github/workflows/quality.yml"
+        }
+      ]
+    },
+    {
+      "path": "AGENTS.md",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Guide to the project's layout, commands, and commit policy",
+      "details": []
+    },
+    {
+      "path": "composer.json",
+      "action": "create",
+      "ownership": "fields",
+      "reason": "Add 3 dependency declarations",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/require-dev/squizlabs~1php_codesniffer",
+          "value": "^3.13.5"
+        },
+        {
+          "kind": "set-field",
+          "target": "/require-dev/wp-coding-standards~1wpcs",
+          "value": "^3.4.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/require-dev/dealerdirect~1phpcodesniffer-composer-installer",
+          "value": "^1.2.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer",
+          "value": true
+        }
+      ]
+    },
+    {
+      "path": "eslint.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project ESLint entry file that loads .configra/eslint.mjs",
+      "details": []
+    },
+    {
+      "path": "package.json",
+      "action": "create",
+      "ownership": "fields",
+      "reason": "Add 10 dependency declarations and 11 scripts",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/private",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/type",
+          "value": "module"
+        },
+        {
+          "kind": "set-field",
+          "target": "/engines/node",
+          "value": ">=24.15"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:js",
+          "value": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:css",
+          "value": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:phpcs",
+          "value": "node .configra/scripts/php-tool.mjs phpcs"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint",
+          "value": "npm run lint:js && npm run lint:css && npm run lint:phpcs"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:fix",
+          "value": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format:check",
+          "value": "prettier --check --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format",
+          "value": "prettier --write --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/start",
+          "value": "wp-scripts start --config webpack.config.js"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/build",
+          "value": "wp-scripts build --config webpack.config.js"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/vite:watch",
+          "value": "vite build --watch"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/vite:build",
+          "value": "vite build"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/prettier",
+          "value": "^3.10.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/@wordpress~1prettier-config",
+          "value": "^5.2.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/eslint",
+          "value": "^10.15.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/@wordpress~1eslint-plugin",
+          "value": "^28.2.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/stylelint",
+          "value": "^17.16.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/@wordpress~1stylelint-config",
+          "value": "^27.2.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/stylelint-scss",
+          "value": "^7.5.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/@wordpress~1scripts",
+          "value": "^37.3.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/webpack-merge",
+          "value": "^6.0.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/vite",
+          "value": "^8.4.4"
+        }
+      ]
+    },
+    {
+      "path": "phpcs.xml.dist",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project PHP_CodeSniffer entry file that references .configra/phpcs.xml",
+      "details": []
+    },
+    {
+      "path": "prettier.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project Prettier entry file that loads .configra/prettier.mjs",
+      "details": []
+    },
+    {
+      "path": "stylelint.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project Stylelint entry file that loads .configra/stylelint.mjs",
+      "details": []
+    },
+    {
+      "path": "vite-assets.php",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Starter PHP file that enqueues the assets from Vite's manifest",
+      "details": []
+    },
+    {
+      "path": "vite.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project Vite entry file that loads .configra/vite.mjs",
+      "details": []
+    },
+    {
+      "path": "webpack.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project Webpack entry file that loads .configra/wp-scripts.mjs",
+      "details": []
+    }
+  ],
+  "conflicts": [],
+  "proposals": [],
+  "dependencies": {
+    "npm": {
+      "add": {
+        "prettier": "^3.10.1",
+        "@wordpress/prettier-config": "^5.2.0",
+        "eslint": "^10.15.0",
+        "@wordpress/eslint-plugin": "^28.2.0",
+        "stylelint": "^17.16.0",
+        "@wordpress/stylelint-config": "^27.2.0",
+        "stylelint-scss": "^7.5.0",
+        "@wordpress/scripts": "^37.3.0",
+        "webpack-merge": "^6.0.1",
+        "vite": "^8.4.4"
+      },
+      "remove": []
+    },
+    "composer": {
+      "add": {
+        "squizlabs/php_codesniffer": "^3.13.5",
+        "wp-coding-standards/wpcs": "^3.4.1",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1"
+      },
+      "remove": []
+    }
+  },
+  "scripts": [
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+      "writes": false
+    },
+    {
+      "name": "lint:css",
+      "command": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\"",
+      "writes": false
+    },
+    {
+      "name": "lint:phpcs",
+      "command": "node .configra/scripts/php-tool.mjs phpcs",
+      "writes": false
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:js && npm run lint:css && npm run lint:phpcs",
+      "writes": false
+    },
+    {
+      "name": "lint:fix",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+      "writes": true
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --no-error-on-unmatched-pattern .",
+      "writes": false
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --no-error-on-unmatched-pattern .",
+      "writes": true
+    },
+    {
+      "name": "start",
+      "command": "wp-scripts start --config webpack.config.js",
+      "writes": true
+    },
+    {
+      "name": "build",
+      "command": "wp-scripts build --config webpack.config.js",
+      "writes": true
+    },
+    {
+      "name": "vite:watch",
+      "command": "vite build --watch",
+      "writes": true
+    },
+    {
+      "name": "vite:build",
+      "command": "vite build",
+      "writes": true
+    }
+  ],
+  "hooks": [],
+  "prerequisites": [
+    {
+      "name": "node",
+      "required": ">=24.15.0",
+      "found": "24.15.0",
+      "status": "ok",
+      "neededFor": [
+        "generated checks",
+        "Configra"
+      ]
+    },
+    {
+      "name": "npm",
+      "required": ">=11.0.0",
+      "found": "11.6.0",
+      "status": "ok",
+      "neededFor": [
+        "dependency installation",
+        "generated checks"
+      ]
+    },
+    {
+      "name": "git",
+      "required": ">=2.0.0",
+      "found": "2.50.0",
+      "status": "ok",
+      "neededFor": [
+        "Git hooks"
+      ]
+    },
+    {
+      "name": "php",
+      "required": ">=7.4.0",
+      "found": "8.3.0",
+      "status": "ok",
+      "neededFor": [
+        "PHP checks"
+      ]
+    },
+    {
+      "name": "composer",
+      "required": ">=2.7.0",
+      "found": "2.8.0",
+      "status": "ok",
+      "neededFor": [
+        "PHP tool installation"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": ".",
+      "approved": false
+    },
+    {
+      "phase": "install",
+      "manager": "composer",
+      "executable": "composer",
+      "args": [
+        "update",
+        "--no-scripts",
+        "--no-interaction",
+        "--no-progress"
+      ],
+      "cwd": ".",
+      "approved": false
+    }
+  ],
+  "diagnostics": [],
+  "selections": {
+    "version": 1,
+    "project": "wordpress-plugin",
+    "languages": [
+      "javascript",
+      "css",
+      "php"
+    ],
+    "ui": [],
+    "standards": {
+      "javascript": "wordpress",
+      "css": "wordpress",
+      "php": "wordpress"
+    },
+    "tools": [
+      "editorconfig",
+      "gitignore",
+      "prettier",
+      "eslint",
+      "stylelint",
+      "phpcs",
+      "wp-scripts",
+      "vite",
+      "github-actions",
+      "agents-md"
+    ],
+    "commitMessages": "off",
+    "agentCommits": "on-request",
+    "php": {
+      "targetVersion": "7.4"
+    },
+    "wordpress": {
+      "minimumVersion": "6.5",
+      "packages": {
+        ".": {
+          "textDomain": "acme",
+          "prefix": "project"
+        }
+      }
+    }
+  }
+}

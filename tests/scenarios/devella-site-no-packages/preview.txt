@@ -90,7 +90,7 @@ Commands
   npx --no -- lefthook install  in .  (pass --install-hooks to run)
 
 Diagnostics
-  warning SELECTION_TOOL_NOTHING_TO_CHECK: php -l has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up.
-  warning SELECTION_TOOL_NOTHING_TO_CHECK: PHP_CodeSniffer has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up.
-  warning SELECTION_TOOL_NOTHING_TO_CHECK: PHPStan has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up.
+  warning SELECTION_TOOL_NOTHING_TO_CHECK: php -l has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes.
+  warning SELECTION_TOOL_NOTHING_TO_CHECK: PHP_CodeSniffer has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes.
+  warning SELECTION_TOOL_NOTHING_TO_CHECK: PHPStan has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes.
   info PLAN_LINE_ENDINGS_RENORMALIZE: Files committed with other line endings show as modified once the .gitattributes rule applies. Run `git add --renormalize .` and commit the result to settle them.

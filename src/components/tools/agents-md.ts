@@ -20,8 +20,11 @@ const scriptPurposes: ReadonlyArray<[script: string, purpose: string]> = [
   ["format:check", "check the formatting without changing files."],
   ["format", "format the files."],
   ["dev", "start the development server."],
+  ["start", "rebuild the project whenever a file changes."],
   ["build", "build the project."],
   ["preview", "serve the last build."],
+  ["vite:watch", "rebuild the Vite assets whenever a file changes."],
+  ["vite:build", "build the Vite assets."],
   ["test", "run the tests."],
 ];
 
