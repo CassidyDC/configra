@@ -84,10 +84,10 @@ function manifest(indent: string | number, dependencies?: Record<string, string>
 }
 
 /**
- * Expects the project's `lint` and `format:check` scripts to pass.
+ * Expects the project's check scripts to pass. A project without Prettier has no `format:check`.
  */
-function expectChecksPass(root: string): void {
-  for (const script of ["lint", "format:check"]) {
+function expectChecksPass(root: string, scripts: string[] = ["lint", "format:check"]): void {
+  for (const script of scripts) {
     const result = exec(root, "npm", "run", script);
 
     expect(result.status, `${script}: ${result.output}`).toBe(0);
@@ -494,7 +494,7 @@ describe.skipIf(skipPhp).concurrent("PHP compatibility consumer installs", () =>
       "npm done",
       "composer done",
     ]);
-    expectChecksPass(root);
+    expectChecksPass(root, ["lint"]);
 
     await expectCompatibilityFollowsMinimum(
       root,
@@ -546,7 +546,7 @@ describe.skipIf(skipPhp).concurrent("PHP compatibility consumer installs", () =>
     expect(readFileSync(join(root, ".configra/php-compatibility.xml"), "utf8")).toContain(
       '<config name="testVersion" value="7.2-"/>',
     );
-    expectChecksPass(root);
+    expectChecksPass(root, ["lint"]);
 
     await expectCompatibilityFollowsMinimum(
       root,
