@@ -39,9 +39,9 @@ jobs:
           - ubuntu-latest
           - windows-latest
         # Pair the minimum supported Node.js, npm, PHP, and Composer, and then the latest of each.
-        # The minimum Node.js ships the minimum supported npm.
+        # The minimum Node.js bundles a newer npm than the minimum, which the job installs before the tests.
         versions:
-          - { node: 24.15.0, php: "7.4", composer: "composer:2.7.0" }
+          - { node: 24.15.0, npm: 11.0.0, php: "7.4", composer: "composer:2.7.0" }
           - { node: latest, php: "8.6", composer: "composer:v2" }
     env:
       CONFIGRA_EXPECT_PHP: "1"
@@ -57,4 +57,8 @@ jobs:
           tools: ${{ matrix.versions.composer }}
           coverage: none
       - run: npm ci --ignore-scripts
+      - name: Install the minimum npm
+        if: matrix.versions.npm
+        run: npm install --global --ignore-scripts npm@${{ matrix.versions.npm }}
+      - run: npm --version
       - run: npm run test:consumer
