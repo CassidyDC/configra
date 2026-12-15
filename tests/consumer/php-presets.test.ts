@@ -5,7 +5,7 @@
  */
 
 import spawn from "cross-spawn";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { tempProject } from "../helpers.js";
@@ -48,7 +48,9 @@ describe.skipIf(skipPhp)("PHP preset consumer install", () => {
 
 describe.skipIf(skipLaravel)("Laravel preset consumer install", () => {
   it("checks Laravel's own skeleton with Pint and Larastan, and leaves its Vite config alone", async () => {
-    const parent = tempProject();
+    // Larastan compares PHPStan's paths with the ones Laravel resolves, so a short Windows name such as RUNNER~1
+    // in the temporary directory would put every configuration file outside `config/`.
+    const parent = realpathSync.native(tempProject());
 
     expectPass(
       parent,
