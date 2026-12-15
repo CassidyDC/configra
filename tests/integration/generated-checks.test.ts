@@ -47,10 +47,15 @@ function npmRun(root: string, script: string): { status: number | null; output: 
 /**
  * Generates the project from a selections file and expects `format:check` and `lint` to pass.
  */
-async function generateAndCheck(caller: string, root: string, selections: Record<string, unknown>): Promise<void> {
+async function generateAndCheck(
+  caller: string,
+  root: string,
+  selections: Record<string, unknown>,
+  flags: string[] = [],
+): Promise<void> {
   writeFileSync(join(caller, "selections.json"), JSON.stringify(selections));
 
-  const result = await runJson(["init", "--config", "selections.json", "--cwd", "project"], caller);
+  const result = await runJson(["init", "--config", "selections.json", "--cwd", "project", ...flags], caller);
 
   expect(result.code, JSON.stringify(result.document.diagnostics)).toBe(0);
 
@@ -78,6 +83,49 @@ describe.concurrent("a generated project passes its own checks", () => {
     const { caller, root } = cachedProject({ "README.md": "# Project\n\nA sample project.\n" });
 
     await generateAndCheck(caller, root, { version: 1, project: "node", formatting });
+  });
+
+  it.each(settings)("with the type check and %s", { timeout: 120_000 }, async (_name, formatting) => {
+    const { caller, root } = cachedProject({
+      "README.md": "# Project\n\nA sample project.\n",
+      // A source file that every formatting setting leaves alone.
+      "src/index.ts": "export function noop(): void {}\n",
+    });
+
+    // The starter tsconfig.json is the project's file, so it has to pass the project's own formatting.
+    await generateAndCheck(caller, root, { version: 1, project: "node", languages: ["typescript"], formatting }, [
+      "--add-tools",
+      "tsc",
+    ]);
+  });
+
+  it("failing the type check on a type error and lint on a promise nothing awaits", { timeout: 120_000 }, async () => {
+    const { caller, root } = cachedProject({
+      "README.md": "# Project\n\nA sample project.\n",
+      "src/index.ts": "export const load = (): Promise<number> => Promise.resolve(1);\n",
+    });
+
+    await generateAndCheck(caller, root, { version: 1, project: "node", languages: ["typescript"] }, [
+      "--add-tools",
+      "tsc",
+    ]);
+
+    writeFileSync(join(root, "src/count.ts"), 'export const count: number = "one";\n');
+
+    const typed = npmRun(root, "typecheck");
+
+    expect(typed.status).not.toBe(0);
+    expect(typed.output).toContain("TS2322");
+    expect(npmRun(root, "lint:js").status).toBe(0);
+    expect(npmRun(root, "lint").status).not.toBe(0);
+
+    writeFileSync(join(root, "src/count.ts"), 'import { load } from "./index.js";\n\nload();\n');
+
+    const linted = npmRun(root, "lint:js");
+
+    expect(npmRun(root, "typecheck").status).toBe(0);
+    expect(linted.status).not.toBe(0);
+    expect(linted.output).toContain("@typescript-eslint/no-floating-promises");
   });
 
   it("with CRLF line endings", { timeout: 120_000 }, async () => {

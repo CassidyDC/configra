@@ -112,7 +112,7 @@ export function preflight(
       diagnostics.push(...[php, composer].filter((diagnostic) => diagnostic !== undefined));
 
       if (plan.diagnostics.some((diagnostic) => diagnostic.code === "PLAN_COMPOSER_PLUGIN_DENIED")) {
-        const problem = `composer.json denies ${composerInstallerPlugin}, so the WordPress coding standard wouldn't register. Allow the plugin under config.allow-plugins`;
+        const problem = `composer.json denies ${composerInstallerPlugin}, so the installed coding standards wouldn't register with PHP_CodeSniffer. Allow the plugin under config.allow-plugins`;
 
         diagnostics.push({
           code: "INSTALL_COMPOSER_PLUGIN_DENIED",

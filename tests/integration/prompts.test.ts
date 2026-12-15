@@ -214,6 +214,29 @@ describe("setup wizard", () => {
     });
   });
 
+  it("selects Conventional Commits without asking when commitlint is selected", async () => {
+    const root = tempProject();
+
+    const run = await runTerminal(["init"], root, [
+      accept,
+      "customize",
+      ["javascript"],
+      [],
+      "community",
+      ["editorconfig", "prettier", "eslint", "lefthook", "commitlint"],
+      "generate",
+    ]);
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(run.asked).not.toContain("How should the commit-msg hook check commit subjects?");
+    expect(run.notes.some((note) => note.includes("commitlint checks commit messages"))).toBe(true);
+    expect(savedConfig(root)).toMatchObject({
+      tools: ["editorconfig", "prettier", "eslint", "lefthook", "commitlint"],
+      commitMessages: "conventional",
+    });
+    expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain("run: npx --no -- commitlint --edit {1}");
+  });
+
   it("revisits an answer from the preview", async () => {
     const root = tempProject();
 

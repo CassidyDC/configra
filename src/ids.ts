@@ -14,12 +14,12 @@ export const layoutIds = ["single", "nested"] as const;
 export type LayoutId = (typeof layoutIds)[number];
 
 /** Languages. */
-export const languageIds = ["javascript", "typescript", "css", "php"] as const;
+export const languageIds = ["javascript", "typescript", "css", "scss", "php"] as const;
 
 export type LanguageId = (typeof languageIds)[number];
 
 /** UI frameworks. */
-export const uiIds = ["react"] as const;
+export const uiIds = ["react", "vue"] as const;
 
 export type UiId = (typeof uiIds)[number];
 
@@ -36,11 +36,15 @@ export const toolIds = [
   "prettier",
   "markdownlint",
   "eslint",
+  "tsc",
   "stylelint",
+  "stylelint-scss",
   "php-lint",
   "phpcs",
+  "php-compatibility",
   "phpstan",
   "lefthook",
+  "commitlint",
 ] as const;
 
 export type ToolId = (typeof toolIds)[number];

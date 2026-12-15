@@ -14,6 +14,7 @@ const standardsProperties = {
   javascript: Type.Optional(standard),
   typescript: Type.Optional(standard),
   css: Type.Optional(standard),
+  scss: Type.Optional(standard),
   php: Type.Optional(standard),
 };
 

@@ -12,9 +12,10 @@ const everything = (): Selections =>
   selectionsFor({
     project: "wordpress-site",
     packages: [shop],
-    languages: ["javascript", "typescript", "css", "php"],
+    languages: ["javascript", "typescript", "css", "scss", "php"],
     ui: ["react"],
     tools: [...toolIds],
+    commitMessages: "conventional",
   });
 
 /**
@@ -89,12 +90,19 @@ describe("tool renderers", () => {
     expect(content(without, ".configra/markdownlint-cli2.mjs")).not.toContain("Prettier formats Markdown");
   });
 
-  it("adds the commit-msg helper unless commit messages aren't checked", () => {
-    const checked = render("lefthook", settingsFor(everything()));
-    const off = render("lefthook", settingsFor({ ...everything(), commitMessages: "off" }));
+  it("adds the commit-msg helper unless commitlint checks the messages or nothing does", () => {
+    const all = everything();
+    const script = { ...all, tools: all.tools.filter((tool) => tool !== "commitlint") };
+    const paths = (selections: Selections) =>
+      render("lefthook", settingsFor(selections)).files.map((file) => file.path);
+    const hooks = (selections: Selections) => content(render("lefthook", settingsFor(selections)), "lefthook.yml");
 
-    expect(checked.files.map((file) => file.path)).toContain(".configra/scripts/commit-msg.mjs");
-    expect(off.files.map((file) => file.path)).not.toContain(".configra/scripts/commit-msg.mjs");
+    expect(paths(script)).toContain(".configra/scripts/commit-msg.mjs");
+    expect(hooks(script)).toContain("run: node .configra/scripts/commit-msg.mjs --mode conventional {1}");
+    expect(paths(all)).not.toContain(".configra/scripts/commit-msg.mjs");
+    expect(hooks(all)).toContain("run: npx --no -- commitlint --edit {1}");
+    expect(paths({ ...script, commitMessages: "off" })).not.toContain(".configra/scripts/commit-msg.mjs");
+    expect(hooks({ ...script, commitMessages: "off" })).not.toContain("commit-msg:");
   });
 
   it("writes the selected paths and exclusions into the php -l helper", () => {

@@ -326,7 +326,8 @@ describe("nested layout hooks", () => {
     expect(lefthook).toContain(
       `    "${shop}:eslint":\n      root: "${shop}/"\n      glob:\n        - "${shop}/**/*.{js,mjs,cjs}"`,
     );
-    expect(lefthook).toContain(`        - "${shop}/**/node_modules/**"`);
+    expect(lefthook).toContain('pre-commit:\n  parallel: true\n  exclude:\n    - "**/node_modules/**"');
+    expect(lefthook).not.toContain(`"${shop}/**/node_modules/**"`);
     expect(lefthook).toContain(`    "${brand}:phpstan":\n      root: "${brand}/"\n`);
     expect(lefthook).toMatch(/\n {4}eslint:\n {6}glob:\n {8}- "\*\.\{js,mjs,cjs\}"\n {6}exclude:\n/);
     expect(lefthook).toContain(`        - "${shop}/**"\n        - "${brand}/**"\n      run: npx --no -- eslint`);

@@ -27,6 +27,7 @@ import { planManifest, type ManifestPlan } from "./manifest.js";
 import { planRemovals } from "./removals.js";
 import { scriptFields, settingFields } from "./scripts.js";
 import { planSelections } from "./selections.js";
+import { toPointer } from "../edits.js";
 import { toSavedConfig } from "../normalize.js";
 
 export type { FileWrite, PackagePlan, Plan, PlanInput };
@@ -47,6 +48,21 @@ export function createPlan(input: PlanInput): Plan {
   const files = [
     ...new Map(contributions.flatMap((contribution) => contribution.files).map((file) => [file.path, file])).values(),
   ];
+
+  // Tools can declare the same field, such as TypeScript for ESLint and the type check, so each field is
+  // planned once, as the first tool declares it.
+  const declared = new Set<string>();
+
+  const toolFields = contributions
+    .flatMap((contribution) => contribution.fields)
+    .filter((field) => {
+      const key = `${field.manifest}#${toPointer(field.path)}`;
+      const first = !declared.has(key);
+
+      declared.add(key);
+
+      return first;
+    });
 
   const desiredPaths = new Set<string>();
   const { fields: scripts, summary } = scriptFields(checks, input.children ?? []);
@@ -103,20 +119,16 @@ export function createPlan(input: PlanInput): Plan {
 
   context.diagnostics.push(...setting.diagnostics);
 
-  const packageFields = [
-    ...setting.fields,
-    ...scripts,
-    ...contributions.flatMap((contribution) => contribution.fields),
-  ].filter((field) => field.manifest === "package.json");
+  const packageFields = [...setting.fields, ...scripts, ...toolFields].filter(
+    (field) => field.manifest === "package.json",
+  );
 
   if (packageFields.length > 0 || context.previous["package.json"] || competing.fieldRemovals.length > 0) {
     desiredPaths.add("package.json");
     takeManifest(planManifest(context, "package.json", packageFields, competing.fieldRemovals));
   }
 
-  const composerFields = contributions
-    .flatMap((contribution) => contribution.fields)
-    .filter((field) => field.manifest === "composer.json");
+  const composerFields = toolFields.filter((field) => field.manifest === "composer.json");
 
   if (composerFields.length > 0 || context.previous["composer.json"]) {
     desiredPaths.add("composer.json");

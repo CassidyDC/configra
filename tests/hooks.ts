@@ -3,7 +3,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,9 +12,10 @@ const isWindows = process.platform === "win32";
 const lefthookBin = join(repoRoot, "node_modules", ".bin", isWindows ? "lefthook.cmd" : "lefthook");
 
 /**
- * Stages the given files in a new repository and runs the project's pre-commit hook, with each tool
+ * Stages the given files in a new repository and runs the project's pre-commit hook, with each command
  * replaced by a script that records the directory it ran in and the files it was given. Returns the files
- * each tool got, by `<directory>: <tool>`, with the directory relative to the project.
+ * each check got, by `<directory>: <check>`, with the directory relative to the project and the check's ID
+ * as the hook names it, such as `eslint`.
  */
 export function recordStagedRun(root: string, staged: string[]): Map<string, string[]> {
   const record = join(root, "..", "record.mjs").replaceAll("\\", "/");
@@ -24,17 +25,28 @@ export function recordStagedRun(root: string, staged: string[]): Map<string, str
     record,
     [
       'import { appendFileSync } from "node:fs";',
-      "const [log, tool, ...files] = process.argv.slice(2);",
-      "appendFileSync(log, `${JSON.stringify({ tool, cwd: process.cwd(), files })}\\n`);",
+      "const [log, check, ...files] = process.argv.slice(2);",
+      "appendFileSync(log, `${JSON.stringify({ check, cwd: process.cwd(), files })}\\n`);",
       "",
     ].join("\n"),
   );
 
-  const stubbed = readFileSync(join(root, "lefthook.yml"), "utf8").replaceAll(
-    /^( +run: ).*?(prettier|markdownlint-cli2|eslint|stylelint|php-lint|phpcs|phpstan|commit-msg)\b.*?(\{staged_files\}|\{1\})?$/gm,
-    (_line, indent: string, tool: string, files?: string) =>
-      `${indent}node "${record}" "${log.replaceAll("\\", "/")}" ${tool} ${files ?? ""}`,
-  );
+  let check = "";
+
+  // A command is named after its check, with its directory in front in a nested package.
+  const stubbed = readFileSync(join(root, "lefthook.yml"), "utf8")
+    .split("\n")
+    .map((line) => {
+      const name = /^ {4}"?([^" ][^"]*?)"?:$/.exec(line)?.[1];
+      const run = /^( +run: ).*?(\{staged_files\}|\{1\})?$/.exec(line);
+
+      if (name !== undefined) {
+        check = name.split(":").at(-1) as string;
+      }
+
+      return run ? `${run[1]}node "${record}" "${log.replaceAll("\\", "/")}" ${check} ${run[2] ?? ""}` : line;
+    })
+    .join("\n");
 
   writeFileSync(join(root, "lefthook.yml"), stubbed);
 
@@ -46,9 +58,12 @@ export function recordStagedRun(root: string, staged: string[]): Map<string, str
     }
   };
 
+  // A second run in the same project starts a new record. Ignored files are staged too, so a test can
+  // show that the hook skips them.
+  rmSync(log, { force: true });
   git("init", "-q");
   git("config", "core.autocrlf", "false");
-  git("add", "--", ...staged);
+  git("add", "--force", "--", ...staged);
 
   const run = spawnSync(isWindows ? `"${lefthookBin}"` : lefthookBin, ["run", "pre-commit"], {
     cwd: root,
@@ -62,12 +77,12 @@ export function recordStagedRun(root: string, staged: string[]): Map<string, str
 
   const seen = new Map<string, string[]>();
 
-  for (const line of readFileSync(log, "utf8").trim().split("\n")) {
-    const entry = JSON.parse(line) as { tool: string; cwd: string; files: string[] };
+  for (const line of existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []) {
+    const entry = JSON.parse(line) as { check: string; cwd: string; files: string[] };
     const directory = relative(realpathSync(root), realpathSync(entry.cwd)).replaceAll("\\", "/") || ".";
 
     seen.set(
-      `${directory}: ${entry.tool}`,
+      `${directory}: ${entry.check}`,
       entry.files.map((file) => file.replaceAll("\\", "/").replace(/^\.\//, "")).sort(),
     );
   }

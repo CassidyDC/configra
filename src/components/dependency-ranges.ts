@@ -2,18 +2,24 @@
 
 export const npmRanges = {
   "community": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint-react/eslint-plugin": "^5.30.6",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-vue": "^10.13.0",
     "globals": "^17.14.0",
     "lefthook": "^2.2.2",
     "markdownlint-cli2": "^0.24.2",
     "prettier": "^3.10.1",
     "stylelint": "^18.1.0",
     "stylelint-config-standard": "^41.1.0",
+    "stylelint-config-standard-scss": "^18.0.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.73.0",
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "^3.4.1"
   },
   "wordpress": {
     "@wordpress/eslint-plugin": "^28.2.0",
@@ -31,11 +37,14 @@ export const npmRanges = {
 
 export const composerRanges = {
   "community": {
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
+    "phpcompatibility/php-compatibility": "^10.0.0-alpha3",
     "phpstan/phpstan": "^2.3.7",
     "squizlabs/php_codesniffer": "^4.0.4"
   },
   "wordpress": {
     "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
+    "phpcompatibility/phpcompatibility-wp": "^2.1.8",
     "phpstan/phpstan": "^2.3.7",
     "squizlabs/php_codesniffer": "^3.13.5",
     "szepeviktor/phpstan-wordpress": "^2.0.4",

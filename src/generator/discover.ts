@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import semver from "semver";
+import { composerTools } from "../components/tools/php/shared.js";
 import { minimums } from "../constants.js";
 import type { DiscoveryReport, LanguageId, Prerequisite, ToolId, UiId } from "../contracts.js";
 import { toProjectPath, unsupportedPathCharacter, type Snapshot } from "../platform/filesystem.js";
@@ -7,6 +8,7 @@ import { isGitBoundary } from "../platform/git.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
 import { detectRootPackage } from "./headers.js";
 import type { ProjectReader } from "../platform/project.js";
+import { languageIds } from "../ids.js";
 import { parseJson } from "../platform/json.js";
 import { matchWorkspaces, type Workspace } from "./workspaces.js";
 
@@ -39,6 +41,7 @@ const languageByExtension: Record<string, LanguageId> = {
   cts: "typescript",
   tsx: "typescript",
   css: "css",
+  scss: "scss",
   php: "php",
 };
 
@@ -299,15 +302,17 @@ export function discover(snapshot: Snapshot): Omit<DiscoveryReport, "prerequisit
     ...(manifest?.peerDependencies as Record<string, unknown> | undefined),
   };
 
-  const ui: UiId[] = "react" in dependencies || extensions.has("jsx") || extensions.has("tsx") ? ["react"] : [];
-  const order: LanguageId[] = ["javascript", "typescript", "css", "php"];
+  const ui: UiId[] = [
+    ...("react" in dependencies || extensions.has("jsx") || extensions.has("tsx") ? (["react"] as const) : []),
+    ...("vue" in dependencies || extensions.has("vue") ? (["vue"] as const) : []),
+  ];
 
   return {
     wordpress: detectWordPress(snapshot),
     packages: projectScan(snapshot).manifests,
     workspaces: registeredWorkspaces(snapshot),
     repositories: projectScan(snapshot).repositories,
-    languages: order.filter((language) => languages.includes(language)),
+    languages: languageIds.filter((language) => languages.includes(language)),
     ui,
     packageManagers: detectPackageManagers(snapshot),
   };
@@ -322,7 +327,7 @@ export function checkPrerequisites(
   cwd: string,
   nodeVersion: string = process.versions.node,
 ): Prerequisite[] {
-  const usesComposer = tools.some((tool) => tool === "phpcs" || tool === "phpstan");
+  const usesComposer = tools.some((tool) => composerTools.includes(tool));
   const usesPhp = usesComposer || tools.includes("php-lint");
 
   const entries: Array<{ name: Prerequisite["name"]; minimum: string; found: string | null; neededFor: string[] }> = [

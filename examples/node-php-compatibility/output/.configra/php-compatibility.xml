@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!-- Managed by Configra. Put your changes in php-compatibility.xml.dist. -->
+<ruleset name="Configra PHP compatibility">
+  <description>PHP compatibility checks Configra manages for PHP 8.1 and later.</description>
+
+  <file>..</file>
+
+  <exclude-pattern>*/node_modules/*</exclude-pattern>
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+  <exclude-pattern>*/build/*</exclude-pattern>
+  <exclude-pattern>*/dist/*</exclude-pattern>
+  <exclude-pattern>*/.configra/*</exclude-pattern>
+  <exclude-pattern>*/.cache/*</exclude-pattern>
+  <exclude-pattern>*/*.min.js</exclude-pattern>
+  <exclude-pattern>*/*.min.css</exclude-pattern>
+
+  <arg name="extensions" value="php"/>
+  <arg value="s"/>
+
+  <config name="testVersion" value="8.1-"/>
+
+  <rule ref="PHPCompatibility"/>
+</ruleset>
