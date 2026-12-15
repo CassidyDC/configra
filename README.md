@@ -25,7 +25,7 @@ Preview any run without writing anything with `--dry-run`, as text or as one JSO
 
 - **Presets:** Node.js projects, web frontends, Next.js applications, PHP packages, Laravel applications, and WordPress sites, plugins, and themes, with the WordPress or community coding standards, TypeScript, SCSS, React, and Vue.
 - **Tools:** EditorConfig, `.gitignore` rules, a `.gitattributes` line-ending rule, Prettier, markdownlint, ESLint, Stylelint, `php -l`, PHP_CodeSniffer, Laravel Pint, and PHPStan.
-- **Opt-in tools:** a TypeScript type check, SCSS linting, PHP compatibility checks, commitlint, actionlint, VS Code settings, a GitHub Actions workflow, an `AGENTS.md` guide, and a Vite build, each set up only when you [select it](#languages-and-opt-in-tools).
+- **Opt-in tools:** a TypeScript type check, SCSS linting, PHP compatibility checks, commitlint, actionlint, VS Code settings, a GitHub Actions workflow, an `AGENTS.md` guide, and builds with Vite, Webpack, `@wordpress/scripts`, or `@wordpress/build`, each set up only when you [select it](#languages-and-opt-in-tools).
 - **Scripts:** `lint` runs every read-only check, `lint:fix` applies fixes, and `format:check` and `format` run Prettier, and Pint in a Laravel application. Each tool also gets its own script, such as `lint:js`.
 - **Git hooks:** Lefthook checks staged files before each commit, runs PHPStan and the type check before each push, and checks commit-message subjects.
 - **Safe updates:** previews, ownership tracking, and conflict handling, so rerunning Configra never overwrites your changes.
@@ -66,25 +66,28 @@ These tools are set up only when you select them. Add one to the tool list with 
 configra update --languages javascript,typescript --add-tools tsc
 ```
 
-| Tool                | Needs                        | Sets up                                                                                                 |
-| ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `tsc`               | `typescript`                 | The `typecheck` script, a starter `tsconfig.json`, and ESLint's type-aware rules.                       |
-| `stylelint-scss`    | `scss`                       | The `lint:scss` script and a staged check, with the standard's SCSS rules.                              |
-| `php-compatibility` | `php`                        | The `lint:php-compatibility` script and a staged check against the minimum PHP version.                 |
-| `commitlint`        | Lefthook                     | commitlint in the `commit-msg` hook, in place of the generated script.                                  |
-| `pint`              | `php`                        | Laravel Pint in `format` and a staged check, only in the `laravel` preset, which selects it by default. |
-| `vite`              | `javascript` or `typescript` | The `dev`, `build`, and `preview` scripts and a Vite config, only in the `web-frontend` preset.         |
-| `actionlint`        |                              | Checks of the GitHub Actions workflow files.                                                            |
-| `vscode`            |                              | Editor settings and extension recommendations in `.vscode/`.                                            |
-| `github-actions`    |                              | A workflow in `.github/workflows/quality.yml` that runs the checks on pull requests.                    |
-| `agents-md`         |                              | A guide to the project's commands and commit policy in `AGENTS.md`.                                     |
+| Tool                | Needs                        | Sets up                                                                                                                    |
+| ------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `tsc`               | `typescript`                 | The `typecheck` script, a starter `tsconfig.json`, and ESLint's type-aware rules.                                          |
+| `stylelint-scss`    | `scss`                       | The `lint:scss` script and a staged check, with the standard's SCSS rules.                                                 |
+| `php-compatibility` | `php`                        | The `lint:php-compatibility` script and a staged check against the minimum PHP version.                                    |
+| `commitlint`        | Lefthook                     | commitlint in the `commit-msg` hook, in place of the generated script.                                                     |
+| `pint`              | `php`                        | Laravel Pint in `format` and a staged check, only in the `laravel` preset, which selects it by default.                    |
+| `vite`              | `javascript` or `typescript` | A [Vite](#web-frontends-and-nextjs) build, in the `web-frontend`, `wordpress-plugin`, and `wordpress-theme` presets.       |
+| `webpack`           | `javascript` or `typescript` | A [Webpack](#web-frontends-and-nextjs) build of its own, in the same presets as `vite`.                                    |
+| `wp-scripts`        | `javascript` or `typescript` | A [WordPress build](#wordpress-builds) with `@wordpress/scripts`, in the `wordpress-plugin` and `wordpress-theme` presets. |
+| `wp-build`          | `javascript` or `typescript` | A [WordPress build](#wordpress-builds) with `@wordpress/build`, in the `wordpress-plugin` preset.                          |
+| `actionlint`        |                              | Checks of the GitHub Actions workflow files.                                                                               |
+| `vscode`            |                              | Editor settings and extension recommendations in `.vscode/`.                                                               |
+| `github-actions`    |                              | A workflow in `.github/workflows/quality.yml` that runs the checks on pull requests.                                       |
+| `agents-md`         |                              | A guide to the project's commands and commit policy in `AGENTS.md`.                                                        |
 
 - **Type check.** `typecheck` runs `tsc --noEmit` with the project's `tsconfig.json`, as part of `lint` and in the `pre-push` hook. When the project has no `tsconfig.json`, Configra creates a starter one with strict checks, and the file is the project's from then on. The starter resolves modules as Node.js does, or as a bundler does in a WordPress preset or with a UI framework. The starter names no type packages, so add the ones the project needs, such as `@types/node`. An existing `tsconfig.json` is used as it is, so it must cover the files to check: `tsc --noEmit` checks nothing in one that only lists `references`. With the community standard, ESLint also runs the typescript-eslint rules that read type information, and reports a TypeScript file that the `tsconfig.json` leaves out. With Vue, the script runs `vue-tsc --noEmit`, which also checks the components, and ESLint leaves the type-aware rules off, because TypeScript alone can't read a component that a TypeScript file imports. `tsc` stops with `TS18003` until the project has a TypeScript file. The WordPress standard gets the script without the type-aware rules, because `@wordpress/eslint-plugin` bundles its own TypeScript parser.
 - **SCSS linting.** The community standard uses `stylelint-config-standard-scss`, and the WordPress standard uses the SCSS config of `@wordpress/stylelint-config`. The rules apply to `.scss` files only, with or without the `stylelint` tool, which lints CSS.
 - **PHP compatibility.** PHP_CodeSniffer checks the code against the minimum PHP version in the saved selections, `php.targetVersion`, which a WordPress plugin's or theme's header sets, and reports what that version can't run. The WordPress PHP standard uses PHPCompatibilityWP, which leaves out what WordPress polyfills, and the community standard uses PHPCompatibility. Add your own exclusions to `php-compatibility.xml.dist`. See [PHP compatibility releases](#php-compatibility-releases) for what each standard's release covers.
 - **commitlint.** commitlint checks each commit message as a Conventional Commit with `@commitlint/config-conventional`, and limits the header to 72 characters, as the generated script does. Add your own rules to `commitlint.config.js`. It needs `--commit-messages conventional`, which a new setup that selects it gets by default, and only the project root sets it up.
 - **VS Code.** `.vscode/settings.json` has Prettier format the project's files on save, points PHP at PHP_CodeSniffer's fixer, and leaves CSS problems to Stylelint, for the tools you selected. `.vscode/extensions.json` recommends their extensions. Both files stay yours: Configra owns only the keys and recommendations it adds, keeps your comments and layout, asks before it changes a setting you already have, and doesn't recommend an extension listed under `unwantedRecommendations`. Only the project root sets it up, also for a nested layout, where VS Code's PHP extensions look for the tools at the root, so they're recommended only when the root has them.
-- **GitHub Actions.** `.github/workflows/quality.yml` runs `lint` and `format:check` on each pull request, and the Vite build when that's selected. It installs the packages your lockfiles record, in the project and in each nested directory, so commit `package-lock.json` and `composer.lock`, or the install fails. It uses the Node.js minimum from `engines.node`, and PHP at the saved `php.targetVersion` when a PHP check is selected, or the highest among the nested directories, and raises either one to the minimum the checks need. When `composer.lock` was resolved on a newer PHP than the workflow's, set `config.platform.php` in `composer.json` to the target version. Each action is pinned to a commit, and `configra update` moves the pins to the ones the installed release ships. Configra owns the file, so put your own jobs in another workflow. GitHub reads workflows only from the root of a repository, so run Configra there.
+- **GitHub Actions.** `.github/workflows/quality.yml` runs `lint` and `format:check` on each pull request, and each build you selected. It installs the packages your lockfiles record, in the project and in each nested directory, so commit `package-lock.json` and `composer.lock`, or the install fails. It uses the Node.js minimum from `engines.node`, and PHP at the saved `php.targetVersion` when a PHP check is selected, or the highest among the nested directories, and raises either one to the minimum the checks need. When `composer.lock` was resolved on a newer PHP than the workflow's, set `config.platform.php` in `composer.json` to the target version. Each action is pinned to a commit, and `configra update` moves the pins to the ones the installed release ships. Configra owns the file, so put your own jobs in another workflow. GitHub reads workflows only from the root of a repository, so run Configra there.
 - **actionlint.** `lint:actions` and the `pre-commit` hook check the workflow files with [actionlint](https://github.com/rhysd/actionlint). npm doesn't provide it, so each developer [installs it](https://github.com/rhysd/actionlint/blob/main/docs/install.md), such as with `brew install actionlint`, and the check fails without it. It needs a Git repository and at least one workflow file. The generated workflow installs a pinned version with Go. When ShellCheck is installed too, as it is on GitHub's runners, actionlint also checks the scripts inside the workflows with it.
 - **AGENTS.md.** The root `AGENTS.md` gives coding agents the project's layout, the commands that exist in it and in each nested directory, which files are generated, and the commit policy the hooks check. With `--agent-commits when-verified`, it tells agents to commit each completed task once the checks pass. Otherwise it tells them to commit only when asked. Configra never replaces an `AGENTS.md` it didn't create, whatever `--on-conflict` or `--decision` says. It shows the guide it would have written under `proposals` in the JSON output and at the end of the preview, so you can copy what you want. To take over a generated one, edit it and retain your version.
 
@@ -118,6 +121,7 @@ configra init --project nextjs --languages typescript
 - `init` without `--project` stops and names the `nextjs` preset when `package.json` depends on `next`, and the `web-frontend` preset when it depends on `vite` and the project has an `index.html` at its root. The wizard starts on that preset.
 - **Web frontend.** ESLint checks JavaScript and TypeScript with the browser's global variables, and Stylelint checks CSS. Choose React or Vue with `--ui`.
 - **Vite.** The opt-in `vite` tool installs [Vite](https://vite.dev/) and the plugin of each selected UI framework, and adds the `dev`, `build`, and `preview` scripts. `vite.config.js` merges your settings into `.configra/vite.mjs`. Configra writes no application code, so the build needs an `index.html` of yours, and React or Vue among your own dependencies. With SCSS, Configra also installs `sass-embedded`, which Vite compiles it with. A starter `tsconfig.json` that Configra creates with Vite selected includes Vite's types. Add `"types": ["vite/client"]` to one that exists already. A project that has a Vite setup of its own doesn't need the tool.
+- **Webpack.** The opt-in `webpack` tool is the alternative to Vite. `build` bundles `src/index` into `dist/`, and `start` rebuilds when a file changes. `.configra/webpack.mjs` compiles JavaScript, TypeScript, and JSX with esbuild and loads CSS, SCSS, and Vue components for the languages and UI frameworks you selected, and `webpack.config.js` merges your settings into it. Vite and Webpack write the same files, so select one of them.
 - **Next.js.** ESLint uses Next.js's own config, [`eslint-config-next`](https://nextjs.org/docs/app/api-reference/config/eslint), in place of Configra's community rules: `core-web-vitals`, and `typescript` when TypeScript is selected. It runs through the ESLint CLI. The type-aware rules that the `tsc` tool turns on elsewhere stay off. The project's `dev`, `build`, and `start` scripts stay as they are, and the checks skip `.next/` and `next-env.d.ts`. Keep `eslint-config-next` on the same version as `next`. npm prints [peer warnings](#npm-peer-warnings-with-the-wordpress-and-nextjs-eslint-setups) when it installs the config.
 
 ### PHP packages and Laravel applications
@@ -150,6 +154,24 @@ configra init --project wordpress-plugin
 - Configra reads `Requires PHP`, `Requires at least`, and `Text Domain` from the plugin's main file or the theme's `style.css`, and suggests a prefix from the project directory's name. It saves the text domain and prefix in `.configra/config.json` under `wordpress.packages` with the path `.`, so a checkout in a directory with another name generates the same files.
 - PHPStan reads WordPress's functions and classes from the WordPress stubs alone, because the repository doesn't hold the rest of a site. To resolve another plugin's functions, add its stubs or a `scanDirectories` entry to `phpstan.neon.dist`.
 - A plugin or theme that is its own Git repository inside a site checkout is set up the same way: run Configra in its directory. The site's setup can't select it with `--package`, so the site's checks report nothing about it. The site's PHPStan still scans it for functions and classes with the other plugins and themes, so the code that uses them resolves. List it in `php.scanDirectories.remove` to leave it out. The plugin's or theme's own setup reads nothing outside its directory.
+
+### WordPress builds
+
+Three opt-in tools build the JavaScript and CSS of a plugin or theme. Configra adds none of them by default:
+
+```sh
+configra init --project wordpress-plugin --add-tools wp-scripts
+configra update --add-tools vite
+```
+
+- **`wp-scripts`.** The default choice for blocks and scripts. `build` and `start` run [`@wordpress/scripts`](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-scripts/) with your `webpack.config.js`, or `webpack.config.mjs` when `package.json` doesn't declare `"type": "module"`. The config starts from WordPress's own, so block entry points in `src/`, dependency extraction, and the `.asset.php` files work as usual, and the output goes to `build/`. Put settings for the scripts under `scripts`. Put settings for script modules, which WordPress builds in a second config with `npm run build -- --experimental-modules`, under `modules`. Entry points you add join the ones WordPress finds. WordPress loads its own copies of the `@wordpress/*` packages you import, but its ESLint rules ask you to declare them in `package.json` all the same.
+- **`wp-build`.** [`@wordpress/build`](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-wp-build/) builds a plugin whose code is split into packages, and generates the PHP that registers them. It's still a 0.x release. It needs `wpPlugin.name` in `package.json`, at least one `packages/<name>/package.json`, and WordPress 6.5 or later in the plugin's `Requires at least` header. Configra saves that version as `wordpress.minimumVersion` in `.configra/config.json` on the first run, so change it there when the header changes. Until the project meets all three, Configra doesn't set the tool up and says why. Load `build/build.php` from the plugin's main file.
+- **`webpack`.** [Webpack on its own](#web-frontends-and-nextjs), without a WordPress builder. It doesn't extract WordPress dependencies or write asset files.
+- **`vite`.** Frontend assets that are separate from your blocks. Vite gets its own scripts, `vite:build` and `vite:watch`, the entry point `frontend/main.js`, which you can change in `vite.config.js`, and the output directory `dist/`, so it works beside `wp-scripts` or `wp-build`. Configra creates `vite-assets.php` once, and the file is yours from then on. Load it from the plugin's main file or the theme's `functions.php`, and it enqueues every entry point in Vite's manifest, with its styles, on the frontend. It uses script modules, which need WordPress 6.5 or later, and Configra warns when the plugin or theme supports an older version.
+
+An update keeps the builder you selected. To switch, remove one and add the other in the same run, such as with `--remove-tools wp-scripts --add-tools wp-build`. `wp-scripts`, `wp-build`, and `webpack` write the same files or scripts, so only one can be selected. `webpack.config.js` is yours, so switching between `wp-scripts` and `webpack` leaves it as it is: delete it first, and Configra creates the one the new builder needs. `wp-scripts` and `wp-build` compile React and not Vue, so use Vite or Webpack for Vue components.
+
+In a site, the builds belong to a plugin or theme, so select them for its directory under `overrides` in the [nested layout](#nested-layout).
 
 ### Nested layout
 
@@ -283,100 +305,102 @@ To stop using Configra, delete `.configra/config.json` and `.configra/state.json
 
 Every diagnostic in the JSON document has a stable `code`, a `severity` of `error`, `warning`, or `info`, and a `message` written for people, which may change between releases. An error stops the run before it writes anything, except for the write, install, and activation failures that happen while it applies. Match on the code, not the message.
 
-| Code                                      | Reports                                                                                   |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `ARG_CONFLICT`                            | Two options that can't be combined were passed.                                           |
-| `ARG_INTERACTIVE_NO_TERMINAL`             | `--interactive` was passed without a terminal to prompt in.                               |
-| `ARG_INVALID`                             | The arguments couldn't be parsed.                                                         |
-| `ARG_INVALID_OPTION_VALUE`                | An option that takes no value was given one, or one that needs a value wasn't.            |
-| `ARG_INVALID_VALUE`                       | An option's value isn't one it accepts.                                                   |
-| `ARG_MISSING_COMMAND`                     | `--json` was passed without a command.                                                    |
-| `ARG_OPTION_NOT_SUPPORTED`                | The command doesn't accept the option.                                                    |
-| `ARG_REQUIRES`                            | An option needs another option that wasn't passed.                                        |
-| `ARG_UNEXPECTED_ARGUMENT`                 | A positional argument was passed where none is accepted.                                  |
-| `ARG_UNKNOWN_COMMAND`                     | The command name isn't `init` or `update`.                                                |
-| `ARG_UNKNOWN_OPTION`                      | An option isn't one Configra knows.                                                       |
-| `TARGET_NOT_FOUND`                        | The `--cwd` target isn't an existing directory.                                           |
-| `CONFIG_NOT_FOUND`                        | The config file given with `--config` can't be read.                                      |
-| `CONFIG_PARSE_ERROR`                      | The saved config isn't valid JSON.                                                        |
-| `CONFIG_UNSUPPORTED_VERSION`              | The saved config has no schema version, or one this release doesn't read.                 |
-| `CONFIG_INVALID`                          | The saved config doesn't match the config schema.                                         |
-| `STATE_PARSE_ERROR`                       | The ownership state isn't valid JSON.                                                     |
-| `STATE_UNSUPPORTED_VERSION`               | The ownership state has no schema version, or one this release doesn't read.              |
-| `STATE_INVALID`                           | The ownership state doesn't match its schema.                                             |
-| `STATE_VERSION_DIFFERS`                   | Another Configra release last wrote the project, and the plan changes it.                 |
-| `STATE_VERSION_NEWER`                     | A newer Configra release last wrote the project, so this one stops.                       |
-| `INIT_CONFIG_EXISTS`                      | `init` found a saved config. Use `update`.                                                |
-| `INIT_WORDPRESS_DETECTED`                 | `init` without `--project` found a WordPress site, plugin, or theme.                      |
-| `INIT_PRESET_DETECTED`                    | `init` without `--project` found a project another preset sets up.                        |
-| `UPDATE_CONFIG_MISSING`                   | `update` found no saved config. Use `init`.                                               |
-| `SELECTION_UNKNOWN_ID`                    | A preset, language, UI framework, standard, or tool ID isn't supported.                   |
-| `SELECTION_INVALID_STANDARD`              | A standard is set for a language that doesn't have it.                                    |
-| `SELECTION_UNSUPPORTED_STANDARDS`         | The selected standards can't be combined.                                                 |
-| `SELECTION_STANDARD_UNUSED`               | A standard is set for a language that isn't selected.                                     |
-| `SELECTION_TOOL_NEEDS_LANGUAGE`           | A selected tool needs a language that isn't selected.                                     |
-| `SELECTION_UI_NEEDS_LANGUAGE`             | A UI framework needs JavaScript or TypeScript.                                            |
-| `SELECTION_UI_STANDARD_UNSUPPORTED`       | A UI framework isn't set up for the selected JavaScript standard.                         |
-| `SELECTION_UI_PRESET_UNSUPPORTED`         | A UI framework doesn't work with the project preset.                                      |
-| `SELECTION_COMMITLINT_NEEDS_CONVENTIONAL` | commitlint is selected with a commit-message mode other than conventional.                |
-| `SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK` | A commit-message mode is set without the lefthook tool.                                   |
-| `SELECTION_PACKAGES_UNSUPPORTED`          | Packages were selected for a preset that doesn't use them.                                |
-| `SELECTION_INVALID_PACKAGE`               | A package path has a character the generated globs and scripts can't hold.                |
-| `SELECTION_PACKAGE_OUTSIDE_PROJECT`       | A package path leaves the project.                                                        |
-| `SELECTION_PACKAGE_NOT_FOUND`             | A package isn't an existing directory, must-use plugin file, or registered npm workspace. |
-| `SELECTION_PACKAGE_SYMLINK`               | A package path is a symbolic link, which Configra doesn't follow.                         |
-| `SELECTION_WORKSPACE_BY_PATH`             | An npm workspace was selected by its path instead of its registered name.                 |
-| `SELECTION_WORKSPACE_DUPLICATE`           | Two npm workspaces of the project register the same name.                                 |
-| `SELECTION_PACKAGE_PRESET_UNSUPPORTED`    | A nested package has a preset that can't be nested.                                       |
-| `SELECTION_PACKAGE_TOOL_ROOT_ONLY`        | A nested package lists a tool that only the project root sets up.                         |
-| `SELECTION_OVERRIDE_UNUSED`               | The overrides name a package that isn't selected.                                         |
-| `SELECTION_TOOL_PRESET_UNSUPPORTED`       | A selected tool doesn't work with the project preset.                                     |
-| `SELECTION_TOOL_NOTHING_TO_CHECK`         | A selected tool has nothing to check, so it's saved but not set up.                       |
-| `SELECTION_PHP_VERSIONS_DIFFER`           | The selected packages require different PHP versions.                                     |
-| `SELECTION_WORDPRESS_VERSIONS_DIFFER`     | The selected packages require different WordPress versions.                               |
-| `SELECTION_INVALID_EXCLUSION`             | An exclusion isn't one of the accepted forms.                                             |
-| `SELECTION_UNKNOWN_EXCLUSION`             | An exclusion to remove isn't a default exclusion.                                         |
-| `SELECTION_INVALID_REPOSITORY`            | A saved repository path has a character the generated globs can't hold.                   |
-| `DISCOVERY_REPOSITORY_UNSUPPORTED`        | A nested Git repository can't be saved, so the checks don't skip it.                      |
-| `PLAN_MANIFEST_INVALID`                   | `package.json` or `composer.json` isn't a JSON object.                                    |
-| `PLAN_SETTINGS_INVALID`                   | A shared settings file, such as `.vscode/settings.json`, can't take Configra's settings.  |
-| `PLAN_PATH_NOT_A_FILE`                    | A path Configra writes is a directory or another non-file.                                |
-| `PLAN_PATH_UNREADABLE`                    | A path Configra reads can't be read.                                                      |
-| `PLAN_RETAINED_CONFIG_INCOMPATIBLE`       | A retained competing config would replace Configra's.                                     |
-| `PLAN_ENGINES_BELOW_MINIMUM`              | `engines.node` allows a Node.js version the generated checks don't support.               |
-| `PLAN_WORKFLOW_EMPTY`                     | The GitHub Actions workflow isn't generated, because no selected tool has a check to run. |
-| `PLAN_WORKFLOW_NOT_GIT_ROOT`              | GitHub won't run the workflow, because the project isn't the root of its Git repository.  |
-| `PLAN_COMPOSER_PLUGIN_DENIED`             | `composer.json` denies the plugin that registers PHP_CodeSniffer standards.               |
-| `PLAN_COMPOSER_DIRECTORY_UNSUPPORTED`     | Composer's vendor or bin directory is outside the project.                                |
-| `PLAN_LINE_ENDINGS_RENORMALIZE`           | The line-ending rule is new, so existing files may need renormalizing.                    |
-| `PLAN_PHPSTAN_VERSION_RAISED`             | The PHP target is below the lowest version PHPStan accepts.                               |
-| `PLAN_DECISION_UNKNOWN`                   | A `--decision` names a conflict the run doesn't raise.                                    |
-| `PLAN_DECISION_NOT_OFFERED`               | A `--decision` names an action its conflict doesn't offer.                                |
-| `PLAN_PACKAGE_TOOLING_REMOVED`            | A directory's own tooling is removed, and the files Configra doesn't own stay there.      |
-| `ENTRY_MISSING_REFERENCE`                 | A project entry file doesn't load the file Configra manages for it.                       |
-| `ENTRY_ORPHANED`                          | A project entry file stays, but the file it extends is being removed.                     |
-| `ENTRY_RENAME_SUGGESTED`                  | An entry file's name doesn't match the project's module type.                             |
-| `APPLY_CONFLICTS_UNRESOLVED`              | Undecided conflicts kept the plan from applying.                                          |
-| `APPLY_PENDING_RUN`                       | An earlier run stopped before it finished.                                                |
-| `APPLY_LOCKED`                            | Another Configra run holds the project's lock.                                            |
-| `APPLY_PROJECT_CHANGED`                   | The project changed after the plan was made.                                              |
-| `APPLY_UNSAFE_PATH`                       | A write would follow a symbolic link or leave the project.                                |
-| `APPLY_WRITE_FAILED`                      | Writing a file failed.                                                                    |
-| `PREREQUISITE_MISSING`                    | A program a requested phase needs isn't installed.                                        |
-| `PREREQUISITE_UNSUPPORTED`                | A program a requested phase needs is older than the supported minimum.                    |
-| `INSTALL_PACKAGE_MANAGER_UNSUPPORTED`     | The project uses a package manager other than npm.                                        |
-| `INSTALL_OUTSIDE_SCOPE`                   | npm would install in an enclosing workspace root.                                         |
-| `INSTALL_COMPOSER_PLUGIN_DENIED`          | Composer would refuse the plugin that registers PHP_CodeSniffer standards.                |
-| `INSTALL_FAILED`                          | Installing dependencies failed.                                                           |
-| `HOOKS_NOT_SELECTED`                      | `--install-hooks` was passed without the lefthook tool.                                   |
-| `HOOKS_NO_REPOSITORY`                     | The project isn't in a Git repository.                                                    |
-| `HOOKS_NOT_GIT_ROOT`                      | The project isn't the root of its Git repository.                                         |
-| `HOOKS_PATH_CUSTOM`                       | Git's `core.hooksPath` points to another hook manager.                                    |
-| `HOOKS_EXISTING`                          | The repository has hooks that Lefthook would replace.                                     |
-| `HOOKS_LEFTHOOK_MISSING`                  | The Lefthook binary isn't installed.                                                      |
-| `HOOKS_ACTIVATION_FAILED`                 | Activating the Git hooks failed.                                                          |
-| `HOOKS_CLEANUP`                           | Lefthook's hooks stay installed after the lefthook tool is removed.                       |
-| `INTERNAL_ERROR`                          | An unexpected error stopped the run.                                                      |
+| Code                                      | Reports                                                                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `ARG_CONFLICT`                            | Two options that can't be combined were passed.                                                                   |
+| `ARG_INTERACTIVE_NO_TERMINAL`             | `--interactive` was passed without a terminal to prompt in.                                                       |
+| `ARG_INVALID`                             | The arguments couldn't be parsed.                                                                                 |
+| `ARG_INVALID_OPTION_VALUE`                | An option that takes no value was given one, or one that needs a value wasn't.                                    |
+| `ARG_INVALID_VALUE`                       | An option's value isn't one it accepts.                                                                           |
+| `ARG_MISSING_COMMAND`                     | `--json` was passed without a command.                                                                            |
+| `ARG_OPTION_NOT_SUPPORTED`                | The command doesn't accept the option.                                                                            |
+| `ARG_REQUIRES`                            | An option needs another option that wasn't passed.                                                                |
+| `ARG_UNEXPECTED_ARGUMENT`                 | A positional argument was passed where none is accepted.                                                          |
+| `ARG_UNKNOWN_COMMAND`                     | The command name isn't `init` or `update`.                                                                        |
+| `ARG_UNKNOWN_OPTION`                      | An option isn't one Configra knows.                                                                               |
+| `TARGET_NOT_FOUND`                        | The `--cwd` target isn't an existing directory.                                                                   |
+| `CONFIG_NOT_FOUND`                        | The config file given with `--config` can't be read.                                                              |
+| `CONFIG_PARSE_ERROR`                      | The saved config isn't valid JSON.                                                                                |
+| `CONFIG_UNSUPPORTED_VERSION`              | The saved config has no schema version, or one this release doesn't read.                                         |
+| `CONFIG_INVALID`                          | The saved config doesn't match the config schema.                                                                 |
+| `STATE_PARSE_ERROR`                       | The ownership state isn't valid JSON.                                                                             |
+| `STATE_UNSUPPORTED_VERSION`               | The ownership state has no schema version, or one this release doesn't read.                                      |
+| `STATE_INVALID`                           | The ownership state doesn't match its schema.                                                                     |
+| `STATE_VERSION_DIFFERS`                   | Another Configra release last wrote the project, and the plan changes it.                                         |
+| `STATE_VERSION_NEWER`                     | A newer Configra release last wrote the project, so this one stops.                                               |
+| `INIT_CONFIG_EXISTS`                      | `init` found a saved config. Use `update`.                                                                        |
+| `INIT_WORDPRESS_DETECTED`                 | `init` without `--project` found a WordPress site, plugin, or theme.                                              |
+| `INIT_PRESET_DETECTED`                    | `init` without `--project` found a project another preset sets up.                                                |
+| `UPDATE_CONFIG_MISSING`                   | `update` found no saved config. Use `init`.                                                                       |
+| `SELECTION_UNKNOWN_ID`                    | A preset, language, UI framework, standard, or tool ID isn't supported.                                           |
+| `SELECTION_INVALID_STANDARD`              | A standard is set for a language that doesn't have it.                                                            |
+| `SELECTION_UNSUPPORTED_STANDARDS`         | The selected standards can't be combined.                                                                         |
+| `SELECTION_STANDARD_UNUSED`               | A standard is set for a language that isn't selected.                                                             |
+| `SELECTION_TOOL_NEEDS_LANGUAGE`           | A selected tool needs a language that isn't selected.                                                             |
+| `SELECTION_UI_NEEDS_LANGUAGE`             | A UI framework needs JavaScript or TypeScript.                                                                    |
+| `SELECTION_UI_STANDARD_UNSUPPORTED`       | A UI framework isn't set up for the selected JavaScript standard.                                                 |
+| `SELECTION_UI_PRESET_UNSUPPORTED`         | A UI framework doesn't work with the project preset.                                                              |
+| `SELECTION_COMMITLINT_NEEDS_CONVENTIONAL` | commitlint is selected with a commit-message mode other than conventional.                                        |
+| `SELECTION_COMMIT_MESSAGES_NEED_LEFTHOOK` | A commit-message mode is set without the lefthook tool.                                                           |
+| `SELECTION_PACKAGES_UNSUPPORTED`          | Packages were selected for a preset that doesn't use them.                                                        |
+| `SELECTION_INVALID_PACKAGE`               | A package path has a character the generated globs and scripts can't hold.                                        |
+| `SELECTION_PACKAGE_OUTSIDE_PROJECT`       | A package path leaves the project.                                                                                |
+| `SELECTION_PACKAGE_NOT_FOUND`             | A package isn't an existing directory, must-use plugin file, or registered npm workspace.                         |
+| `SELECTION_PACKAGE_SYMLINK`               | A package path is a symbolic link, which Configra doesn't follow.                                                 |
+| `SELECTION_WORKSPACE_BY_PATH`             | An npm workspace was selected by its path instead of its registered name.                                         |
+| `SELECTION_WORKSPACE_DUPLICATE`           | Two npm workspaces of the project register the same name.                                                         |
+| `SELECTION_PACKAGE_PRESET_UNSUPPORTED`    | A nested package has a preset that can't be nested.                                                               |
+| `SELECTION_PACKAGE_TOOL_ROOT_ONLY`        | A nested package lists a tool that only the project root sets up.                                                 |
+| `SELECTION_OVERRIDE_UNUSED`               | The overrides name a package that isn't selected.                                                                 |
+| `SELECTION_TOOL_PRESET_UNSUPPORTED`       | A selected tool doesn't work with the project preset.                                                             |
+| `SELECTION_TOOLS_CONFLICT`                | Two selected tools write the same files or scripts.                                                               |
+| `SELECTION_TOOL_NOTHING_TO_CHECK`         | A selected tool has nothing to check, or the project doesn't meet its requirements, so it's saved but not set up. |
+| `SELECTION_PHP_VERSIONS_DIFFER`           | The selected packages require different PHP versions.                                                             |
+| `SELECTION_WORDPRESS_VERSIONS_DIFFER`     | The selected packages require different WordPress versions.                                                       |
+| `SELECTION_INVALID_EXCLUSION`             | An exclusion isn't one of the accepted forms.                                                                     |
+| `SELECTION_UNKNOWN_EXCLUSION`             | An exclusion to remove isn't a default exclusion.                                                                 |
+| `SELECTION_INVALID_REPOSITORY`            | A saved repository path has a character the generated globs can't hold.                                           |
+| `DISCOVERY_REPOSITORY_UNSUPPORTED`        | A nested Git repository can't be saved, so the checks don't skip it.                                              |
+| `PLAN_MANIFEST_INVALID`                   | `package.json` or `composer.json` isn't a JSON object.                                                            |
+| `PLAN_SETTINGS_INVALID`                   | A shared settings file, such as `.vscode/settings.json`, can't take Configra's settings.                          |
+| `PLAN_PATH_NOT_A_FILE`                    | A path Configra writes is a directory or another non-file.                                                        |
+| `PLAN_PATH_UNREADABLE`                    | A path Configra reads can't be read.                                                                              |
+| `PLAN_RETAINED_CONFIG_INCOMPATIBLE`       | A retained competing config would replace Configra's.                                                             |
+| `PLAN_ENGINES_BELOW_MINIMUM`              | `engines.node` allows a Node.js version the generated checks don't support.                                       |
+| `PLAN_VITE_WORDPRESS_VERSION`             | The code supports a WordPress version without the script modules a Vite build needs.                              |
+| `PLAN_WORKFLOW_EMPTY`                     | The GitHub Actions workflow isn't generated, because no selected tool has a check to run.                         |
+| `PLAN_WORKFLOW_NOT_GIT_ROOT`              | GitHub won't run the workflow, because the project isn't the root of its Git repository.                          |
+| `PLAN_COMPOSER_PLUGIN_DENIED`             | `composer.json` denies the plugin that registers PHP_CodeSniffer standards.                                       |
+| `PLAN_COMPOSER_DIRECTORY_UNSUPPORTED`     | Composer's vendor or bin directory is outside the project.                                                        |
+| `PLAN_LINE_ENDINGS_RENORMALIZE`           | The line-ending rule is new, so existing files may need renormalizing.                                            |
+| `PLAN_PHPSTAN_VERSION_RAISED`             | The PHP target is below the lowest version PHPStan accepts.                                                       |
+| `PLAN_DECISION_UNKNOWN`                   | A `--decision` names a conflict the run doesn't raise.                                                            |
+| `PLAN_DECISION_NOT_OFFERED`               | A `--decision` names an action its conflict doesn't offer.                                                        |
+| `PLAN_PACKAGE_TOOLING_REMOVED`            | A directory's own tooling is removed, and the files Configra doesn't own stay there.                              |
+| `ENTRY_MISSING_REFERENCE`                 | A project entry file doesn't load the file Configra manages for it.                                               |
+| `ENTRY_ORPHANED`                          | A project entry file stays, but the file it extends is being removed.                                             |
+| `ENTRY_RENAME_SUGGESTED`                  | An entry file's name doesn't match the project's module type.                                                     |
+| `APPLY_CONFLICTS_UNRESOLVED`              | Undecided conflicts kept the plan from applying.                                                                  |
+| `APPLY_PENDING_RUN`                       | An earlier run stopped before it finished.                                                                        |
+| `APPLY_LOCKED`                            | Another Configra run holds the project's lock.                                                                    |
+| `APPLY_PROJECT_CHANGED`                   | The project changed after the plan was made.                                                                      |
+| `APPLY_UNSAFE_PATH`                       | A write would follow a symbolic link or leave the project.                                                        |
+| `APPLY_WRITE_FAILED`                      | Writing a file failed.                                                                                            |
+| `PREREQUISITE_MISSING`                    | A program a requested phase needs isn't installed.                                                                |
+| `PREREQUISITE_UNSUPPORTED`                | A program a requested phase needs is older than the supported minimum.                                            |
+| `INSTALL_PACKAGE_MANAGER_UNSUPPORTED`     | The project uses a package manager other than npm.                                                                |
+| `INSTALL_OUTSIDE_SCOPE`                   | npm would install in an enclosing workspace root.                                                                 |
+| `INSTALL_COMPOSER_PLUGIN_DENIED`          | Composer would refuse the plugin that registers PHP_CodeSniffer standards.                                        |
+| `INSTALL_FAILED`                          | Installing dependencies failed.                                                                                   |
+| `HOOKS_NOT_SELECTED`                      | `--install-hooks` was passed without the lefthook tool.                                                           |
+| `HOOKS_NO_REPOSITORY`                     | The project isn't in a Git repository.                                                                            |
+| `HOOKS_NOT_GIT_ROOT`                      | The project isn't the root of its Git repository.                                                                 |
+| `HOOKS_PATH_CUSTOM`                       | Git's `core.hooksPath` points to another hook manager.                                                            |
+| `HOOKS_EXISTING`                          | The repository has hooks that Lefthook would replace.                                                             |
+| `HOOKS_LEFTHOOK_MISSING`                  | The Lefthook binary isn't installed.                                                                              |
+| `HOOKS_ACTIVATION_FAILED`                 | Activating the Git hooks failed.                                                                                  |
+| `HOOKS_CLEANUP`                           | Lefthook's hooks stay installed after the lefthook tool is removed.                                               |
+| `INTERNAL_ERROR`                          | An unexpected error stopped the run.                                                                              |
 
 ## Known issues
 

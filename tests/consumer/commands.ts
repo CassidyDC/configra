@@ -17,10 +17,12 @@ export interface Outcome {
 }
 
 /**
- * Runs a command without a shell and returns its status and output.
+ * Runs a command without a shell and returns its status and output. Vitest sets `NODE_ENV` to `test`, which
+ * a developer's shell doesn't and which turns a production build into a development one.
  */
 export function exec(root: string, command: string, ...args: string[]): Outcome {
-  const result = spawn.sync(command, args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const { NODE_ENV: _nodeEnv, ...env } = process.env;
+  const result = spawn.sync(command, args, { cwd: root, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }

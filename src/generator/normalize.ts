@@ -19,6 +19,7 @@ import type {
   UiId,
 } from "../contracts.js";
 import {
+  presetExclusions,
   projects,
   sharedStandardGroups,
   supportedStandardCombinations,
@@ -36,7 +37,7 @@ import {
   toolIds,
   uiIds,
 } from "../ids.js";
-import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
+import { exclusionProblem } from "../components/exclusions.js";
 import type { ToolDefinition } from "../components/tools/types.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
 import type { SavedConfig } from "../schemas/config.js";
@@ -109,6 +110,16 @@ function pickIds<T extends string>(
   }
 
   return allowed.filter((id) => values.includes(id));
+}
+
+/**
+ * Names presets as prose, such as `the web-frontend and wordpress-plugin presets`.
+ */
+function presetList(presets: readonly PresetId[]): string {
+  const names =
+    presets.length < 3 ? presets.join(" and ") : `${presets.slice(0, -1).join(", ")}, and ${presets.at(-1)}`;
+
+  return `the ${names} preset${presets.length > 1 ? "s" : ""}`;
 }
 
 /**
@@ -317,14 +328,23 @@ export function normalizeSelections(
   }
 
   for (const id of toolList) {
-    const { label, presets }: ToolDefinition = tools[id];
+    const { label, presets, conflicts = [] }: ToolDefinition = tools[id];
 
     if (presets !== undefined && !presets.includes(project)) {
       diagnostics.push({
         code: "SELECTION_TOOL_PRESET_UNSUPPORTED",
         severity: "error",
-        message: `${label} works only with the ${presets.join(" and ")} preset, not ${project}. Leave ${id} out of the tool list, such as with --remove-tools ${id}.`,
-        wizard: `${label} works only with the ${presets.join(" and ")} preset. Clear it under "Tools".`,
+        message: `${label} works only with ${presetList(presets)}, not ${project}. Leave ${id} out of the tool list, such as with --remove-tools ${id}.`,
+        wizard: `${label} works only with ${presetList(presets)}. Clear it under "Tools".`,
+      });
+    }
+
+    for (const other of conflicts.filter((conflict) => toolList.includes(conflict))) {
+      diagnostics.push({
+        code: "SELECTION_TOOLS_CONFLICT",
+        severity: "error",
+        message: `${label} and ${tools[other].label} write the same files or scripts, so select one of them. Leave ${id} or ${other} out of the tool list, such as with --remove-tools ${other}.`,
+        wizard: `${label} and ${tools[other].label} write the same files or scripts. Clear one of them under "Tools".`,
       });
     }
   }
@@ -408,15 +428,15 @@ export function normalizeSelections(
     }
   }
 
-  const presetExclusions = [...defaultExclusions, ...(preset.exclusions ?? [])];
+  const defaults = presetExclusions(project, toolList);
 
   for (const entry of saved?.exclusions?.remove ?? []) {
-    if (!presetExclusions.includes(entry)) {
+    if (!defaults.includes(entry)) {
       diagnostics.push({
         code: "SELECTION_UNKNOWN_EXCLUSION",
         severity: "warning",
         path: entry,
-        message: `exclusions.remove lists ${JSON.stringify(entry)}, which isn't a default exclusion, so it has no effect. The defaults are ${presetExclusions.join(", ")}.`,
+        message: `exclusions.remove lists ${JSON.stringify(entry)}, which isn't a default exclusion, so it has no effect. The defaults are ${defaults.join(", ")}.`,
       });
     }
   }

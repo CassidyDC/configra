@@ -17,6 +17,9 @@ export const workflowDirectory = ".github/workflows";
 /** The workflow Configra owns. */
 export const workflowFile = `${workflowDirectory}/quality.yml`;
 
+/** The builds Configra can set up. */
+const buildScripts = ["build", "vite:build"];
+
 /**
  * Renders a pinned action, with its version in a comment.
  */
@@ -131,9 +134,11 @@ function renderWorkflow(
       ...workflowInstall.map((line) => `          ${line}`),
     ]),
     ...scripts.flatMap((script) => run(`npm run ${script}`)),
-    ...packages
-      .filter((item) => item.plan.scripts.some((script) => script.name === "build"))
-      .flatMap((item) => run("npm run build", item.path)),
+    ...packages.flatMap((item) =>
+      buildScripts
+        .filter((name) => item.plan.scripts.some((script) => script.name === name))
+        .flatMap((name) => run(`npm run ${name}`, item.path)),
+    ),
     "",
   ].join("\n");
 }
@@ -149,7 +154,7 @@ export const githubActionsTool: ToolDefinition = {
   render: (settings, _checks, { packages, programs, scripts: available }) => {
     const contribution = emptyContribution();
     // The project's own check scripts run each nested package's. A build is here only when Configra set it up.
-    const scripts = ["lint", "format:check", "build"].filter((script) => available.includes(script));
+    const scripts = ["lint", "format:check", ...buildScripts].filter((script) => available.includes(script));
 
     if (scripts.length === 0) {
       contribution.diagnostics.push({

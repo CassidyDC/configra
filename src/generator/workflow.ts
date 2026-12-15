@@ -191,8 +191,8 @@ function fail(report: WorkflowReport, diagnostics: Diagnostic[]): WorkflowReport
 }
 
 /**
- * Reports each selected tool that has nothing to check. The tool stays saved and comes back when a later
- * run gives it something to check, so a caller can keep one tool list while packages come and go. Only a
+ * Reports each selected tool that has nothing to check or can't build the project. The tool stays saved and comes back when a later
+ * run can set it up, so a caller can keep one tool list while packages come and go. Only a
  * tool passed with `--tools` in this run is an error.
  */
 function idleDiagnostics(
@@ -204,8 +204,8 @@ function idleDiagnostics(
   const used = idle.filter(({ tool }) => !packages.some((item) => item.plan.tools.includes(tool)));
 
   return used.map(({ tool, reason }) => {
-    const { label, idleRemedy: remedy }: ToolDefinition = tools[tool];
-    const problem = `${label} has nothing to check because ${reason}`;
+    const { label, idleRemedy: remedy, scripts }: ToolDefinition = tools[tool];
+    const problem = `${label} ${scripts === undefined ? "has nothing to check" : "can't build this project"} because ${reason}`;
 
     const flag =
       args.toolsPassed === true && args.tools?.includes(tool)
@@ -221,7 +221,7 @@ function idleDiagnostics(
         )
       : warning(
           "SELECTION_TOOL_NOTHING_TO_CHECK",
-          `${problem}. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up.`,
+          `${problem}. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes.`,
         );
   });
 }

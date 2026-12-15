@@ -328,6 +328,9 @@ export interface ResolvedSettings {
   /** Whether the directory has GitHub Actions workflow files. */
   hasWorkflows: boolean;
 
+  /** Whether the directory has the layout `@wordpress/build` needs: `wpPlugin.name`, and packages in `packages/`. */
+  hasWordPressPackages: boolean;
+
   /**
    * The content directories PHPStan scans for symbols when they exist on the machine that runs it, such as
    * `wp-content/plugins`, so the committed config is the same on every checkout.

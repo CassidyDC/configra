@@ -4,6 +4,7 @@ import { composerTools } from "./php/shared.js";
 import { emptyContribution } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 import { viteOutput } from "./vite.js";
+import { wordpressOutput } from "./webpack.js";
 
 /**
  * Lists the ignore lines the selected tools need. WordPress core and uploads are never ignored by default.
@@ -24,7 +25,16 @@ function ignoreLines(settings: ResolvedSettings): string[] {
     lines.push(`/${vendor}/`, ...(bin.startsWith(`${vendor}/`) ? [] : [`/${bin}/`]));
   }
 
-  if (tools.includes("vite")) {
+  if (tools.includes("wp-scripts") || tools.includes("wp-build")) {
+    lines.push(`/${wordpressOutput}`);
+  }
+
+  // `@wordpress/build` also writes each package's compiled code into the package.
+  if (tools.includes("wp-build")) {
+    lines.push("/packages/*/build/", "/packages/*/build-module/", "/packages/*/build-style/");
+  }
+
+  if (tools.includes("vite") || tools.includes("webpack")) {
     lines.push(`/${viteOutput}`);
   }
 

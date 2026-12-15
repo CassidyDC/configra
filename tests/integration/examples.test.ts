@@ -115,6 +115,30 @@ const examples: Array<{
     },
   },
   {
+    name: "wordpress-plugin-builds",
+    description:
+      "A plugin whose blocks build with @wordpress/scripts and whose frontend assets build with Vite, with the GitHub Actions workflow and AGENTS.md.",
+    selections: {
+      version: 1,
+      project: "wordpress-plugin",
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "prettier",
+        "eslint",
+        "stylelint",
+        "phpcs",
+        "wp-scripts",
+        "vite",
+        "github-actions",
+        "agents-md",
+      ],
+    },
+    files: {
+      "acme.php": "<?php\n/**\n * Plugin Name: Acme\n * Requires at least: 6.5\n * Text Domain: acme\n */\n",
+    },
+  },
+  {
     name: "nextjs",
     description: "A Next.js application in TypeScript, linted with Next.js's own config and keeping its commands.",
     selections: { version: 1, project: "nextjs", languages: ["typescript"] },

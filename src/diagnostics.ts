@@ -56,7 +56,9 @@ export const diagnosticCatalog = {
   SELECTION_PACKAGE_TOOL_ROOT_ONLY: "A nested package lists a tool that only the project root sets up.",
   SELECTION_OVERRIDE_UNUSED: "The overrides name a package that isn't selected.",
   SELECTION_TOOL_PRESET_UNSUPPORTED: "A selected tool doesn't work with the project preset.",
-  SELECTION_TOOL_NOTHING_TO_CHECK: "A selected tool has nothing to check, so it's saved but not set up.",
+  SELECTION_TOOLS_CONFLICT: "Two selected tools write the same files or scripts.",
+  SELECTION_TOOL_NOTHING_TO_CHECK:
+    "A selected tool has nothing to check, or the project doesn't meet its requirements, so it's saved but not set up.",
   SELECTION_PHP_VERSIONS_DIFFER: "The selected packages require different PHP versions.",
   SELECTION_WORDPRESS_VERSIONS_DIFFER: "The selected packages require different WordPress versions.",
   SELECTION_INVALID_EXCLUSION: "An exclusion isn't one of the accepted forms.",
@@ -69,6 +71,7 @@ export const diagnosticCatalog = {
   PLAN_PATH_UNREADABLE: "A path Configra reads can't be read.",
   PLAN_RETAINED_CONFIG_INCOMPATIBLE: "A retained competing config would replace Configra's.",
   PLAN_ENGINES_BELOW_MINIMUM: "`engines.node` allows a Node.js version the generated checks don't support.",
+  PLAN_VITE_WORDPRESS_VERSION: "The code supports a WordPress version without the script modules a Vite build needs.",
   PLAN_WORKFLOW_EMPTY: "The GitHub Actions workflow isn't generated, because no selected tool has a check to run.",
   PLAN_WORKFLOW_NOT_GIT_ROOT:
     "GitHub won't run the workflow, because the project isn't the root of its Git repository.",

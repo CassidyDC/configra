@@ -85,6 +85,10 @@ export const commands: CommandDefinition[] = [
         description: "Set up a plugin's own repository",
       },
       {
+        command: "configra init --project wordpress-plugin --add-tools wp-scripts",
+        description: "Set up a plugin whose blocks build with @wordpress/scripts",
+      },
+      {
         command:
           "configra init --project wordpress-site --layout nested --package wp-content/plugins/example --package wp-content/themes/example",
         description: "Set up a site whose plugin and theme each carry their own setup",
