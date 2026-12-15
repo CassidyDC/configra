@@ -3,7 +3,7 @@
  * that inherits the site's settings, with the root running every package's checks and routing staged files.
  */
 
-import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fullSite, pluginFile } from "../fixtures/wordpress.js";
@@ -308,6 +308,40 @@ describe("nested WordPress sites", () => {
     // Nothing was written into the plugin that has its own repository.
     expect(existsSync(join(root, "wp-content/plugins/own/.configra"))).toBe(false);
     expect(read(root, "lefthook.yml")).not.toContain("plugins/own");
+  });
+
+  it("drops a package before it becomes its own repository, and fills the manifest it left when it returns", async () => {
+    const root = tempProject(fullSite());
+    const update = ["update", "--package", brand];
+    const manifest = `${shop}/composer.json`;
+
+    expect((await runJson([...nested, "--package", shop, "--package", brand], root)).code).toBe(0);
+
+    const before = read(root, manifest);
+
+    expect(before).toContain('\n\t"require-dev"');
+
+    // Configra's files in the package are outside the project once it has a repository, so nothing is deleted.
+    writeFiles(root, { [`${shop}/.git/HEAD`]: "ref: refs/heads/main\n" });
+
+    const saved = read(root, ".configra/config.json");
+    const refused = await runJson(update, root);
+
+    expect(refused.code).toBe(1);
+    expect(codes(refused.document)).toContain("APPLY_UNSAFE_PATH");
+    expect(read(root, ".configra/config.json")).toBe(saved);
+    expect(read(root, manifest)).toBe(before);
+
+    rmSync(join(root, shop, ".git"), { recursive: true });
+
+    const dropped = await runJson(update, root);
+
+    expect(dropped.code, JSON.stringify(dropped.document.diagnostics)).toBe(0);
+    expect(existsSync(join(root, shop, ".configra"))).toBe(false);
+    expect(read(root, manifest)).toBe("{}\n");
+
+    expect((await runJson([...update, "--package", shop], root)).code).toBe(0);
+    expect(read(root, manifest)).toBe(before);
   });
 
   it("has each package's PHPStan scan the site's other plugins and themes but not itself", async () => {
