@@ -71,6 +71,14 @@ const conflictSchema = Type.Object(
 /** Existing content that Configra can't change without a decision. */
 export type Conflict = Static<typeof conflictSchema>;
 
+const proposalSchema = Type.Object(
+  { path: Type.String(), content: Type.String(), reason: Type.String() },
+  { additionalProperties: false },
+);
+
+/** Content Configra would write to a file the project already has, for the project to adopt by hand. */
+export type Proposal = Static<typeof proposalSchema>;
+
 const commandSchema = Type.Object(
   {
     phase: literals(["install", "activate-hooks"]),
@@ -184,6 +192,10 @@ export const outputSchema = Type.Object(
     selections: Type.Optional(Type.Object(selectionProperties, { additionalProperties: false })),
     changes: Type.Array(changeSchema),
     conflicts: Type.Array(conflictSchema),
+    proposals: Type.Array(proposalSchema, {
+      description:
+        "Content for files the project already has that Configra never replaces, such as AGENTS.md, to adopt by hand. Each one is listed while the file differs.",
+    }),
     dependencies: dependencyChangesSchema,
     scripts: Type.Array(scriptSchema),
     hooks: Type.Array(

@@ -48,6 +48,7 @@ export const toolIds = [
   "commitlint",
   "vscode",
   "github-actions",
+  "agents-md",
 ] as const;
 
 export type ToolId = (typeof toolIds)[number];
@@ -56,3 +57,8 @@ export type ToolId = (typeof toolIds)[number];
 export const commitMessageModes = ["plain", "conventional", "off"] as const;
 
 export type CommitMessageMode = (typeof commitMessageModes)[number];
+
+/** When the generated `AGENTS.md` tells an agent to commit. */
+export const agentCommitModes = ["on-request", "when-verified"] as const;
+
+export type AgentCommitMode = (typeof agentCommitModes)[number];

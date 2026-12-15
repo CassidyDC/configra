@@ -5,7 +5,7 @@
 
 import semver from "semver";
 import { minimums } from "../../constants.js";
-import type { ResolvedCheck, ResolvedSettings } from "../../contracts.js";
+import type { ResolvedSettings } from "../../contracts.js";
 import { actionPins } from "../dependency-ranges.js";
 import { composerTools } from "./php/shared.js";
 import { emptyContribution } from "./shared.js";
@@ -139,18 +139,6 @@ function renderWorkflow(
   ].join("\n");
 }
 
-/**
- * Returns the aggregate scripts the project has. The project's own scripts run each nested package's.
- */
-function checkScripts(checks: readonly ResolvedCheck[], packages: readonly PackageChecks[]): string[] {
-  const all = [...checks, ...packages.flatMap((item) => item.plan.checks)];
-
-  return [
-    ...(all.some((check) => check.aggregate === "lint") ? ["lint"] : []),
-    ...(all.some((check) => check.aggregate === "format") ? ["format:check"] : []),
-  ];
-}
-
 export const githubActionsTool: ToolDefinition = {
   id: "github-actions",
   label: "GitHub Actions",
@@ -159,9 +147,10 @@ export const githubActionsTool: ToolDefinition = {
   rootOnly: true,
   optIn: true,
   checks: () => [],
-  render: (settings, checks, packages = [], programs = []) => {
+  render: (settings, _checks, { packages, programs, scripts: available }) => {
     const contribution = emptyContribution();
-    const scripts = checkScripts(checks, packages);
+    // The project's own scripts run each nested package's.
+    const scripts = ["lint", "format:check"].filter((script) => available.includes(script));
 
     if (scripts.length === 0) {
       contribution.diagnostics.push({

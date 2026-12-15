@@ -5,8 +5,9 @@ Selections
   languages        php
   ui               (none)
   standards        php=community
-  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, php-lint, phpcs, php-compatibility, phpstan, actionlint, lefthook, github-actions
+  tools            editorconfig, gitignore, gitattributes, prettier, markdownlint, php-lint, phpcs, php-compatibility, phpstan, actionlint, lefthook, github-actions, agents-md
   commit messages  plain
+  agent commits    on-request
 
 Changes
   create  .configra/config.json             Saved selections
@@ -46,6 +47,7 @@ Changes
             + composer.lock
             + lefthook.yml
             + .github/workflows/quality.yml
+  create  AGENTS.md                         Guide to the project's layout, commands, and commit policy
   create  composer.json                     Add 4 dependency declarations
             + require-dev.squizlabs/php_codesniffer ^4.0.4
             + require-dev.phpcompatibility/php-compatibility ^10.0.0-alpha3

@@ -3,19 +3,30 @@
  */
 
 import type { Diagnostic, DiagnosticCode, Severity } from "./diagnostics.js";
-import type { CommitMessageMode, LanguageId, LayoutId, PresetId, StandardId, ToolId, UiId } from "./ids.js";
+import type {
+  AgentCommitMode,
+  CommitMessageMode,
+  LanguageId,
+  LayoutId,
+  PresetId,
+  StandardId,
+  ToolId,
+  UiId,
+} from "./ids.js";
 import type {
   ChangeDetail,
   Conflict,
   ConflictAction,
   DiscoveryReport,
   PlannedChange,
+  Proposal,
   PlannedCommand,
   Prerequisite,
 } from "./schemas/output.js";
 
 export type {
   ChangeDetail,
+  AgentCommitMode,
   CommitMessageMode,
   Conflict,
   ConflictAction,
@@ -25,6 +36,7 @@ export type {
   LanguageId,
   LayoutId,
   PlannedChange,
+  Proposal,
   PlannedCommand,
   Prerequisite,
   PresetId,
@@ -103,6 +115,9 @@ export interface Selections {
   standards: Partial<Record<LanguageId, StandardId>>;
   tools: ToolId[];
   commitMessages: CommitMessageMode;
+
+  /** When the generated `AGENTS.md` tells an agent to commit. */
+  agentCommits: AgentCommitMode;
   exclusions: { add: string[]; remove: string[] };
 
   /** Nested Git repositories inside the project, which every check skips. */
@@ -127,6 +142,12 @@ export interface FileContribution {
 
   /** For entry files, the import or include text that must stay in the file. */
   reference?: string;
+
+  /**
+   * For a file that never replaces one Configra doesn't own, whatever the flags and decisions say: the
+   * content the run proposes for the existing file instead of raising a conflict.
+   */
+  proposal?: string;
 }
 
 /**
@@ -300,6 +321,9 @@ export interface ResolvedSettings {
 
   /** The lowest Node.js version that both the package's `engines.node` and the generated checks accept. */
   nodeVersion: string;
+
+  /** The build and test scripts the package's own `package.json` has. */
+  projectScripts: string[];
 
   /** Whether the directory has GitHub Actions workflow files. */
   hasWorkflows: boolean;

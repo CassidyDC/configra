@@ -65,6 +65,7 @@ function plannedAnswers(planned: PlannedWorkflow): Answers | undefined {
     standards: selections.standards ?? {},
     tools: selections.tools ?? [],
     commitMessages: selections.commitMessages ?? "plain",
+    agentCommits: selections.agentCommits ?? "on-request",
     wordpress: selections.wordpress?.packages ?? {},
   };
 }
@@ -92,6 +93,7 @@ function answersToArgs(args: ParsedArgs, answers: Answers): ParsedArgs {
     // A tool the wizard keeps that has nothing to check is a warning in the preview, not an error.
     toolsPassed: false,
     commitMessages: answers.commitMessages,
+    agentCommits: answers.agentCommits,
     hasSelectionFlags: true,
     dryRun: false,
     install: false,

@@ -10,6 +10,7 @@ import type {
   JsonObject,
   JsonValue,
   PlannedChange,
+  Proposal,
   ResolvedCheck,
   ResolvedSettings,
   Selections,
@@ -95,6 +96,7 @@ export interface Plan {
   changes: PlannedChange[];
   conflicts: Conflict[];
   diagnostics: Diagnostic[];
+  proposals: Proposal[];
   checks: ResolvedCheck[];
   scripts: ScriptSummary[];
   dependencies: DependencyChanges;
@@ -121,13 +123,14 @@ export interface PlanContext {
 }
 
 /**
- * What a planner returns: its changes, conflicts, diagnostics, and writes, and the entries Configra owns
+ * What a planner returns: its changes, conflicts, diagnostics, proposals, and writes, and the entries Configra owns
  * afterwards, by path.
  */
 export interface PlanResult {
   changes: PlannedChange[];
   conflicts: Conflict[];
   diagnostics: Diagnostic[];
+  proposals: Proposal[];
   writes: FileWrite[];
   files: Record<string, StateEntry>;
 }
@@ -148,6 +151,7 @@ export function startPlanning(context: PlanContext): Context {
     changes: [],
     conflicts: [],
     diagnostics: [],
+    proposals: [],
     writes: [],
     files: {},
   };
@@ -157,9 +161,9 @@ export function startPlanning(context: PlanContext): Context {
  * Returns the result part of a planner's working state.
  */
 export function resultOf(context: Context): PlanResult {
-  const { changes, conflicts, diagnostics, writes, files } = context;
+  const { changes, conflicts, diagnostics, proposals, writes, files } = context;
 
-  return { changes, conflicts, diagnostics, writes, files };
+  return { changes, conflicts, diagnostics, proposals, writes, files };
 }
 
 /**
@@ -169,6 +173,7 @@ export function absorb(total: PlanResult, result: PlanResult): void {
   total.changes.push(...result.changes);
   total.conflicts.push(...result.conflicts);
   total.diagnostics.push(...result.diagnostics);
+  total.proposals.push(...result.proposals);
   total.writes.push(...result.writes);
   Object.assign(total.files, result.files);
 }

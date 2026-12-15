@@ -237,6 +237,29 @@ describe("setup wizard", () => {
     expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain("run: npx --no -- commitlint --edit {1}");
   });
 
+  it("asks when agents commit only when AGENTS.md is selected, and proposes its guide for an existing file", async () => {
+    const root = tempProject({ "AGENTS.md": "# Ours\n" });
+
+    const run = await runTerminal(["init"], root, [
+      accept,
+      "customize",
+      ["javascript"],
+      [],
+      "community",
+      ["editorconfig", "prettier", "eslint", "lefthook", "agents-md"],
+      "plain",
+      "when-verified",
+      "generate",
+    ]);
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(run.asked).toContain("When should AGENTS.md tell coding agents to commit?");
+    expect(run.stdout).toContain("Proposed for AGENTS.md");
+    expect(run.stdout).toContain("Commit each completed task once `npm run lint`");
+    expect(savedConfig(root)).toMatchObject({ agentCommits: "when-verified" });
+    expect(readFileSync(join(root, "AGENTS.md"), "utf8")).toBe("# Ours\n");
+  });
+
   it("revisits an answer from the preview", async () => {
     const root = tempProject();
 

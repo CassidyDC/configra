@@ -206,6 +206,13 @@
       ]
     },
     {
+      "path": "AGENTS.md",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Guide to the project's layout, commands, and commit policy",
+      "details": []
+    },
+    {
       "path": "composer.json",
       "action": "create",
       "ownership": "fields",
@@ -370,6 +377,7 @@
     }
   ],
   "conflicts": [],
+  "proposals": [],
   "dependencies": {
     "npm": {
       "add": {
@@ -611,9 +619,11 @@
       "phpstan",
       "actionlint",
       "lefthook",
-      "github-actions"
+      "github-actions",
+      "agents-md"
     ],
     "commitMessages": "plain",
+    "agentCommits": "on-request",
     "php": {
       "targetVersion": "8.1"
     }

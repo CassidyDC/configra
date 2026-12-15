@@ -6,6 +6,7 @@
  */
 
 import type {
+  AgentCommitMode,
   CommitMessageMode,
   Diagnostic,
   LanguageId,
@@ -25,7 +26,16 @@ import {
   uis,
   universalTools,
 } from "../components/registry.js";
-import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
+import {
+  agentCommitModes,
+  commitMessageModes,
+  languageIds,
+  layoutIds,
+  presetIds,
+  standardIds,
+  toolIds,
+  uiIds,
+} from "../ids.js";
 import { defaultExclusions, exclusionProblem } from "../components/exclusions.js";
 import type { ToolDefinition } from "../components/tools/types.js";
 import { normalizeProjectPath, unsupportedPathCharacter } from "../platform/filesystem.js";
@@ -50,6 +60,7 @@ export interface SelectionInput {
   /** Tools to take out of that list. */
   removeTools?: string[];
   commitMessages?: string;
+  agentCommits?: string;
 }
 
 export interface NormalizeResult {
@@ -172,6 +183,16 @@ export function normalizeSelections(
       code: "SELECTION_UNKNOWN_ID",
       severity: "error",
       message: `Unknown commit-message mode "${commitValue}". Use ${commitMessageModes.join(", ")}.`,
+    });
+  }
+
+  const agentCommitValue = input.agentCommits ?? saved?.agentCommits ?? "on-request";
+
+  if (!agentCommitModes.includes(agentCommitValue as AgentCommitMode)) {
+    diagnostics.push({
+      code: "SELECTION_UNKNOWN_ID",
+      severity: "error",
+      message: `Unknown agent commit mode "${agentCommitValue}". Use ${agentCommitModes.join(" or ")}.`,
     });
   }
 
@@ -429,6 +450,7 @@ export function normalizeSelections(
       standards,
       tools: toolList,
       commitMessages: commitValue as CommitMessageMode,
+      agentCommits: agentCommitValue as AgentCommitMode,
       exclusions: { add: saved?.exclusions?.add ?? [], remove: saved?.exclusions?.remove ?? [] },
       repositories,
       formatting: { ...saved?.formatting },
@@ -475,6 +497,11 @@ export function toSavedConfig(selections: Selections, schemaUrl: string): SavedC
     standards: selections.standards,
     tools: selections.tools,
     commitMessages: selections.commitMessages,
+
+    // Only AGENTS.md reads it, so it isn't saved at its default without that tool.
+    ...(selections.tools.includes("agents-md") || selections.agentCommits !== "on-request"
+      ? { agentCommits: selections.agentCommits }
+      : {}),
   };
 
   if (selections.exclusions.add.length > 0 || selections.exclusions.remove.length > 0) {

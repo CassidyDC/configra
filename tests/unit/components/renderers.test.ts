@@ -31,7 +31,7 @@ function settingsFor(selections: Selections, files: Record<string, string> = {})
 function render(tool: ToolId, settings: ResolvedSettings): Contribution {
   const checks = settings.selections.tools.flatMap((id) => tools[id].checks(settings));
 
-  return tools[tool].render(settings, checks);
+  return tools[tool].render(settings, checks, { packages: [], programs: [], scripts: [], files: [] });
 }
 
 /**

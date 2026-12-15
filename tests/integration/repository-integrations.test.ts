@@ -322,3 +322,145 @@ describe("actionlint", () => {
     );
   });
 });
+
+describe("AGENTS.md", () => {
+  const guide = "AGENTS.md";
+  const init = ["init", "--project", "node", "--add-tools", "agents-md"];
+
+  /**
+   * Returns the text under one heading, with each wrapped line joined to the one before it.
+   */
+  const section = (text: string, heading: string) =>
+    (text.split(`## ${heading}\n`)[1] ?? "").split("\n## ")[0]?.replaceAll(/\n {2}/g, " ") ?? "";
+
+  it("lists the commands the project has, its generated files, and its entry files", async () => {
+    const scripts = { build: "node build.js", test: 'echo "Error: no test specified" && exit 1' };
+    const root = tempProject({
+      "package.json": `${JSON.stringify({ name: "app", private: true, type: "module", scripts }, null, 2)}\n`,
+    });
+
+    await succeed(root, ...init);
+
+    const text = read(root, guide);
+
+    for (const script of ["lint", "lint:fix", "format:check", "format", "build"]) {
+      expect(section(text, "Commands")).toContain(`- \`npm run ${script}\`: `);
+    }
+
+    expect(section(text, "Commands")).toContain("npx lefthook install");
+    expect(section(text, "Commands")).not.toContain("npm run test");
+    expect(section(text, "Commands")).not.toContain("composer");
+    expect(section(text, "Project layout")).toContain("`.js` files are ES modules");
+    expect(section(text, "Generated files")).toContain(
+      "Configra generates `.editorconfig`, `lefthook.yml`, and everything",
+    );
+    expect(section(text, "Generated files")).toContain("`eslint.config.js`");
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+
+    await succeed(root, "update", "--tools", "editorconfig,agents-md");
+    expect(section(read(root, guide), "Commands")).not.toContain("npm run lint");
+    expect(section(read(root, guide), "Commands")).not.toContain("lefthook");
+  });
+
+  it("gives each nested directory's own commands and settings", async () => {
+    const root = tempProject(mixedProject());
+    const config = join(root, "..", "selections.json");
+
+    writeFileSync(config, JSON.stringify(mixedSelections()));
+    await succeed(root, "init", "--config", config, "--add-tools", "agents-md");
+
+    const text = read(root, guide);
+
+    expect(section(text, "Project layout")).toContain("- `apps/web app`: Node.js, with TypeScript and CSS.");
+    expect(section(text, "Project layout")).toContain("- `services/billing`: Node.js, with PHP.");
+
+    const [, billing = ""] = section(text, "Commands").split("In `services/billing`:");
+
+    expect(billing).toContain("composer install");
+    expect(section(text, "Commands").split("composer install")).toHaveLength(2);
+    expect(existsSync(join(root, "packages/api", guide))).toBe(false);
+  });
+
+  it.each([
+    ["plain", "lefthook", "Add the contributor guide"],
+    ["conventional", "lefthook", "docs: add agent guidance"],
+    ["conventional", "lefthook,commitlint", "docs: add agent guidance"],
+    ["off", "lefthook", undefined],
+    ["plain", "prettier", undefined],
+  ])("gives the subject rule the hook checks with %s messages and %s", async (mode, tools, example) => {
+    const root = tempProject();
+
+    await succeed(root, "init", "--commit-messages", mode, "--tools", `${tools},agents-md`);
+
+    const policy = section(read(root, guide), "Commits");
+    const hook = existsSync(join(root, "lefthook.yml")) && read(root, "lefthook.yml").includes("commit-msg:");
+
+    expect(hook).toBe(example !== undefined);
+    expect(policy.includes("Write the subject")).toBe(hook);
+    expect(policy).toContain("Stage only the files that belong to the task.");
+
+    if (example !== undefined) {
+      expect(policy).toContain(example);
+    }
+  });
+
+  it("tells agents to commit on their own only when the project chooses it", async () => {
+    const root = tempProject();
+
+    await succeed(root, ...init);
+    expect(section(read(root, guide), "Commits")).toContain("Commit only when you're asked to.");
+
+    await succeed(root, "update", "--agent-commits", "when-verified");
+    expect(section(read(root, guide), "Commits")).toContain(
+      "Commit each completed task once `npm run lint` and `npm run format:check` pass.",
+    );
+    expect(JSON.parse(read(root, ".configra/config.json"))).toMatchObject({ agentCommits: "when-verified" });
+
+    const unknown = await runJson(["update", "--agent-commits", "always"], root);
+
+    expect(unknown.code).toBe(1);
+  });
+
+  it("never replaces the project's own file, and proposes its guide instead", async () => {
+    const root = tempProject({ [guide]: "# Ours\n" });
+    const first = await succeed(root, ...init, "--on-conflict", "replace");
+
+    expect(read(root, guide)).toBe("# Ours\n");
+    expect(first.conflicts).toEqual([]);
+    expect(first.proposals).toEqual([
+      expect.objectContaining({ path: guide, content: expect.stringContaining("## Commands") as string }),
+    ]);
+    expect(first.proposals[0]?.content).not.toContain("Managed by Configra");
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+
+    const named = await runJson(["update", "--decision", `${guide}=replace`], root);
+
+    expect(named.document.diagnostics).toContainEqual(expect.objectContaining({ code: "PLAN_DECISION_UNKNOWN" }));
+    expect(read(root, guide)).toBe("# Ours\n");
+
+    // A project that adopts the guide as proposed has nothing left to compare, and keeps the file.
+    writeFileSync(join(root, guide), first.proposals[0]?.content ?? "");
+    expect((await succeed(root, "update")).proposals).toEqual([]);
+
+    await succeed(root, "update", "--remove-tools", "agents-md");
+    expect(existsSync(join(root, guide))).toBe(true);
+  });
+
+  it("raises a conflict for its own file once it's edited, and leaves a retained one to the project", async () => {
+    const root = tempProject();
+
+    await succeed(root, ...init);
+    writeFileSync(join(root, guide), "# Ours now\n");
+
+    const edited = await runJson(["update"], root);
+
+    expect(edited.code).toBe(2);
+    expect(edited.document.conflicts).toEqual([expect.objectContaining({ id: guide, kind: "edited-owned" })]);
+
+    await succeed(root, "update", "--decision", `${guide}=retain`);
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+
+    await succeed(root, "update", "--on-conflict", "replace");
+    expect(read(root, guide)).toBe("# Ours now\n");
+  });
+});

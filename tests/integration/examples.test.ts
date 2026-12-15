@@ -66,7 +66,7 @@ const examples: Array<{
   {
     name: "node-php-compatibility",
     description:
-      "PHP with the community standard and the opt-in PHP compatibility check, against a minimum of PHP 8.1, and a GitHub Actions workflow checked by actionlint.",
+      "PHP with the community standard and the opt-in PHP compatibility check, against a minimum of PHP 8.1, with a GitHub Actions workflow checked by actionlint, and an AGENTS.md guide.",
     selections: {
       version: 1,
       project: "node",
@@ -85,6 +85,7 @@ const examples: Array<{
         "actionlint",
         "lefthook",
         "github-actions",
+        "agents-md",
       ],
     },
     files: { "src/Invoice.php": "<?php\n\ndeclare(strict_types=1);\n" },

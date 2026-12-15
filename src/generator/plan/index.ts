@@ -45,9 +45,19 @@ export function createPlan(input: PlanInput): Plan {
   const packages = input.packages ?? [];
   const checks = settings.tools.flatMap((id) => tools[id].checks(settings));
   const programs = requiredPrograms([settings, ...packages.map((item) => item.settings)]);
-  const contributions: Contribution[] = settings.tools.map((id) =>
-    tools[id].render(settings, checks, packages, programs),
-  );
+  const { fields: scripts, summary } = scriptFields(checks, input.children ?? []);
+  const contributions: Contribution[] = [];
+
+  for (const id of settings.tools) {
+    contributions.push(
+      tools[id].render(settings, checks, {
+        packages,
+        programs,
+        scripts: summary.map((script) => script.name),
+        files: contributions.flatMap((contribution) => contribution.files),
+      }),
+    );
+  }
 
   // Tools can share a helper, such as the PHP tool runner, so each path is planned once.
   const files = [
@@ -70,7 +80,6 @@ export function createPlan(input: PlanInput): Plan {
     });
 
   const desiredPaths = new Set<string>();
-  const { fields: scripts, summary } = scriptFields(checks, input.children ?? []);
   const dependencies = emptyDependencies();
 
   // Each nested package planned its own directory, including what it no longer needs there. Its decisions
@@ -189,6 +198,7 @@ export function createPlan(input: PlanInput): Plan {
     changes: context.changes.sort(byPath),
     conflicts: context.conflicts.sort((a, b) => a.id.localeCompare(b.id)),
     diagnostics: context.diagnostics,
+    proposals: context.proposals,
     checks,
     scripts: summary,
     dependencies,
@@ -230,6 +240,7 @@ function relocate(plan: Plan, directory: string): PlanResult {
       ...diagnostic,
       path: diagnostic.path === undefined ? directory : within(diagnostic.path),
     })),
+    proposals: plan.proposals.map((proposal) => ({ ...proposal, path: within(proposal.path) })),
     writes: plan.writes.map((write) => ({ ...write, path: within(write.path) })),
     files: Object.fromEntries(Object.entries(plan.state.files).map(([path, entry]) => [within(path), entry])),
   };

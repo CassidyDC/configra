@@ -4,7 +4,16 @@
 
 import { Type, type Static } from "typebox";
 import { configPath } from "../constants.js";
-import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
+import {
+  agentCommitModes,
+  commitMessageModes,
+  languageIds,
+  layoutIds,
+  presetIds,
+  standardIds,
+  toolIds,
+  uiIds,
+} from "../ids.js";
 import { literals } from "./shared.js";
 
 const standard = literals(standardIds);
@@ -117,6 +126,12 @@ export const configSchema = Type.Object(
       literals(
         commitMessageModes,
         "How the commit-msg hook checks subjects. Defaults to plain, or to off without the lefthook tool.",
+      ),
+    ),
+    agentCommits: Type.Optional(
+      literals(
+        agentCommitModes,
+        "When the generated AGENTS.md tells an agent to commit: on-request, the default, or when-verified, after the checks pass.",
       ),
     ),
     exclusions: Type.Optional(

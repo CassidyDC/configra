@@ -1161,6 +1161,7 @@
     }
   ],
   "conflicts": [],
+  "proposals": [],
   "dependencies": {
     "npm": {
       "add": {
