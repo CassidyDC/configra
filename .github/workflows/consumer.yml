@@ -30,14 +30,18 @@ concurrency:
 
 jobs:
   consumer:
-    name: Consumer installs (${{ matrix.os }}, Node.js ${{ matrix.versions.node }}, PHP ${{ matrix.versions.php }})
-    runs-on: ${{ matrix.os }}
+    name: Consumer installs (${{ matrix.runner.os }}, Node.js ${{ matrix.versions.node }}, PHP ${{ matrix.versions.php }}, ${{ matrix.runner.shard }})
+    runs-on: ${{ matrix.runner.os }}
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
+        # Installs take about ten times as long on Windows, so its test files are split over several runners.
+        runner:
+          - { os: ubuntu-latest, shard: 1/1 }
+          - { os: windows-latest, shard: 1/4 }
+          - { os: windows-latest, shard: 2/4 }
+          - { os: windows-latest, shard: 3/4 }
+          - { os: windows-latest, shard: 4/4 }
         # Pair the minimum supported Node.js, npm, PHP, Composer, Python, and uv, and then the latest of each.
         # The minimum Node.js bundles a newer npm than the minimum, which the job installs before the tests.
         versions:
@@ -74,4 +78,4 @@ jobs:
           go install tool
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - run: npm --version
-      - run: npm run test:consumer
+      - run: npm run test:consumer -- --shard=${{ matrix.runner.shard }}
