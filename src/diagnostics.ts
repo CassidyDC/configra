@@ -61,6 +61,7 @@ export const diagnosticCatalog = {
   SELECTION_INVALID_REPOSITORY: "A saved repository path has a character the generated globs can't hold.",
   DISCOVERY_REPOSITORY_UNSUPPORTED: "A nested Git repository can't be saved, so the checks don't skip it.",
   PLAN_MANIFEST_INVALID: "`package.json` or `composer.json` isn't a JSON object.",
+  PLAN_SETTINGS_INVALID: "A shared settings file, such as `.vscode/settings.json`, can't take Configra's settings.",
   PLAN_PATH_NOT_A_FILE: "A path Configra writes is a directory or another non-file.",
   PLAN_PATH_UNREADABLE: "A path Configra reads can't be read.",
   PLAN_RETAINED_CONFIG_INCOMPATIBLE: "A retained competing config would replace Configra's.",

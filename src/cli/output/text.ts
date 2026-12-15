@@ -100,9 +100,10 @@ export function renderText(document: OutputDocument, style: Style, target: strin
 
       for (const detail of change.details) {
         const sign = detail.kind.startsWith("add") || detail.kind === "set-field" ? "+" : "-";
-        const isField = detail.kind.endsWith("field");
+        const isField = detail.kind.endsWith("field") || detail.kind.endsWith("item");
         const target = isField ? fromPointer(detail.target).join(".") : detail.target;
-        const value = detail.value !== undefined ? ` ${formatValue(detail.value)}` : "";
+        const item = detail.kind === "remove-item" ? detail.previous : detail.value;
+        const value = item !== undefined ? ` ${formatValue(item)}` : "";
         const previous =
           detail.previous !== undefined && detail.kind === "set-field"
             ? style.dim(` (was ${formatValue(detail.previous)})`)

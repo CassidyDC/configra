@@ -92,6 +92,7 @@
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "cross-spawn": "^7.1.2",
+    "jsonc-parser": "^3.3.1",
     "semver": "^7.8.6",
     "typebox": "^1.4.7"
   }

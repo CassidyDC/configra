@@ -20,11 +20,20 @@ const fieldsEntry = Type.Object(
   { additionalProperties: false },
 );
 
+const settingsEntry = Type.Object(
+  {
+    kind: Type.Literal("settings"),
+    keys: Type.Record(Type.String(), jsonValue()),
+    items: Type.Record(Type.String(), Type.Array(Type.String())),
+  },
+  { additionalProperties: false },
+);
+
 export const stateSchema = Type.Object(
   {
     version: Type.Literal(1),
     configraVersion: Type.String(),
-    files: Type.Record(Type.String(), Type.Union([fileEntry, entryFileEntry, linesEntry, fieldsEntry])),
+    files: Type.Record(Type.String(), Type.Union([fileEntry, entryFileEntry, linesEntry, fieldsEntry, settingsEntry])),
     pendingComposer: Type.Optional(
       Type.Array(Type.String(), {
         description:

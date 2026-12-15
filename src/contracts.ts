@@ -169,6 +169,27 @@ export interface ManifestFieldContribution {
 }
 
 /**
+ * A key Configra sets in a shared JSON file with comments, such as `.vscode/settings.json`, or one item it
+ * adds to an array there.
+ */
+export type SettingContribution = {
+  tool: ToolId;
+  path: string;
+
+  /** The key path, such as `["[css]", "editor.defaultFormatter"]`. */
+  key: string[];
+} & (
+  | { value: JsonValue; item?: undefined }
+  | {
+      /** The item added to the array at `key`. */
+      item: string;
+
+      /** An array that keeps the item out when it lists it, such as `["unwantedRecommendations"]`. */
+      unlessIn?: string[];
+    }
+);
+
+/**
  * A configuration location that would shadow or compete with the configuration Configra generates.
  */
 export interface CompetingConfig {
@@ -226,6 +247,7 @@ export interface Contribution {
   files: FileContribution[];
   lines: LinesContribution[];
   fields: ManifestFieldContribution[];
+  settings: SettingContribution[];
   competing: CompetingConfig[];
   diagnostics: Diagnostic[];
 }

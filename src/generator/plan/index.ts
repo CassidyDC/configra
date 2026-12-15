@@ -27,6 +27,7 @@ import { planManifest, type ManifestPlan } from "./manifest.js";
 import { planRemovals } from "./removals.js";
 import { scriptFields, settingFields } from "./scripts.js";
 import { planSelections } from "./selections.js";
+import { planSettings, settingFiles } from "./settings.js";
 import { toPointer } from "../edits.js";
 import { toSavedConfig } from "../normalize.js";
 
@@ -108,6 +109,11 @@ export function createPlan(input: PlanInput): Plan {
   for (const { path, lines, reason, rules } of lineFiles(contributions)) {
     desiredPaths.add(path);
     absorb(context, planLines(context, path, lines, reason, rules));
+  }
+
+  for (const [path, contributed] of settingFiles(contributions)) {
+    desiredPaths.add(path);
+    absorb(context, planSettings(context, path, contributed, "Settings for the selected tools"));
   }
 
   const takeManifest = (manifest: ManifestPlan) => {

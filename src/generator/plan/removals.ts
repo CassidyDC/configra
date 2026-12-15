@@ -10,6 +10,7 @@ import { absorb, addConflict, resultOf, startPlanning, type PlanContext } from "
 import { emptyDependencies, mergeDependencies } from "./dependencies.js";
 import { planLines } from "./lines.js";
 import { planManifest, type ManifestPlan } from "./manifest.js";
+import { planSettings } from "./settings.js";
 
 /** Why the plan removes something Configra owned. */
 const noLongerNeeded = "No longer needed by the selected tools";
@@ -78,6 +79,10 @@ export function planRemovals(base: PlanContext, desiredPaths: ReadonlySet<string
 
     if (entry.kind === "lines") {
       absorb(context, planLines(context, path, [], noLongerNeeded));
+    }
+
+    if (entry.kind === "settings") {
+      absorb(context, planSettings(context, path, [], noLongerNeeded));
     }
 
     if (entry.kind === "fields") {

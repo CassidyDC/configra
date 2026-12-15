@@ -13,7 +13,7 @@ import { ignoreGlobs, phpPatterns } from "../exclusions.js";
  * Returns an empty contribution to fill in.
  */
 export function emptyContribution(): Contribution {
-  return { files: [], lines: [], fields: [], competing: [], diagnostics: [] };
+  return { files: [], lines: [], fields: [], settings: [], competing: [], diagnostics: [] };
 }
 
 /**
