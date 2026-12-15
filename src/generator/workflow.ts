@@ -1099,7 +1099,7 @@ export function applyWorkflow(
   if (lockError) {
     report.diagnostics.push(lockError);
     phases.push({ phase: "apply", status: "failed", message: "Another Configra run holds the lock." });
-    skipPhases(phases, args, "Skipped because another Configra run holds the lock.");
+    skipPhases(phases, args, { report, plan }, "Skipped because another Configra run holds the lock.");
     report.status = "error";
     report.exitCode = 1;
 
@@ -1153,7 +1153,7 @@ function applyPhases(
         status: "failed",
         message: `Wrote ${result.written.length} of ${plan.writes.length} files.${retry}`,
       });
-      skipPhases(phases, args, "Skipped because writing files failed.");
+      skipPhases(phases, args, planned, "Skipped because writing files failed.");
       failRun();
 
       return;
@@ -1162,10 +1162,10 @@ function applyPhases(
 
   // The plan each install command belongs to: the project's, or a nested package's by its directory.
   const ownerOf = (cwd: string) => plan.packages.find((item) => item.path === cwd);
-  const within = (cwd: string) => (ownerOf(cwd) ? { cwd } : {});
+  const within = (cwd: string) => packageDirectory(plan, cwd);
   let state = plan.state;
 
-  for (const command of args.install ? report.commands.filter((item) => item.phase === "install") : []) {
+  for (const [index, command] of installCommands(args, report).entries()) {
     const outcome = installWith(runner, snapshot.root, command, target, ownerOf(command.cwd)?.plan ?? plan);
     const manager = command.manager ?? "npm";
 
@@ -1180,7 +1180,7 @@ function applyPhases(
         message: `Installing dependencies failed. The generated files are in place. Fix the problem, then run \`${retry}\`.`,
       });
       phases.push({ phase: "install", manager, status: "failed", message: outcome.message, ...within(command.cwd) });
-      skipPhases(phases, { ...args, install: false }, "Skipped because installation failed.");
+      skipPhases(phases, args, planned, "Skipped because an earlier installation failed.", index + 1);
       failRun();
 
       return;
@@ -1195,6 +1195,7 @@ function applyPhases(
 
       if (problem) {
         report.diagnostics.push(problem);
+        skipPhases(phases, args, planned, "Skipped because writing the state file failed.", index + 1);
         failRun();
 
         return;
@@ -1269,11 +1270,38 @@ function cwdFlag(args: WorkflowRequest): string {
 }
 
 /**
- * Records the requested phases that won't run.
+ * Returns the install commands the run was approved to run, in order.
  */
-function skipPhases(phases: NonNullable<WorkflowReport["phases"]>, args: WorkflowRequest, message: string): void {
-  if (args.install) {
-    phases.push({ phase: "install", status: "skipped", message });
+function installCommands(args: WorkflowRequest, report: WorkflowReport): PlannedCommand[] {
+  return args.install ? report.commands.filter((command) => command.phase === "install") : [];
+}
+
+/**
+ * Returns the `cwd` of an install phase, which names the directory only when it's a nested package's.
+ */
+function packageDirectory(plan: Plan, cwd: string): { cwd?: string } {
+  return plan.packages.some((item) => item.path === cwd) ? { cwd } : {};
+}
+
+/**
+ * Records the requested phases that won't run: each install command from the given one on, so a caller finds
+ * a phase for every approved command, and the hook activation.
+ */
+function skipPhases(
+  phases: NonNullable<WorkflowReport["phases"]>,
+  args: WorkflowRequest,
+  planned: { report: WorkflowReport; plan: Plan },
+  message: string,
+  from = 0,
+): void {
+  for (const command of installCommands(args, planned.report).slice(from)) {
+    phases.push({
+      phase: "install",
+      manager: command.manager ?? "npm",
+      status: "skipped",
+      message,
+      ...packageDirectory(planned.plan, command.cwd),
+    });
   }
 
   if (args.installHooks) {
