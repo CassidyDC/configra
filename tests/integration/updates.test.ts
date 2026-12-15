@@ -81,6 +81,49 @@ describe("saved decisions", () => {
   });
 });
 
+describe("retained removals", () => {
+  it("leaves an edited script and package to the project without saving the decision", async () => {
+    const root = tempProject();
+
+    expect((await runJson(["init", "--languages", "javascript,css"], root)).code).toBe(0);
+
+    const manifest = JSON.parse(read(root, "package.json")) as Record<string, Record<string, string>>;
+
+    writeFileSync(
+      join(root, "package.json"),
+      `${JSON.stringify(
+        {
+          ...manifest,
+          scripts: { ...manifest.scripts, "lint:css": "stylelint custom" },
+          devDependencies: { ...manifest.devDependencies, stylelint: "18.0.0" },
+        },
+        null,
+        2,
+      )}\n`,
+    );
+
+    const removed = await runJson(["update", "--remove-tools", "stylelint", "--on-conflict", "retain"], root);
+
+    expect(removed.code, JSON.stringify(removed.document.diagnostics)).toBe(0);
+    expect(removed.document.conflicts.map((conflict) => [conflict.id, conflict.kind, conflict.decision])).toEqual([
+      ["package.json#/devDependencies/stylelint", "edited-owned", "retain"],
+      ["package.json#/scripts/lint:css", "edited-owned", "retain"],
+    ]);
+    expect(JSON.parse(read(root, ".configra/config.json"))).not.toHaveProperty("decisions");
+
+    const kept = JSON.parse(read(root, "package.json")) as Record<string, Record<string, string>>;
+
+    expect(kept.scripts?.["lint:css"]).toBe("stylelint custom");
+    expect(kept.devDependencies?.stylelint).toBe("18.0.0");
+
+    // The fields are the project's now, so the next run has nothing to ask or change.
+    const next = await runJson(["update", "--dry-run", "--exit-code"], root);
+
+    expect(next.code, JSON.stringify(next.document.changes)).toBe(0);
+    expect(next.document.conflicts).toEqual([]);
+  });
+});
+
 describe("module type changes", () => {
   it("keeps every entry file's import working when the package switches to CommonJS", async () => {
     const root = tempProject();
