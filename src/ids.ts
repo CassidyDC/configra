@@ -12,6 +12,10 @@ export const presetIds = [
   "laravel",
   "python",
   "django",
+  "go",
+  "rust",
+  "tauri",
+  "wails",
   "wordpress-site",
   "wordpress-plugin",
   "wordpress-theme",
@@ -25,7 +29,7 @@ export const layoutIds = ["single", "nested"] as const;
 export type LayoutId = (typeof layoutIds)[number];
 
 /** Languages. */
-export const languageIds = ["javascript", "typescript", "css", "scss", "php", "python"] as const;
+export const languageIds = ["javascript", "typescript", "css", "scss", "php", "python", "go", "rust"] as const;
 
 export type LanguageId = (typeof languageIds)[number];
 
@@ -58,6 +62,10 @@ export const toolIds = [
   "ruff",
   "mypy",
   "django-check",
+  "gofmt",
+  "go-vet",
+  "rustfmt",
+  "clippy",
   "wp-scripts",
   "wp-build",
   "webpack",

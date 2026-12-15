@@ -6,9 +6,9 @@
 import { posix } from "node:path";
 import type { ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
 import { pathPattern, pythonExclusions } from "../../exclusions.js";
-import { emptyContribution } from "../shared.js";
+import { emptyContribution, wholeProjectPresets } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
-import { declarePackages, pythonPresets, pythonToolFile, pythonToolScript } from "./shared.js";
+import { declarePackages, pythonToolFile, pythonToolScript } from "./shared.js";
 
 const entryFile = "mypy.ini";
 
@@ -49,7 +49,7 @@ export const mypyTool: ToolDefinition = {
   description: "Type-checks Python files, with django-stubs in a Django project.",
   languages: ["python"],
   exclusions: pythonExclusions,
-  presets: pythonPresets,
+  presets: wholeProjectPresets,
   optIn: true,
   checks: (settings): ResolvedCheck[] => [
     {

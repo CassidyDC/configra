@@ -1,4 +1,4 @@
-import { environmentNames, runDirectory } from "../../constants.js";
+import { environmentNames, runDirectory, tauriDirectory } from "../../constants.js";
 import type { ResolvedSettings } from "../../contracts.js";
 import { composerTools } from "./php/shared.js";
 import { pythonTools } from "./python/shared.js";
@@ -53,6 +53,20 @@ function ignoreLines(settings: ResolvedSettings): string[] {
 
   if (settings.selections.project === "nextjs") {
     lines.push("/.next/", "/out/", "next-env.d.ts");
+  }
+
+  if (tools.includes("rustfmt") || tools.includes("clippy")) {
+    lines.push(
+      settings.native.cargo?.directory === tauriDirectory ? `/${tauriDirectory}/target/` : "/target/",
+      ...(settings.selections.project === "tauri" ? [`/${tauriDirectory}/gen/schemas/`] : []),
+    );
+  }
+
+  // The app's builds, and the frontend build that goes into them.
+  if (settings.native.wails) {
+    const { version, frontend } = settings.native.wails;
+
+    lines.push(...(version === 3 ? ["/bin/", "/.task/"] : ["/build/bin/"]), `/${frontend}/dist/`);
   }
 
   if (tools.includes("lefthook")) {

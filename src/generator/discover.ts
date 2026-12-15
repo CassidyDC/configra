@@ -1,9 +1,9 @@
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import semver from "semver";
 import { tools as registry } from "../components/registry.js";
 import { composerTools } from "../components/tools/php/shared.js";
 import type { ToolDefinition } from "../components/tools/types.js";
-import { minimums } from "../constants.js";
+import { minimums, tauriDirectory } from "../constants.js";
 import type {
   DiscoveryReport,
   LanguageId,
@@ -20,7 +20,8 @@ import { probeVersion, type ProcessRunner } from "../platform/process.js";
 import { detectRootPackage } from "./headers.js";
 import type { ProjectReader } from "../platform/project.js";
 import { languageIds } from "../ids.js";
-import { parseJson } from "../platform/json.js";
+import { readJson } from "../platform/json.js";
+import { detectAppPreset, wailsFrontend } from "./native.js";
 import { detectPythonPreset } from "./python.js";
 import { matchWorkspaces, type Workspace } from "./workspaces.js";
 
@@ -63,12 +64,22 @@ const languageByExtension: Record<string, LanguageId> = {
   php: "php",
   py: "python",
   pyi: "python",
+  go: "go",
+  rs: "rust",
 };
 
 const typeDependentExtensions = new Set(["js", "jsx", "ts", "tsx"]);
 
 /** The files that mark a directory as a package of its own, which the nested layout can set up. */
-const manifestNames = new Set(["package.json", "composer.json", "pyproject.toml", "setup.py", "manage.py"]);
+const manifestNames = new Set([
+  "package.json",
+  "composer.json",
+  "pyproject.toml",
+  "setup.py",
+  "manage.py",
+  "go.mod",
+  "Cargo.toml",
+]);
 
 /**
  * What a bounded project scan found.
@@ -79,7 +90,7 @@ interface Scan {
   /** Project-relative paths of nested Git repositories, which the scan doesn't enter. */
   repositories: string[];
 
-  /** Project-relative paths of scripts whose module system follows `package.json#type`. */
+  /** Project-relative paths of scripts whose module system follows the root `package.json#type`. */
   typeDependent: string[];
 
   /** Project-relative paths of the directories below the root that hold a manifest of their own. */
@@ -106,8 +117,8 @@ function scanProject(root: string, reader: ProjectReader): Scan {
 
     const entries = reader.list(current.path);
 
-    // A virtual environment can have any name.
-    if (entries.some((entry) => entry.name === "pyvenv.cfg")) {
+    // A virtual environment can have any name, and so can a cache, such as the one Cargo builds into.
+    if (entries.some((entry) => entry.name === "pyvenv.cfg" || entry.name === "CACHEDIR.TAG")) {
       continue;
     }
 
@@ -134,7 +145,10 @@ function scanProject(root: string, reader: ProjectReader): Scan {
         continue;
       }
 
-      if (manifestNames.has(entry.name) && current.depth > 0) {
+      // A Tauri app's crate is part of the app, which the directory above it holds.
+      const isAppCrate = entry.name === "Cargo.toml" && basename(current.path) === tauriDirectory;
+
+      if (manifestNames.has(entry.name) && current.depth > 0 && !isAppCrate) {
         manifests.add(toProjectPath(root, current.path));
 
         if (entry.name === "package.json") {
@@ -156,9 +170,12 @@ function scanProject(root: string, reader: ProjectReader): Scan {
     }
   }
 
+  // A script's module system follows the nearest package.json, so one in a nested package isn't the root's.
+  const inNested = (path: string) => [...npmManifests].some((directory) => path.startsWith(`${directory}/`));
+
   return {
     extensions: found,
-    typeDependent,
+    typeDependent: typeDependent.filter((path) => !inNested(path)),
     repositories: repositories.sort(),
     manifests: [...manifests].filter((path) => unsupportedPathCharacter(path) === undefined).sort(),
     npmManifests: [...npmManifests].sort(),
@@ -259,25 +276,6 @@ function detectPackageManagers(snapshot: Snapshot): string[] {
   return [...managers].sort();
 }
 
-/**
- * Parses a JSON file from the snapshot, or returns undefined when it's missing or invalid.
- */
-export function readJson(snapshot: Snapshot, path: string): Record<string, unknown> | undefined {
-  const text = snapshot.read(path);
-
-  if (text === undefined) {
-    return undefined;
-  }
-
-  try {
-    const value = parseJson(text);
-
-    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 const scans = new WeakMap<Snapshot, Scan>();
 
 /**
@@ -305,6 +303,24 @@ export function registeredWorkspaces(snapshot: Snapshot): Workspace[] {
 }
 
 /**
+ * Lists the directories a preset gives their own tooling unless the selections say otherwise: the frontend
+ * of a Wails app. An npm workspace goes by the name the project registers it under.
+ */
+export function suggestedPackages(project: PresetId, snapshot: Snapshot): string[] {
+  const frontend = project === "wails" ? wailsFrontend(snapshot) : undefined;
+
+  if (
+    frontend === undefined ||
+    snapshot.entry(frontend).kind !== "directory" ||
+    isGitBoundary(join(snapshot.root, frontend), snapshot.reader)
+  ) {
+    return [];
+  }
+
+  return [registeredWorkspaces(snapshot).find(({ path }) => path === frontend)?.name ?? frontend];
+}
+
+/**
  * Returns whether the project has script files whose module system follows `package.json#type`. Files
  * such as `.mjs` and `.cjs` declare their own module system, so a new manifest can't change how they run.
  * Paths an interrupted Configra run wrote are ignored, so a retry plans the same module type.
@@ -325,12 +341,19 @@ function dependsOn(snapshot: Snapshot, name: string): boolean {
 }
 
 /**
- * Returns the preset a directory's manifests name: Laravel for an application that requires the framework,
- * Next.js for one that depends on it, a web frontend for one whose page Vite serves, Django for one with its
- * `manage.py`, PHP, Python, or Node.js for a directory with only that one's manifest, and none when they don't
- * settle it.
+ * Returns the preset a directory's manifests name: Tauri or Wails for an app built with it, Laravel for an
+ * application that requires the framework, Next.js for one that depends on it, a web frontend for one whose page
+ * Vite serves, Django for one with its `manage.py`, the preset of a language for a directory with only that
+ * language's manifest, and none when they don't settle it.
  */
 export function detectPackagePreset(snapshot: Snapshot): PresetId | undefined {
+  const app = detectAppPreset(snapshot);
+
+  // An app's frontend is usually a Vite project, and its Go or Rust manifest is the app's too.
+  if (app !== undefined) {
+    return app;
+  }
+
   const requires = readJson(snapshot, "composer.json")?.require;
 
   if (requires !== null && typeof requires === "object" && "laravel/framework" in requires) {
@@ -357,6 +380,8 @@ export function detectPackagePreset(snapshot: Snapshot): PresetId | undefined {
     ...(snapshot.exists("composer.json") ? (["php"] as const) : []),
     ...(snapshot.exists("package.json") ? (["node"] as const) : []),
     ...(python === undefined ? [] : [python]),
+    ...(snapshot.exists("go.mod") ? (["go"] as const) : []),
+    ...(snapshot.exists("Cargo.toml") ? (["rust"] as const) : []),
   ];
 
   return named.length === 1 ? named[0] : undefined;
@@ -518,7 +543,7 @@ export function checkPrerequisites(
 
   // Programs Configra never installs, which the tools that call them declare.
   for (const definition of tools.map((id): ToolDefinition => registry[id])) {
-    for (const { name, args, minimum, neededFor } of definition.prerequisites ?? []) {
+    for (const { name, executable = name, args, minimum, neededFor } of definition.prerequisites ?? []) {
       const known = entries.find((entry) => entry.name === name);
 
       if (known) {
@@ -530,7 +555,7 @@ export function checkPrerequisites(
       entries.push({
         name,
         ...(minimum !== undefined ? { minimum } : {}),
-        found: probeVersion(runner, name, args, cwd),
+        found: probeVersion(runner, executable, args, cwd),
         neededFor: [neededFor],
       });
     }

@@ -10,7 +10,7 @@ import { projects } from "../components/registry.js";
 import { configPath } from "../constants.js";
 import type { Diagnostic, Selections, WordPressPackageSettings } from "../contracts.js";
 import type { Snapshot } from "../platform/filesystem.js";
-import { readJson } from "./discover.js";
+import { readJson } from "../platform/json.js";
 import { readPackageHeaders, rootPackagePath } from "./headers.js";
 
 /** The lowest PHP version WordPress core and the shipped PHP tools support. */

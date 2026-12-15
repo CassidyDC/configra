@@ -7,7 +7,14 @@ import type {
   ResolvedSettings,
   ToolId,
 } from "../../contracts.js";
+import { presetIds } from "../../ids.js";
 import { ignoreGlobs, phpPatterns } from "../exclusions.js";
+
+/**
+ * The presets a tool that checks the whole project works with. A WordPress site checks only its selected
+ * directories.
+ */
+export const wholeProjectPresets = presetIds.filter((id) => id !== "wordpress-site");
 
 /**
  * Returns an empty contribution to fill in.

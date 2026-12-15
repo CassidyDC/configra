@@ -242,6 +242,84 @@ const examples: Array<{
     },
   },
   {
+    name: "go",
+    description: "A Go module with the opt-in go vet and GitHub Actions workflow.",
+    selections: {
+      version: 1,
+      project: "go",
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "gofmt",
+        "go-vet",
+        "lefthook",
+        "github-actions",
+      ],
+    },
+    files: { "go.mod": "module example.com/inventory\n\ngo 1.26\n" },
+  },
+  {
+    name: "tauri",
+    description:
+      "A Tauri app in TypeScript and React whose Rust code is in src-tauri, with the opt-in Clippy, VS Code settings, and GitHub Actions workflow.",
+    selections: {
+      version: 1,
+      project: "tauri",
+      languages: ["typescript", "css", "rust"],
+      ui: ["react"],
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "eslint",
+        "stylelint",
+        "rustfmt",
+        "clippy",
+        "lefthook",
+        "vscode",
+        "github-actions",
+      ],
+    },
+    files: {
+      "src-tauri/tauri.conf.json":
+        '{ "build": { "beforeBuildCommand": "npm run build", "devUrl": "http://localhost:1420", "frontendDist": "../dist" } }\n',
+      "src-tauri/Cargo.toml": '[package]\nname = "notes"\nversion = "0.1.0"\nedition = "2024"\n',
+    },
+  },
+  {
+    name: "wails",
+    description:
+      "A Wails app whose Go module is at the root and whose React frontend has its own tooling, with the opt-in go vet, GitHub Actions workflow, and AGENTS.md.",
+    selections: {
+      version: 1,
+      project: "wails",
+      tools: [
+        "editorconfig",
+        "gitignore",
+        "gitattributes",
+        "prettier",
+        "markdownlint",
+        "gofmt",
+        "go-vet",
+        "lefthook",
+        "github-actions",
+        "agents-md",
+      ],
+    },
+    files: {
+      "go.mod": "module notes\n\ngo 1.26\n\nrequire github.com/wailsapp/wails/v2 v2.17.1\n",
+      "wails.json": '{ "name": "notes" }\n',
+      "frontend/package.json":
+        '{\n  "name": "frontend",\n  "private": true,\n  "type": "module",\n  "dependencies": {\n    "react": "^19.3.1"\n  }\n}\n',
+      "frontend/src/main.tsx": "export {};\n",
+    },
+  },
+  {
     name: "node-wordpress-javascript",
     description: "JavaScript with the WordPress standard and WordPress formatting.",
     selections: { version: 1, project: "node", standards: { javascript: "wordpress" } },

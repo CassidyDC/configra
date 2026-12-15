@@ -2,7 +2,7 @@
  * Resolves project defaults, language and UI selections, formatting, and file scopes once per plan.
  */
 
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import semver from "semver";
 import type { FormatSettings, LanguageId, ModuleType, ResolvedSettings, Selections, StandardId } from "../contracts.js";
 import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
@@ -13,10 +13,11 @@ import { environmentNames, minimums } from "../constants.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import type { ProjectReader } from "../platform/project.js";
 import { composerDirectories } from "../platform/package-managers/composer.js";
-import { hasTypeDependentScripts, readJson } from "./discover.js";
+import { hasTypeDependentScripts } from "./discover.js";
+import { nativeSettings } from "./native.js";
 import { pythonSettings } from "./python.js";
 import { defaultPhpTargetVersion } from "./wordpress.js";
-import { parseJson } from "../platform/json.js";
+import { parseJson, readJson } from "../platform/json.js";
 
 /** Formatting defaults for each standard. The WordPress values match `@wordpress/prettier-config`. */
 export const formattingDefaults: Record<StandardId, FormatSettings> = {
@@ -173,6 +174,9 @@ export interface PackageScope {
   /** For a nested plugin or theme of a site, the content directories PHPStan scans, relative to it. */
   scanParents?: string[];
 
+  /** The directories an app around this package generates inside it, relative to it. */
+  generated?: string[];
+
   /** The scripts in the directory's `package.json` that Configra added in an earlier run. */
   ownedScripts?: ReadonlySet<string>;
 }
@@ -201,14 +205,23 @@ export function resolveSettings(
   const composer = composerDirectories(readJson(snapshot, "composer.json"));
 
   const python = pythonSettings(selections, snapshot);
+  const native = nativeSettings(selections.project, snapshot);
+
+  const named = presetExclusions(selections.project, selections.tools).filter(
+    (entry) => !selections.exclusions.remove.includes(entry),
+  );
+
+  // A default such as `dist/` already covers a generated directory of that name.
+  const generated = [...native.generated, ...(scope.generated ?? [])].filter(
+    (path) => !named.includes(`${posix.basename(path)}/`),
+  );
 
   // A custom vendor directory or virtual environment holds third-party code too, so every check skips it.
   const exclusions = [
-    ...presetExclusions(selections.project, selections.tools)
-      .filter((entry) => !selections.exclusions.remove.includes(entry))
-      .map(userExclusion),
+    ...named.map(userExclusion),
     ...selections.exclusions.add.map(userExclusion),
     ...selections.repositories.map(repositoryExclusion),
+    ...generated.map(repositoryExclusion),
     // A nested package has tooling of its own, so the checks of the package that contains it skip it.
     ...scope.children.map(repositoryExclusion),
     ...(composer.vendor === "vendor" ? [] : [repositoryExclusion(composer.vendor)]),
@@ -278,6 +291,7 @@ export function resolveSettings(
     scanExcluded: [...selections.php.scanDirectories.remove].sort(),
     composerDirectories: { vendor: composer.vendor, bin: composer.bin },
     python,
+    native,
     scopePrefixes,
     npmRange: (name, rangeStandard) => {
       const set: Record<string, string> = npmRanges[rangeStandard ?? standard];

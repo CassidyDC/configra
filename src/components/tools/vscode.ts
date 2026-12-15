@@ -14,6 +14,8 @@ const extensionsFile = ".vscode/extensions.json";
 const prettierExtension = "esbenp.prettier-vscode";
 const ruffExtension = "charliermarsh.ruff";
 const phpcsExtension = "ValeryanM.vscode-phpsab";
+const goExtension = "golang.go";
+const rustExtension = "rust-lang.rust-analyzer";
 const pintExtension = "open-southeners.laravel-pint";
 
 /** The extension each tool's editor support comes from. */
@@ -30,6 +32,10 @@ const extensions: Partial<Record<ToolId, string>> = {
   ruff: ruffExtension,
   mypy: "ms-python.mypy-type-checker",
   "django-check": "ms-python.python",
+  gofmt: goExtension,
+  "go-vet": goExtension,
+  rustfmt: rustExtension,
+  clippy: rustExtension,
   actionlint: "GitHub.vscode-github-actions",
   "github-actions": "GitHub.vscode-github-actions",
 };
@@ -40,7 +46,7 @@ const rootExtensions: readonly ToolId[] = ["phpcs", "pint", "phpstan"];
 /** VS Code's names for the files Prettier formats in every project. */
 const commonLanguages = ["json", "jsonc", "markdown", "yaml"];
 
-/** VS Code's names for the files of each language. PHP and Python aren't Prettier's to format. */
+/** VS Code's names for the files Prettier formats in each language. The others have formatters of their own. */
 const editorLanguages: Partial<Record<LanguageId, string>> = {
   javascript: "javascript",
   typescript: "typescript",
@@ -88,6 +94,21 @@ function editorSettings(setups: Setups): Array<[key: string[], value: JsonValue]
   if (uses(setups, "ruff")) {
     entries.push([["[python]", "editor.defaultFormatter"], ruffExtension]);
     entries.push([["[python]", "editor.formatOnSave"], true]);
+  }
+
+  for (const [tool, language, extension] of [
+    ["gofmt", "go", goExtension],
+    ["rustfmt", "rust", rustExtension],
+  ] as const) {
+    if (uses(setups, tool)) {
+      entries.push([[`[${language}]`, "editor.defaultFormatter"], extension]);
+      entries.push([[`[${language}]`, "editor.formatOnSave"], true]);
+    }
+  }
+
+  // rust-analyzer runs `cargo check` on save unless it's told to run Clippy.
+  if (uses(setups, "clippy")) {
+    entries.push([["rust-analyzer.check.command"], "clippy"]);
   }
 
   // Pint is a formatter, so it goes first when both are selected.

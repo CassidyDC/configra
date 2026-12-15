@@ -5,7 +5,6 @@
 
 import { environmentNames } from "../../../constants.js";
 import type { FileContribution, ResolvedSettings, SettingContribution, ToolId } from "../../../contracts.js";
-import { presetIds } from "../../../ids.js";
 import { pythonRanges } from "../../dependency-ranges.js";
 import { configraFile, renderCommand, scriptAsset } from "../shared.js";
 
@@ -17,12 +16,6 @@ export const pythonPackageTools: readonly ToolId[] = ["ruff", "mypy"];
 
 /** Every tool that runs in the project's Python environment. */
 export const pythonTools: readonly ToolId[] = [...pythonPackageTools, "django-check"];
-
-/**
- * The presets the Python tools work with. A WordPress site checks only its selected directories, and these
- * tools check the whole project.
- */
-export const pythonPresets = presetIds.filter((id) => id !== "wordpress-site");
 
 type PythonPackage = keyof typeof pythonRanges;
 

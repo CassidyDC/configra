@@ -50,6 +50,16 @@ function renderEditorConfig(settings: ResolvedSettings): string {
     lines.push("", "[*.{py,pyi}]", "indent_size = 4", "indent_style = space");
   }
 
+  // gofmt indents with tabs and leaves long lines alone, and neither can be changed.
+  if (settings.selections.languages.includes("go")) {
+    lines.push("", "[{*.go,go.mod,go.work}]", "indent_size = 4", "indent_style = tab", "max_line_length = off");
+  }
+
+  // rustfmt's default style.
+  if (settings.selections.languages.includes("rust")) {
+    lines.push("", "[*.rs]", "indent_size = 4", "indent_style = space", "max_line_length = 100");
+  }
+
   return `${lines.join("\n")}\n`;
 }
 

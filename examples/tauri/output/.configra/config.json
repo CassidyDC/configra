@@ -1,0 +1,33 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "tauri",
+  "languages": [
+    "typescript",
+    "css",
+    "rust"
+  ],
+  "ui": [
+    "react"
+  ],
+  "standards": {
+    "typescript": "community",
+    "css": "community",
+    "rust": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "stylelint",
+    "rustfmt",
+    "clippy",
+    "lefthook",
+    "vscode",
+    "github-actions"
+  ],
+  "commitMessages": "plain"
+}

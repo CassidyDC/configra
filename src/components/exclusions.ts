@@ -22,6 +22,9 @@ export const defaultExclusions = [
 /** The directories Python's environments and caches add, which the Python tools add to the defaults. */
 export const pythonExclusions = [".venv/", "venv/", "__pycache__/"];
 
+/** The directory Cargo builds into, which the Rust tools add to the defaults. */
+export const rustExclusions = ["target/"];
+
 /** Characters a path segment may hold. A file-name glob may also hold `*`. */
 const segmentCharacters = /^[\p{L}\p{N} ._-]+$/u;
 
