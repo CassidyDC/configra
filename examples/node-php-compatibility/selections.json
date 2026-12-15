@@ -19,6 +19,7 @@
     "phpstan",
     "actionlint",
     "lefthook",
-    "github-actions"
+    "github-actions",
+    "agents-md"
   ]
 }

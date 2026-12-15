@@ -22,6 +22,7 @@ export interface ParsedArgs {
   addTools?: string[];
   removeTools?: string[];
   commitMessages?: string;
+  agentCommits?: string;
   interactive: boolean;
   yes: boolean;
   onConflict?: string;
@@ -54,6 +55,7 @@ const selectionFlags = [
   "add-tools",
   "remove-tools",
   "commit-messages",
+  "agent-commits",
 ];
 
 /**
@@ -258,6 +260,7 @@ export function parseCliArgs(argv: readonly string[]): ParseResult {
   assign("addTools", splitList(str("add-tools")));
   assign("removeTools", splitList(str("remove-tools")));
   assign("commitMessages", str("commit-messages"));
+  assign("agentCommits", str("agent-commits"));
   assign("onConflict", str("on-conflict"));
 
   const decisionValues = list("decision");

@@ -4,7 +4,16 @@
 
 import { configPath } from "../constants.js";
 import type { CommandName } from "../contracts.js";
-import { commitMessageModes, languageIds, layoutIds, presetIds, standardIds, toolIds, uiIds } from "../ids.js";
+import {
+  agentCommitModes,
+  commitMessageModes,
+  languageIds,
+  layoutIds,
+  presetIds,
+  standardIds,
+  toolIds,
+  uiIds,
+} from "../ids.js";
 
 export interface OptionSpec {
   name: string;
@@ -214,7 +223,7 @@ export const options: OptionSpec[] = [
     placeholder: "<ids>",
     commands: workflow,
     description:
-      "Add the comma-separated tools to the tool list, such as the opt-in tsc, stylelint-scss, php-compatibility, commitlint, actionlint, vscode, and github-actions.",
+      "Add the comma-separated tools to the tool list, such as the opt-in tsc, stylelint-scss, php-compatibility, commitlint, actionlint, vscode, github-actions, and agents-md.",
     values: toolIds,
   },
   {
@@ -234,6 +243,16 @@ export const options: OptionSpec[] = [
     description: "Check commit subjects as plain sentences, Conventional Commits, or not at all.",
     values: commitMessageModes,
     defaultText: "plain",
+  },
+  {
+    name: "agent-commits",
+    type: "string",
+    placeholder: "<mode>",
+    commands: workflow,
+    description:
+      "Have the generated AGENTS.md tell agents to commit only when asked, or each task once the checks pass.",
+    values: agentCommitModes,
+    defaultText: "on-request",
   },
   {
     name: "interactive",

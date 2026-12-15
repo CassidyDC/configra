@@ -120,6 +120,24 @@ function lowestNodeVersion(snapshot: Snapshot): string {
 }
 
 /**
+ * Returns which of `build` and `test` the package's own `package.json` has, without the `test` script npm
+ * writes for a project that has no tests.
+ */
+function projectScripts(snapshot: Snapshot): string[] {
+  const scripts = readJson(snapshot, "package.json")?.scripts;
+
+  if (scripts === null || typeof scripts !== "object") {
+    return [];
+  }
+
+  return ["build", "test"].filter((name) => {
+    const command = (scripts as Record<string, unknown>)[name];
+
+    return typeof command === "string" && !command.includes("no test specified");
+  });
+}
+
+/**
  * Where a plan sits in a nested layout.
  */
 export interface PackageScope {
@@ -209,6 +227,7 @@ export function resolveSettings(
     phpPaths: project.usesPackages ? [...directories, ...scopeFiles].sort() : ["."],
     phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
     nodeVersion: lowestNodeVersion(snapshot),
+    projectScripts: projectScripts(snapshot),
     hasWorkflows: snapshot.reader
       .list(join(snapshot.root, workflowDirectory))
       .some((entry) => /\.ya?ml$/.test(entry.name)),

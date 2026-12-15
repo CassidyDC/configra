@@ -109,10 +109,10 @@ describe.skipIf(skip)("repository integration consumer installs", () => {
 
     const document = await configra(
       root,
-      ...["init", "--config", selections, "--add-tools", "github-actions,actionlint", "--install"],
+      ...["init", "--config", selections, "--add-tools", "github-actions,actionlint,agents-md", "--install"],
     );
 
-    expect(document.status, JSON.stringify([document.diagnostics, document.phases])).toBe("success");
+    expect(document.exitCode, JSON.stringify([document.diagnostics, document.phases])).toBe(0);
 
     // Formatting belongs to the project's own files, which Configra leaves as they are.
     expect(exec(root, "npm", "run", "format").status).toBe(0);

@@ -144,7 +144,7 @@ export const vscodeTool: ToolDefinition = {
   rootOnly: true,
   optIn: true,
   checks: () => [],
-  render: (settings, _checks, packages = []) => {
+  render: (settings, _checks, { packages }) => {
     const contribution = emptyContribution();
     const setups = [settings, ...packages.map((item) => item.settings)];
 

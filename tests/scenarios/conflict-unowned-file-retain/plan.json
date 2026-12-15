@@ -272,6 +272,7 @@
       "decision": "retain"
     }
   ],
+  "proposals": [],
   "dependencies": {
     "npm": {
       "add": {

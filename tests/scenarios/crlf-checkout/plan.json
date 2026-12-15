@@ -7,6 +7,7 @@
   "dryRun": true,
   "changes": [],
   "conflicts": [],
+  "proposals": [],
   "dependencies": {
     "npm": {
       "add": {},

@@ -27,6 +27,7 @@
       "decision": "replace"
     }
   ],
+  "proposals": [],
   "dependencies": {
     "npm": {
       "add": {},

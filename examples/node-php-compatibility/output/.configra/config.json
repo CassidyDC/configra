@@ -21,9 +21,11 @@
     "phpstan",
     "actionlint",
     "lefthook",
-    "github-actions"
+    "github-actions",
+    "agents-md"
   ],
   "commitMessages": "plain",
+  "agentCommits": "on-request",
   "php": {
     "targetVersion": "8.1"
   }

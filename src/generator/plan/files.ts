@@ -91,6 +91,14 @@ export function planOwnedFile(base: PlanContext, file: FileContribution): PlanRe
     return resultOf(context);
   }
 
+  if (ownedHash === undefined && file.proposal !== undefined) {
+    if (currentHash !== textHash(file.proposal)) {
+      context.proposals.push({ path: file.path, content: file.proposal, reason: file.reason });
+    }
+
+    return resultOf(context);
+  }
+
   const decision = addConflict(context, {
     id: file.path,
     path: file.path,
@@ -100,6 +108,12 @@ export function planOwnedFile(base: PlanContext, file: FileContribution): PlanRe
         ? `${file.path} is Configra-owned but has been edited since Configra wrote it.`
         : `${file.path} already exists with different content.`,
   });
+
+  // A retained file is the project's from now on, and no later run raises a conflict for it, so there's no
+  // decision to save.
+  if (decision === "retain" && file.proposal !== undefined) {
+    delete context.selections.decisions[file.path];
+  }
 
   if (decision === "replace") {
     context.changes.push({

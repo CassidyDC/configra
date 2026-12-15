@@ -4,6 +4,7 @@
  */
 
 import type {
+  AgentCommitMode,
   CommitMessageMode,
   DiscoveryReport,
   LanguageId,
@@ -17,7 +18,15 @@ import type {
 import { languages, projects, sharedStandardGroups, tools, uis } from "../../components/registry.js";
 import { defaultTools } from "../../generator/normalize.js";
 import { isPackageFile, suggestedPreset, wordpressPackagePaths } from "../../generator/wordpress.js";
-import { commitMessageModes, languageIds, presetIds, standardIds, toolIds, uiIds } from "../../ids.js";
+import {
+  agentCommitModes,
+  commitMessageModes,
+  languageIds,
+  presetIds,
+  standardIds,
+  toolIds,
+  uiIds,
+} from "../../ids.js";
 import { canceled, type Canceled, type Choice, type Prompter } from "./prompter.js";
 
 /**
@@ -43,6 +52,7 @@ export interface Answers {
   standards: Partial<Record<LanguageId, StandardId>>;
   tools: ToolId[];
   commitMessages: CommitMessageMode;
+  agentCommits: AgentCommitMode;
   wordpress: Record<string, WordPressPackageSettings>;
 }
 
@@ -57,7 +67,8 @@ export type StepId =
   | "standards"
   | "tools"
   | "names"
-  | "commitMessages";
+  | "commitMessages"
+  | "agentCommits";
 
 /**
  * One wizard step.
@@ -96,6 +107,11 @@ export function asksStep(step: StepId, answers: Answers, discovery: Discovery): 
     return !usesPackages && (discovery.packages.length > 0 || answers.packages.length > 0);
   }
 
+  // Only AGENTS.md says when to commit.
+  if (step === "agentCommits") {
+    return answers.tools.includes("agents-md");
+  }
+
   return step !== "layout" || offersLayout(answers);
 }
 
@@ -116,6 +132,11 @@ const commitMessageLabels: Record<CommitMessageMode, Choice<CommitMessageMode>> 
   plain: { value: "plain", label: "Plain sentences", hint: "Add the login form" },
   conventional: { value: "conventional", label: "Conventional Commits", hint: "feat(auth): add the login form" },
   off: { value: "off", label: "Don't check commit messages" },
+};
+
+const agentCommitLabels: Record<AgentCommitMode, Choice<AgentCommitMode>> = {
+  "on-request": { value: "on-request", label: "Only when asked" },
+  "when-verified": { value: "when-verified", label: "Each completed task, once the checks pass" },
 };
 
 /**
@@ -154,6 +175,7 @@ export function presetDefaults(project: PresetId, discovery: Discovery): Answers
     standards: Object.fromEntries(selectedLanguages.map((language) => [language, preset.standard])),
     tools: defaultTools(selectedLanguages),
     commitMessages: "plain",
+    agentCommits: "on-request",
     wordpress: {},
   };
 }
@@ -206,7 +228,11 @@ export const steps: Record<StepId, Step> = {
 
       return project === answers.project
         ? answers
-        : { ...presetDefaults(project, discovery), commitMessages: answers.commitMessages };
+        : {
+            ...presetDefaults(project, discovery),
+            commitMessages: answers.commitMessages,
+            agentCommits: answers.agentCommits,
+          };
     },
   },
   packages: {
@@ -331,7 +357,11 @@ export const steps: Record<StepId, Step> = {
       let current = answers;
 
       // The wizard asks for the text domains and prefixes after this step, so they aren't asked here as well.
-      for (const next of ["languages", "ui", "standards", "tools", "commitMessages"] as const) {
+      for (const next of ["languages", "ui", "standards", "tools", "commitMessages", "agentCommits"] as const) {
+        if (!asksStep(next, current, discovery)) {
+          continue;
+        }
+
         const result = await steps[next].ask(current, discovery, prompter);
 
         if (result === canceled) {
@@ -423,7 +453,7 @@ export const steps: Record<StepId, Step> = {
   },
   tools: {
     label: "Tools",
-    dependents: ["names"],
+    dependents: ["names", "agentCommits"],
     async ask(answers, _discovery, prompter) {
       const offered = offeredTools(answers.languages);
 
@@ -535,6 +565,18 @@ export const steps: Record<StepId, Step> = {
       return mode === canceled ? canceled : { ...answers, commitMessages: mode };
     },
   },
+  agentCommits: {
+    label: "Agent commits",
+    async ask(answers, _discovery, prompter) {
+      const mode = await prompter.select<AgentCommitMode>({
+        message: "When should AGENTS.md tell coding agents to commit?",
+        choices: agentCommitModes.map((id) => agentCommitLabels[id]),
+        initial: answers.agentCommits,
+      });
+
+      return mode === canceled ? canceled : { ...answers, agentCommits: mode };
+    },
+  },
 };
 
 /**
@@ -550,6 +592,7 @@ export function answerSteps(answers: Answers, discovery: Discovery): StepId[] {
     "tools",
     ...(needsNames(answers) ? (["names"] as const) : []),
     "commitMessages",
+    ...(asksStep("agentCommits", answers, discovery) ? (["agentCommits"] as const) : []),
   ];
 }
 

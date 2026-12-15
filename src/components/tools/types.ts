@@ -1,4 +1,12 @@
-import type { Contribution, LanguageId, ResolvedCheck, ResolvedSettings, ToolId } from "../../contracts.js";
+import type {
+  Contribution,
+  FileContribution,
+  LanguageId,
+  ResolvedCheck,
+  ResolvedSettings,
+  ToolId,
+} from "../../contracts.js";
+import type { ScriptSummary } from "../../schemas/output.js";
 
 /**
  * A nested package's checks, which the project's Git hooks route staged files to.
@@ -7,7 +15,7 @@ export interface PackageChecks {
   /** The package's directory, relative to the project root. */
   path: string;
   settings: ResolvedSettings;
-  plan: { checks: ResolvedCheck[]; managedPackages: { npm: string[] } };
+  plan: { checks: ResolvedCheck[]; scripts: ScriptSummary[]; managedPackages: { npm: string[] } };
 
   /** Set for an npm workspace of the project, whose npm packages the project's install covers. */
   workspace?: boolean;
@@ -27,6 +35,23 @@ export interface ToolPrerequisite {
 
   /** The commands that install it in the generated GitHub Actions workflow, on Ubuntu. */
   workflowInstall: string[];
+}
+
+/**
+ * What the whole plan holds, for the tools that describe or run the other tools' checks.
+ */
+export interface ProjectContext {
+  /** The nested packages, which only the project's own plan has. */
+  packages: readonly PackageChecks[];
+
+  /** The programs any of the checks need that Configra never installs, each once. */
+  programs: readonly ToolPrerequisite[];
+
+  /** The names of the scripts the plan adds to this directory's `package.json`. */
+  scripts: readonly string[];
+
+  /** The files the tools before this one contribute. */
+  files: readonly FileContribution[];
 }
 
 /**
@@ -61,14 +86,6 @@ export interface ToolDefinition {
   /** Read-only checks the tool contributes to scripts and hooks. */
   checks: (settings: ResolvedSettings) => ResolvedCheck[];
 
-  /**
-   * Files, lines, and manifest fields the tool contributes, given every resolved check, and, when the plan
-   * is the project's, the nested packages' checks and the programs any of the checks need.
-   */
-  render: (
-    settings: ResolvedSettings,
-    checks: ResolvedCheck[],
-    packages?: readonly PackageChecks[],
-    programs?: readonly ToolPrerequisite[],
-  ) => Contribution;
+  /** Files, lines, and manifest fields the tool contributes, given every resolved check and the whole plan. */
+  render: (settings: ResolvedSettings, checks: ResolvedCheck[], context: ProjectContext) => Contribution;
 }

@@ -85,18 +85,45 @@ describe.concurrent("a generated project passes its own checks", () => {
     await generateAndCheck(caller, root, { version: 1, project: "node", formatting });
   });
 
-  it.each(settings)("with the type check, VS Code, and %s", { timeout: 120_000 }, async (_name, formatting) => {
-    const { caller, root } = cachedProject({
-      "README.md": "# Project\n\nA sample project.\n",
-      // A source file that every formatting setting leaves alone.
-      "src/index.ts": "export function noop(): void {}\n",
-    });
+  it.each(settings)(
+    "with the type check, VS Code, AGENTS.md, and %s",
+    { timeout: 120_000 },
+    async (_name, formatting) => {
+      const { caller, root } = cachedProject({
+        "README.md": "# Project\n\nA sample project.\n",
+        // A source file that every formatting setting leaves alone.
+        "src/index.ts": "export function noop(): void {}\n",
+      });
 
-    // The starter tsconfig.json and the .vscode files are the project's, so they have to pass its formatting.
-    await generateAndCheck(caller, root, { version: 1, project: "node", languages: ["typescript"], formatting }, [
-      "--add-tools",
-      "tsc,vscode",
-    ]);
+      // The starter tsconfig.json, the .vscode files, and AGENTS.md have to pass the project's formatting.
+      await generateAndCheck(caller, root, { version: 1, project: "node", languages: ["typescript"], formatting }, [
+        "--add-tools",
+        "tsc,vscode,agents-md",
+      ]);
+    },
+  );
+
+  it("with AGENTS.md and markdownlint's style rules, which are on without Prettier", { timeout: 120_000 }, async () => {
+    const { caller, root } = cachedProject({ "packages/a directory with a long name/index.js": "export {};\n" });
+
+    writeFileSync(
+      join(caller, "selections.json"),
+      JSON.stringify({
+        version: 1,
+        project: "node",
+        layout: "nested",
+        packages: ["packages/a directory with a long name"],
+        tools: ["markdownlint", "lefthook", "agents-md"],
+      }),
+    );
+
+    const result = await runJson(["init", "--config", "selections.json", "--cwd", "project"], caller);
+
+    expect(result.code, JSON.stringify(result.document.diagnostics)).toBe(0);
+
+    const linted = npmRun(root, "lint:md");
+
+    expect(linted.status, linted.output).toBe(0);
   });
 
   it("failing the type check on a type error and lint on a promise nothing awaits", { timeout: 120_000 }, async () => {

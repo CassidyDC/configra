@@ -80,6 +80,10 @@
         ".github/workflows/quality.yml"
       ]
     },
+    "AGENTS.md": {
+      "hash": "55898ab9be4d6cfe658ae34a294b8ea71abe8eecf391467b5a015a9e93a0893c",
+      "kind": "file"
+    },
     "composer.json": {
       "fields": {
         "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer": true,

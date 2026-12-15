@@ -1,0 +1,13 @@
+import type { PresetId } from "../../contracts.js";
+import { nodeProject } from "./node.js";
+import type { ProjectDefinition } from "./types.js";
+import { wordpressPluginProject } from "./wordpress-plugin.js";
+import { wordpressSiteProject } from "./wordpress-site.js";
+import { wordpressThemeProject } from "./wordpress-theme.js";
+
+export const projects: Record<PresetId, ProjectDefinition> = {
+  node: nodeProject,
+  "wordpress-site": wordpressSiteProject,
+  "wordpress-plugin": wordpressPluginProject,
+  "wordpress-theme": wordpressThemeProject,
+};

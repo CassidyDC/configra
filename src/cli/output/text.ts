@@ -82,6 +82,10 @@ export function renderText(document: OutputDocument, style: Style, target: strin
     );
     lines.push(`  tools            ${s.tools?.join(", ") || "(none)"}`);
     lines.push(`  commit messages  ${s.commitMessages ?? "plain"}`);
+
+    if (s.agentCommits !== undefined) {
+      lines.push(`  agent commits    ${s.agentCommits}`);
+    }
   }
 
   if (document.changes.length > 0 || document.selections) {
@@ -132,6 +136,17 @@ export function renderText(document: OutputDocument, style: Style, target: strin
 
       lines.push(`  ${style.dim(hint)}`);
     }
+  }
+
+  for (const { path, content } of document.proposals) {
+    heading(`Proposed for ${path}`);
+    lines.push(`  The project's own ${path} stays as it is. Copy what you want from this into it.`, "");
+    lines.push(
+      ...content
+        .trimEnd()
+        .split("\n")
+        .map((line) => `  ${line}`.trimEnd()),
+    );
   }
 
   if (document.scripts.length > 0) {

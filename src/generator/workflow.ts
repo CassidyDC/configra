@@ -112,6 +112,7 @@ export interface WorkflowRequest {
   addTools?: string[];
   removeTools?: string[];
   commitMessages?: string;
+  agentCommits?: string;
   onConflict?: string;
 
   /** Decisions for individual conflicts from `--decision`, by conflict ID. They outrank `onConflict`. */
@@ -151,6 +152,7 @@ export function emptyReport(): WorkflowReport {
     exitCode: 0,
     changes: [],
     conflicts: [],
+    proposals: [],
     dependencies: { npm: { add: {}, remove: [] }, composer: { add: {}, remove: [] } },
     scripts: [],
     hooks: [],
@@ -785,6 +787,7 @@ export function planWorkflow(
       ...(args.addTools !== undefined ? { addTools: args.addTools } : {}),
       ...(args.removeTools !== undefined ? { removeTools: args.removeTools } : {}),
       ...(args.commitMessages !== undefined ? { commitMessages: args.commitMessages } : {}),
+      ...(args.agentCommits !== undefined ? { agentCommits: args.agentCommits } : {}),
     },
     saved,
     "node",
@@ -937,6 +940,7 @@ export function planWorkflow(
   report.selections = savedSelections;
   report.changes = plan.changes;
   report.conflicts = plan.conflicts;
+  report.proposals = plan.proposals;
   report.dependencies = allDependencies(plan);
   report.scripts = [
     ...plan.scripts,

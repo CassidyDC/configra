@@ -248,7 +248,7 @@ export const lefthookTool: ToolDefinition = {
   languages: [],
   rootOnly: true,
   checks: () => [],
-  render: (settings, checks, packages = []) => {
+  render: (settings, checks, { packages }) => {
     const contribution = emptyContribution();
 
     contribution.files.push(
