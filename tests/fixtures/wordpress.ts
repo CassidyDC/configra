@@ -58,7 +58,7 @@ export const devellaPackages = {
  * `wp-content/`, `wp-config.php`, and `index.php` at the root, the site's own plugin and theme starters
  * beside a third-party plugin, the marked `.gitignore` block Devella maintains, and its root files in their
  * formatted state. The starters, the `.gitignore` block, and the manifests follow Devella's templates at its
- * commit `09a0410`, in the function-prefix naming style. `indent` is the indentation the site's Prettier
+ * commit `d1e3c72`, in the function-prefix naming style. `indent` is the indentation the site's Prettier
  * config formats JSON with, a tab for the WordPress config.
  */
 export function devellaSite(indent = "\t"): Record<string, string> {
@@ -177,6 +177,7 @@ export function devellaSite(indent = "\t"): Record<string, string> {
       `!/${theme}/`,
       "/wp-content/plugins/*",
       `!/${plugin}/`,
+      "/wp-config.php",
       "/wp-config-ddev.php",
       "/devella-config_*.bak",
       "# End of Devella's site entries",
@@ -192,7 +193,8 @@ export function devellaSite(indent = "\t"): Record<string, string> {
       config: { "allow-plugins": { "roots/wordpress-core-installer": true } },
     }),
 
-    // Devella saves the wizard's answers without the administrator's username, password, and email.
+    // Devella saves the wizard's answers without the administrator's username, password, and email, and
+    // records what its Configra run applied, here for the Site scope.
     "devella-config.json": json({
       ddev: { projectName: "acme", localhost: true, spatieRay: false },
       wordpress: { siteTitle: "Acme", coreDir: "/wordpress", projectType: "Both" },
@@ -211,6 +213,23 @@ export function devellaSite(indent = "\t"): Record<string, string> {
         customFunctionPrefix: "acme_theme_",
       },
       git: { enabled: true },
+      tooling: {
+        enabled: true,
+        scope: "Site",
+        hooks: true,
+        commitMessages: "Conventional",
+        applied: {
+          ".": {
+            scope: "Site",
+            commitMessages: "conventional",
+            children: {
+              [theme]: { prefix: "acme_theme_", textDomain: "acme-theme" },
+              [plugin]: { prefix: "acme_shop_", textDomain: "acme-shop" },
+            },
+          },
+        },
+      },
+      devConfig: { docs: false },
     }),
     "wp-cli.yml": "path: wordpress\n",
   };
