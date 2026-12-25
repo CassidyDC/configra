@@ -114,7 +114,7 @@ Git hooks
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  stylelint-scss npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-push    tsc            npx --no -- vue-tsc --noEmit
-  commit-msg  commit-message npx --no -- commitlint --edit {1}
+  commit-msg  commit-message npx --no -- commitlint --edit "{1}"
 
 Prerequisites
   node  ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra

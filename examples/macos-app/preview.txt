@@ -111,7 +111,7 @@ Git hooks
   pre-commit  markdownlint   node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  swift-format   node .configra/scripts/swift.mjs swift-format -- {staged_files}
   pre-commit  swiftlint      node .configra/scripts/swift.mjs swiftlint -- {staged_files}
-  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain "{1}"
 
 Prerequisites
   node          ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra

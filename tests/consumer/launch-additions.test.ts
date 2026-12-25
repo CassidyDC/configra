@@ -7,7 +7,7 @@
 
 import spawn from "cross-spawn";
 import { spawnSync } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
@@ -273,12 +273,23 @@ describe.concurrent("launch additions consumer installs", () => {
     expect(typed.status, typed.output).toBe(0);
     expectGitSubjectsPass(root, "topic-commitlint");
 
+    // In a linked worktree, Git passes the message file as an absolute path, which may hold a space.
+    const linked = join(root, "..", "linked tree");
+
+    expect(git(root, "worktree", "add", "-q", "-b", "linked", linked).status).toBe(0);
+    symlinkSync(join(root, "node_modules"), join(linked, "node_modules"), "junction");
+    expect(git(linked, "commit", "-q", "--allow-empty", "-m", "Add a change").output).toContain("type-empty");
+
+    const spaced = git(linked, "commit", "-q", "--allow-empty", "-m", "docs: add a change");
+
+    expect(spaced.status, spaced.output).toBe(0);
+
     // The generated script takes over when commitlint is removed, and passes the same subjects.
     const removed = await configra(root, "update", "--remove-tools", "commitlint");
 
     expect(removed.exitCode, JSON.stringify(removed.diagnostics)).toBe(0);
     expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain(
-      "run: node .configra/scripts/commit-msg.mjs --mode conventional {1}",
+      'run: node .configra/scripts/commit-msg.mjs --mode conventional "{1}"',
     );
     expect(git(root, "add", "-A").status).toBe(0);
     expect(commit("Use the generated script").status).not.toBe(0);
