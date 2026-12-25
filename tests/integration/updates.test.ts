@@ -151,6 +151,45 @@ describe("module type changes", () => {
 
     expect(rename?.message).toContain("no longer loads");
   });
+
+  it("keeps the entry file of a tool that was removed and added back", async () => {
+    for (const changeType of ["after", "before"]) {
+      const root = tempProject({ "package.json": '{ "name": "example" }\n' });
+      const entry = "eslint.config.mjs";
+
+      const useModules = () => {
+        const manifest = JSON.parse(read(root, "package.json")) as Record<string, unknown>;
+
+        writeFileSync(join(root, "package.json"), `${JSON.stringify({ ...manifest, type: "module" }, null, 2)}\n`);
+      };
+
+      expect((await runJson(["init"], root)).code).toBe(0);
+      writeFileSync(join(root, entry), `${read(root, entry)}\n// The project's own rules.\n`);
+
+      const edited = read(root, entry);
+
+      expect((await runJson(["update", "--remove-tools", "eslint"], root)).code).toBe(0);
+
+      if (changeType === "before") {
+        useModules();
+      }
+
+      expect((await runJson(["update", "--add-tools", "eslint", "--on-conflict", "replace"], root)).code).toBe(0);
+
+      if (changeType === "after") {
+        useModules();
+      }
+
+      const { code, document } = await runJson(["update", "--on-conflict", "replace"], root);
+
+      expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+      expect(document.conflicts).toEqual([]);
+      expect(document.diagnostics).toContainEqual(
+        expect.objectContaining({ code: "ENTRY_RENAME_SUGGESTED", path: entry }),
+      );
+      expect(read(root, entry), changeType).toBe(edited);
+    }
+  });
 });
 
 describe("Configra version stamps", () => {

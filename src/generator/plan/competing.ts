@@ -100,7 +100,15 @@ export function planCompeting(
       continue;
     }
 
-    if (context.previous[competing.path]?.kind === "entry") {
+    const current = context.input.snapshot.read(competing.path) ?? "";
+
+    // An entry file that already loads Configra's file is the project's, even when Configra has no record of it,
+    // as after the tool was removed and added back.
+    const loadsConfigra = files.some(
+      (file) => file.tool === competing.tool && file.reference !== undefined && current.includes(file.reference),
+    );
+
+    if (context.previous[competing.path]?.kind === "entry" || loadsConfigra) {
       adoptedEntries.add(competing.tool);
       context.files[competing.path] = { kind: "entry" };
       const suggested =
