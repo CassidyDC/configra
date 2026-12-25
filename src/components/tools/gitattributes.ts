@@ -1,4 +1,5 @@
-import type { ResolvedSettings } from "../../contracts.js";
+import type { ResolvedSettings, ToolId } from "../../contracts.js";
+import { shellExtensions } from "./linters.js";
 import { emptyContribution } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 
@@ -7,6 +8,39 @@ import type { ToolDefinition } from "./types.js";
  */
 export function lineEndingRule(settings: ResolvedSettings): string {
   return `* text=auto eol=${settings.formatting.endOfLine}`;
+}
+
+/** The files whose tools accept only LF, whatever the formatting settings say, by the tools that check them. */
+const lfOnly: ReadonlyArray<{ tools: readonly ToolId[]; extensions: readonly string[] }> = [
+  { tools: ["gofmt"], extensions: ["go"] },
+  { tools: ["pint"], extensions: ["php"] },
+  { tools: ["shellcheck", "shfmt"], extensions: shellExtensions },
+  { tools: ["swift-format"], extensions: ["swift"] },
+];
+
+/**
+ * Lists the extensions of the files that keep LF line endings with the CRLF setting, because a selected tool
+ * accepts nothing else.
+ */
+export function lfOnlyExtensions(settings: ResolvedSettings): string[] {
+  return settings.formatting.endOfLine === "lf"
+    ? []
+    : lfOnly
+        .filter(({ tools }) => tools.some((tool) => settings.tools.includes(tool)))
+        .flatMap(({ extensions }) => extensions)
+        .sort();
+}
+
+/**
+ * Returns the lines that keep LF for those files, in the project or in a nested package's directory.
+ */
+function lfOnlyRules(settings: ResolvedSettings, directory?: string): string[] {
+  return lfOnlyExtensions(settings).map((extension) => {
+    const pattern = directory === undefined ? `*.${extension}` : `${directory}/**/*.${extension}`;
+
+    // Git splits a line at spaces unless the pattern is quoted.
+    return `${pattern.includes(" ") ? JSON.stringify(pattern) : pattern} text eol=lf`;
+  });
 }
 
 /**
@@ -63,13 +97,17 @@ export const gitattributesTool: ToolDefinition = {
   languages: [],
   rootOnly: true,
   checks: () => [],
-  render: (settings) => {
+  render: (settings, _checks, { packages }) => {
     const contribution = emptyContribution();
 
     contribution.lines.push({
       tool: "gitattributes",
       path: ".gitattributes",
-      lines: [lineEndingRule(settings)],
+      lines: [
+        lineEndingRule(settings),
+        ...lfOnlyRules(settings),
+        ...packages.flatMap((item) => lfOnlyRules(item.settings, item.path)),
+      ],
       reason: `Check out text files with ${settings.formatting.endOfLine.toUpperCase()} line endings on every platform`,
       position: "start",
       contradicts: (line) => contradiction(line, settings),

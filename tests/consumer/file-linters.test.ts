@@ -70,6 +70,10 @@ describe.skipIf(!has("shellcheck", "shfmt"))("shell linting consumer install", (
       ["lint:shell", "bad file.sh", "#!/bin/sh\necho $1\n", "SC2086"],
       ["format:check", "bad.sh", badFormat, "bad.sh"],
       ["format:check", "broken.bash", "if then\n", "broken.bash"],
+
+      // Both tools accept only LF, which is why .gitattributes keeps it with the CRLF setting.
+      ["lint:shell", "crlf.sh", "#!/bin/sh\r\necho hi\r\n", "SC1017"],
+      ["format:check", "crlf.sh", "#!/bin/sh\r\necho hi\r\n", "crlf.sh"],
     ]);
     expectRejected(root, "bad.sh", "#!/bin/sh\necho $1\n", "SC2086");
     writeFiles(root, { "bad.sh": badFormat });

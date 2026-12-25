@@ -141,6 +141,9 @@ describe.skipIf(skipLaravel)("Laravel preset consumer install", () => {
         "missing_attribute",
       ],
       ["lint:php-syntax", "app/Broken.php", "<?php\n\nfunction {\n", "Broken.php"],
+
+      // Pint accepts only LF, which is why .gitattributes keeps it with the CRLF setting.
+      ["format:check", "app/Crlf.php", "<?php\r\n\r\nnamespace App;\r\n\r\nclass Crlf {}\r\n", "line_ending"],
     ]);
 
     await configra(root, "update", "--dry-run", "--exit-code");
