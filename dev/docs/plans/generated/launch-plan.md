@@ -12,7 +12,8 @@ Recorded on 2026-12-25.
 - Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
 - `npm run check` passes with 931 tests.
 - Defects 1 to 49 are fixed, and WordPress CSS uses Stylelint 18.
-- **The release candidate is `c0ab106`.** Its VM runs, its CI and consumer workflows, and Devella's gates are still open.
+- **The release candidate is `c0ab106`.** These gates passed on it by 2026-12-26: `npm run check`, the `ubuntu`, `macos`, and `macos-quickstart` VM runs, CI run 51816809952, and consumer run 51816809953, each in every cell. CI needed a second attempt, because `npm ci` failed on one Windows runner and one macOS cell was canceled. `ubuntu-minimum` has to run again, because its VM lost the connection before any test failed.
+- Devella's gates are still open. The site fixture matches Devella's `c6d3541`, and has to be compared once more with the commit where stage 6 passes. The VM tests that read it have to run again.
 - The candidate before it, `3f78722`, passed every VM run on 2026-12-25, including `macos-quickstart`, but failed CI on Windows with defect 49. It replaced `428c814`.
 - Devella's stage 6 passed against Configra `821db9f` at Devella's commit `7e1bb6f`. It has to pass again on `c0ab106`.
 
