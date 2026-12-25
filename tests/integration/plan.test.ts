@@ -433,6 +433,79 @@ describe("conflicts with existing content", () => {
     expect(/end_of_line = (\w+)/.exec(phpSection)?.[1]).toBe(eol);
   });
 
+  it("checks out a nested package with the line ending it sets itself", () => {
+    const config = (outer: object) =>
+      JSON.stringify({
+        version: 1,
+        project: "go",
+        layout: "nested",
+        packages: ["crlf", "crlf/lf", "same"],
+        tools: ["gofmt", "gitattributes"],
+        overrides: {
+          crlf: { project: "node", tools: ["editorconfig"], ...outer },
+          "crlf/lf": { project: "node", tools: ["editorconfig"], formatting: { endOfLine: "lf" } },
+          same: { project: "node", tools: ["editorconfig"] },
+        },
+      });
+    const root = tempProject({
+      ".configra/config.json": config({ formatting: { endOfLine: "crlf" } }),
+      "crlf/lf/package.json": "{}\n",
+      "same/package.json": "{}\n",
+    });
+    const rules = () => readFileSync(join(root, ".gitattributes"), "utf8").trim().split("\n");
+
+    applyWrites(root, planFor(["update", "--dry-run"], root));
+    expect(rules()).toEqual(["* text=auto eol=lf", "crlf/** text=auto eol=crlf", "crlf/lf/** text=auto eol=lf"]);
+    expect(spawnSync("git", ["init", "--quiet"], { cwd: root }).status).toBe(0);
+
+    const paths = ["a.md", "crlf/a.md", "crlf/b/a.md", "crlf/lf/a.md", "same/a.md"];
+    const { stdout } = spawnSync("git", ["check-attr", "eol", "--", ...paths], { cwd: root, encoding: "utf8" });
+
+    expect(stdout.trim().split("\n")).toEqual([
+      "a.md: eol: lf",
+      "crlf/a.md: eol: crlf",
+      "crlf/b/a.md: eol: crlf",
+      "crlf/lf/a.md: eol: lf",
+      "same/a.md: eol: lf",
+    ]);
+
+    writeFileSync(join(root, ".configra/config.json"), config({}));
+    applyWrites(root, planFor(["update", "--dry-run"], root));
+    expect(rules()).toEqual(["* text=auto eol=lf"]);
+  });
+
+  it("adds a package's line-ending rules before those of a package inside it", () => {
+    const root = tempProject({
+      ".gitattributes": "* text=auto eol=lf\n\ncrlf/lf/** text=auto eol=lf\ncrlf/*.png binary\n",
+      "crlf/lf/package.json": "{}\n",
+      ".configra/config.json": JSON.stringify({
+        version: 1,
+        project: "go",
+        layout: "nested",
+        packages: ["crlf", "crlf/lf"],
+        tools: ["gitattributes"],
+        overrides: {
+          crlf: { project: "node", tools: ["shfmt"], formatting: { endOfLine: "crlf" } },
+          "crlf/lf": { project: "node", tools: ["editorconfig"], formatting: { endOfLine: "lf" } },
+        },
+      }),
+    });
+
+    expect(
+      contentOf(planFor(["update", "--dry-run"], root), ".gitattributes")
+        .trim()
+        .split("\n"),
+    ).toEqual([
+      "* text=auto eol=lf",
+      "crlf/** text=auto eol=crlf",
+      "crlf/**/*.bash text eol=lf",
+      "crlf/**/*.sh text eol=lf",
+      "",
+      "crlf/lf/** text=auto eol=lf",
+      "crlf/*.png binary",
+    ]);
+  });
+
   it("keeps LF for the files whose tools accept nothing else, with the crlf setting", () => {
     const root = tempProject({
       "jobs/cron/go.mod": "module example.com/cron\n",

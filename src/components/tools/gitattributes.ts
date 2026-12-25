@@ -1,7 +1,7 @@
 import type { ResolvedSettings, ToolId } from "../../contracts.js";
 import { shellExtensions } from "./linters.js";
 import { emptyContribution } from "./shared.js";
-import type { ToolDefinition } from "./types.js";
+import type { PackageChecks, ToolDefinition } from "./types.js";
 
 /**
  * Returns the line that makes Git check text files out with the configured line ending on every platform.
@@ -42,15 +42,35 @@ export function lfOnlyExtensions(settings: ResolvedSettings): string[] {
 }
 
 /**
+ * Quotes a pattern with a space, because Git splits a line at spaces.
+ */
+function quoted(pattern: string): string {
+  return pattern.includes(" ") ? JSON.stringify(pattern) : pattern;
+}
+
+/**
  * Returns the lines that keep LF for those files, in the project or in a nested package's directory.
  */
 function lfOnlyRules(settings: ResolvedSettings, directory?: string): string[] {
   return ownLfOnlyExtensions(settings).map((extension) => {
     const pattern = directory === undefined ? `*.${extension}` : `${directory}/**/*.${extension}`;
 
-    // Git splits a line at spaces unless the pattern is quoted.
-    return `${pattern.includes(" ") ? JSON.stringify(pattern) : pattern} text eol=lf`;
+    return `${quoted(pattern)} text eol=lf`;
   });
+}
+
+/**
+ * Returns the line for a nested package that sets another line ending than the directory around it, if it does.
+ */
+function packageRule(item: PackageChecks, packages: readonly PackageChecks[], project: ResolvedSettings): string[] {
+  const around = packages
+    .filter((other) => item.path.startsWith(`${other.path}/`))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+  const { endOfLine } = item.settings.formatting;
+
+  return endOfLine === (around?.settings ?? project).formatting.endOfLine
+    ? []
+    : [`${quoted(`${item.path}/**`)} text=auto eol=${endOfLine}`];
 }
 
 /**
@@ -75,6 +95,13 @@ function wildcardAttributes(line: string): Map<string, string> | undefined {
   }
 
   return set;
+}
+
+/**
+ * Returns the line ending one of Configra's own rules sets.
+ */
+function lineEnding(rule: string): string | undefined {
+  return / eol=(\w+)$/.exec(rule)?.[1];
 }
 
 /**
@@ -110,20 +137,29 @@ export const gitattributesTool: ToolDefinition = {
   render: (settings, _checks, { packages }) => {
     const contribution = emptyContribution();
 
+    // The packages are sorted by path, so the rules of an inner one override those of the one around it.
+    const lines = [
+      lineEndingRule(settings),
+      ...lfOnlyRules(settings),
+      ...packages.flatMap((item) => [
+        ...packageRule(item, packages, settings),
+        ...lfOnlyRules(item.settings, item.path),
+      ]),
+    ];
+
     contribution.lines.push({
       tool: "gitattributes",
       path: ".gitattributes",
-      lines: [
-        lineEndingRule(settings),
-        ...lfOnlyRules(settings),
-        ...packages.flatMap((item) => lfOnlyRules(item.settings, item.path)),
-      ],
+      lines,
       reason: `Check out text files with ${settings.formatting.endOfLine.toUpperCase()} line endings on every platform`,
       position: "start",
 
-      // The LF rules override the rule for every file, however the project spells it, and nothing else.
+      // The other rules override the rule for every file, however the project spells it, and Configra's own rules
+      // before them with the other line ending.
       follows: (line, other) =>
-        wildcardAttributes(line) === undefined && wildcardAttributes(other)?.has("eol") === true,
+        wildcardAttributes(line) === undefined &&
+        (wildcardAttributes(other)?.has("eol") === true ||
+          (lines.slice(0, lines.indexOf(line)).includes(other) && lineEnding(line) !== lineEnding(other))),
       contradicts: (line) => contradiction(line, settings),
       notice: {
         code: "PLAN_LINE_ENDINGS_RENORMALIZE",

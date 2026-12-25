@@ -237,7 +237,7 @@ An independent review of the fixes for defects 6 to 26, on 2026-12-25, found the
 
 ### Found by the second review of the fixes
 
-Another independent review, of the fixes for defects 27 to 37, found these on 2026-12-25. Defects 38 to 41 came in with the fixes, or were only partly fixed, and 42 is older.
+Another independent review, of the fixes for defects 27 to 37, found these on 2026-12-25. Defects 38 to 41 came in with the fixes, or were only partly fixed, and 42 is older. Fixing 42 turned up 43.
 
 - [x] **38. The saved name of a workspace can come to mean another directory.** Fixed on 2026-12-25. Since defect 8, a directory that becomes a workspace is saved under its folder name. After its `package.json` is deleted, or a run stops before it writes the state, that name can match a directory or another plugin or theme, and `update` moves the tooling there without a warning.
   - **Fix:** save the path when the name is only the folder's, and let a path always mean its directory.
@@ -245,6 +245,8 @@ Another independent review, of the fixes for defects 27 to 37, found these on 20
 - [x] **40. Text that looks like a comment hides Configra's file.** Fixed on 2026-12-25. With defect 36's fix, `<exclude-pattern>/*/legacy/*</exclude-pattern>` before the reference in `phpcs.xml.dist` reads as the start of a comment, so Configra reports a conflict.
 - [x] **41. The staged Markdown check skips files that `lint:md` checks.** Fixed on 2026-12-25. With defect 35's fix, it also skips what `.git/info/exclude` matches, and what `.gitignore` matches when the project turns that option off.
 - [x] **42. PHP_CodeSniffer asks for CRLF in a nested package when the root uses Pint.** Fixed on 2026-12-25. With the `crlf` setting, the root's `*.php text eol=lf` also covers the package, whose ruleset and `.editorconfig` still say CRLF.
+- [x] **43. A nested package with a line ending of its own can't pass its checks.** Fixed on 2026-12-25. A package's `formatting` can set `endOfLine`, but `.gitattributes` has only the root's rule for every file, so Git checks the package's files out with the line ending its checks refuse.
+  - **Fix:** add a rule for the package's directory when its line ending differs from that of the directory around it.
 
 ## Recurring checks
 
