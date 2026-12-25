@@ -390,8 +390,11 @@ function validatePackages(
 
   for (const path of packages) {
     const parts = path.split("/");
+
+    // Only the nested layout writes in the selected directories, so only there does each directory above count.
     const outside = parts
       .map((_, index) => parts.slice(0, index + 1).join("/"))
+      .slice(selections.layout === "nested" ? 0 : -1)
       .find((parent) => leavesProject(snapshot, parent) !== undefined);
 
     if (outside !== undefined) {
