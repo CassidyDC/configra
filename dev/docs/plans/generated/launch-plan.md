@@ -1,0 +1,244 @@
+# Finish and launch Configra 0.1.0
+
+This plan covers everything left before `refactor` merges into `main` and `0.1.0` is published. It combines what is still open in [release-plan.md](release-plan.md) with the defects that a review of the whole branch found on 2026-12-25. Once step 1 is done, it replaces the release plan as the working plan.
+
+[next-release-plan.md](next-release-plan.md) still holds the work that waits until `0.1.0` is published. The decisions in the release plan and in the archived [rebuild-plan.md](../archive/rebuild-plan.md#decisions) still apply, except where [Decisions](#decisions) below replaces them.
+
+## Current state
+
+Recorded on 2026-12-25 at `cbca3a0`.
+
+- Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and only its step 12, the launch gates, is open.
+- Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
+- `npm run check` passes with 790 tests.
+- The four commits after `22b4f53` aren't pushed. At `22b4f53`, the consumer workflow passed in every cell, and CI passed on Linux and Windows. GitHub never assigned a runner to the three macOS cells.
+- The release candidate `c12df25` never passed its gates. Its VM run on 2026-12-16 stopped after about 16 minutes, when the session that ran it ended. It left the stopped clones `configra-test-b2936cd6-ubuntu` and `configra-test-b4b6ad1f-macos` behind.
+- `c12df25` can't be the candidate anymore, because the fixes below change shipped files. Step 7 names a new one.
+- Devella's stage 6 passed against Configra `7ef77c0` at Devella's commit `d1e3c72`. It has to pass again on the new candidate.
+
+## Progress
+
+Check a step when its verification passes, and add the date. The first unchecked box is the step to work on.
+
+- [ ] 1. Adopt this plan
+- [ ] 2. Protect the project's files
+- [ ] 3. Stop checks that pass without checking
+- [ ] 4. Fix setups that break
+- [ ] 5. Fix the smaller defects
+- [ ] 6. Move WordPress CSS to Stylelint 18
+- [ ] 7. Pass the launch gates
+- [ ] 8. Merge into `main` (owner)
+- [ ] 9. Publish `0.1.0` (owner)
+- [ ] 10. Follow up after the release
+
+## How to work through the steps
+
+- Work in order. Steps 2 to 6 all change shipped files, so they come before the candidate is named, and the gates then run once.
+- Stop before step 8. Before that, stop only for a decision that is the owner's and would be costly to undo. Otherwise decide, record the decision under [Decisions](#decisions) in the same commit, and continue.
+- Fix each numbered defect in its own commit. Write the regression test first and see it fail. Check the defect's box in the commit that fixes it.
+- Run `npm run check` before each commit. When a fix changes a generated file, also run `npm run examples:update`, then `npm run build` and `node dist/cli/index.js update` for this repository's own setup, and check that the diff shows only that change.
+- Update the README and the `0.1.0` section of `CHANGELOG.md` where documented behavior changes. The changelog describes what `0.1.0` does, so a fix to unreleased code needs no entry of its own.
+- After each of steps 2 to 6, run `npm run test:vm`, and `npm run test:vm -- ubuntu-minimum` when a PHP tool or a Composer package changed. Check the step's box when they pass, then push.
+- Never run `npm run test:smoke`, `npm run test:consumer`, or an install on the development Mac. Don't run Configra's and Devella's VM tests at the same time, because together they need more memory than the Mac has.
+- Read the CI and consumer results for each push before checking the next step's box, because they are the only Windows coverage. Don't push while the consumer workflow runs, because a new push cancels it.
+- When only macOS cells fail and none of them got a runner, rerun them with `gh run rerun <run-id> --failed`. That is a runner shortage, not a test failure.
+- When a fix changes a flag, the JSON output, a schema, a diagnostic code, an exit code, or a generated file that a Devella site uses, tell Devella's agent the commit.
+- When work stops in the middle of a step, save a handoff note that lists what's done, what's left, and any test run to repeat. A VM run ends with the session that started it, so record its result as soon as it finishes.
+
+## Steps
+
+### 1. Adopt this plan
+
+This step waits for the owner's approval, because it retires the current working plan.
+
+- [ ] Move `release-plan.md` to `dev/docs/plans/archive/` with a note at the top that says it's archived and that this plan replaced it. Fix its relative links, and the links to it in this file and in [next-release-plan.md](next-release-plan.md).
+- [ ] Leave a short file at its old path that links to the archived copy and keeps a `Recurring checks` heading, because the archived rebuild plan links to both and isn't edited.
+- [ ] Point the "Project context" and "Continuing the plan" sections of `AGENTS.md` at this file, and name step 8 as the place to stop.
+- [ ] Record the owner's answers to [Decisions for the owner](#decisions-for-the-owner).
+- [ ] With the owner's approval, delete the two stopped clones named under [Current state](#current-state), by their exact names.
+
+**Verify:** `npm run check` passes, and every relative link in the moved and edited files resolves.
+
+### 2. Protect the project's files
+
+These defects change or lose something the user wrote, or run a program the user didn't choose. Fix [defects 1 to 5](#files-and-programs).
+
+**Verify:** each regression test passes, and `init` on a project with its own `.gitattributes`, `.gitignore`, and requirements file changes nothing in them except the entries it adds.
+
+### 3. Stop checks that pass without checking
+
+A check that skips files and exits with 0 is worse than one that fails. Fix [defects 6 and 7](#checks-that-pass-without-checking).
+
+**Verify:** a consumer case installs the PHP tools in a checkout below a directory named `build`, breaks one file, and expects each PHP check to fail. A staged-file test does the same for a Markdown file below `app/(marketing)/`.
+
+### 4. Fix setups that break
+
+Each of these is an ordinary project where Configra's setup fails or the next command does. Fix [defects 8 to 16](#setups-that-break).
+
+**Verify:** for each project shape, `init` succeeds, `update --dry-run --exit-code` then exits with 0, and the generated checks pass on clean files and fail on broken ones.
+
+### 5. Fix the smaller defects
+
+Fix [defects 17 to 24](#smaller-defects). They go in now because the gates have to run again anyway. The owner can move any of them to [next-release-plan.md](next-release-plan.md) instead.
+
+**Verify:** each regression test passes, and the scenarios that end successfully still plan no changes on a second run.
+
+### 6. Move WordPress CSS to Stylelint 18
+
+`@wordpress/stylelint-config` 28.0.0 was released on 2026-12-16 and requires Stylelint 18, which settles the release plan's monthly check. The WordPress packages moved together, so move their ranges together in `dev/dependency-sets/npm/wordpress/`:
+
+| Package                       | Shipped    | Move to   |
+| ----------------------------- | ---------- | --------- |
+| `stylelint`                   | `^17.16.0` | `^18.1.0` |
+| `@wordpress/stylelint-config` | `^27.2.0`  | `^28.0.1` |
+| `@wordpress/scripts`          | `^37.3.0`  | `^38.0.1` |
+| `@wordpress/eslint-plugin`    | `^28.2.0`  | `^30.0.1` |
+
+- [ ] Read the release notes of `@wordpress/scripts` 38 and `@wordpress/eslint-plugin` 29 and 30 for breaking changes that affect the generated configs. `@wordpress/scripts` 37 depends on Stylelint 17 and 38 on Stylelint 18, so the two can't be split.
+- [ ] Run `npm run generate:ranges` and `npm run examples:update`, and update the tests that name the old ranges, in `tests/integration/launch-additions.test.ts` and `tests/integration/updates.test.ts`.
+- [ ] Remove the README's "Stylelint 17 for WordPress CSS" section, and correct any other text that says the two standards use different versions.
+- [ ] Update the README's ESLint 10 known issue if the install changes. `@wordpress/eslint-plugin` 30.0.1 still depends on the same three plugins, so the expected `npm ls` report should stay as it is.
+
+**Verify:** in the VMs, a clean WordPress install passes npm's normal peer checks for Stylelint, the default config reports the same problems as before apart from the rules that version 28 added, and the `scss` config loads and reports a broken `.scss` file. The `wp-scripts` build cases pass.
+
+### 7. Pass the launch gates
+
+Do these in order, from a clean checkout, so every result belongs to one candidate commit.
+
+- [ ] **Run the recurring checks that are due**, so a range change lands before the candidate is named.
+- [ ] **Bring the quickstart up to date.** If the wizard's questions changed, update the README quickstart, `dev/scripts/quickstart.sh`, and `dev/scripts/quickstart-wizard.exp` to match.
+- [ ] **Name the candidate** under [Current state](#current-state), push it, and tell Devella's agent the commit.
+- [ ] **Run Configra's gates on the candidate:** the archived plan's [test and release gates](../archive/rebuild-plan.md#test-and-release-gates), which are `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, and the CI and consumer workflows on PR #1 with every cell passing.
+- [ ] **Get Devella's stage 6 result.** Devella captures its fixtures from the candidate, runs stage 6 with `--configra-commit <candidate>`, and names the Devella commit where it passed.
+- [ ] **Check the Devella site fixture.** Compare `tests/fixtures/wordpress.ts` with the site that Devella creates at that commit. If they differ, update the fixture, run `npm run examples:update`, commit that alone, and run the gates that read it again. The fixture isn't shipped, so the candidate stays. Two differences are deliberate: the fixture answers the commit-message question with `conventional`, and its `tooling` section holds the Site scope in the nested scenario too.
+- [ ] **Run Devella's tests on the packed candidate.** Run `npm run build` and `npm pack` in a clean checkout of the candidate, and record the tarball's SHA-256. Then run `npm run test:vm -- --configra <tarball>` in a clean checkout of Devella at the commit it named, with no Configra VM running.
+- [ ] **Record the result** as a dated decision with the candidate's commit, Devella's commit, the SHA-256, and the workflow runs.
+
+These rules hold for the whole step:
+
+- A change to a shipped file makes a new candidate, and the step starts again at "Name the candidate". Shipped files are `dist/`, `package.json`, `README.md`, `LICENSE`, and `CHANGELOG.md`. The release date in step 8 is the only exception.
+- A change only in Devella that touches what its gate runs needs only the last three gates again: the fixture, the packed candidate, and the record.
+- The Devella gate is required, and only the owner can waive it. If it fails for a reason on Devella's side, finish the other gates, leave this step unchecked, and record what blocks it.
+
+### 8. Merge into `main` (owner)
+
+- [ ] Set the release date in the `0.1.0` section of `CHANGELOG.md`, push it, and wait for CI to pass on the new head.
+- [ ] Rewrite PR #1's description. It covers only milestones 1 to 7 of the first plan and links to a file that has moved.
+- [ ] Protect `main` and require the CI jobs chosen under [Decisions for the owner](#decisions-for-the-owner). Don't require the `Consumer installs` jobs, because their path filter skips most pull requests, which would then wait forever.
+- [ ] Mark the PR ready and squash-merge it. Write the squash commit's message by hand, because GitHub fills it with the messages of all the branch's commits.
+- [ ] Wait for CI to pass on `main`, and note the squash commit.
+
+### 9. Publish `0.1.0` (owner)
+
+- [ ] Create the `npm` environment on GitHub with a required reviewer.
+- [ ] Confirm that `@cassidydc/configra` is still available on npm.
+- [ ] Create a short-lived, stage-only granular token on npmjs.com for the `@cassidydc` scope, and store it as the `NPM_STAGE_TOKEN` secret in the `npm` environment.
+- [ ] Check that `CHANGELOG.md` has the release date, because the workflow checks only that the section exists. Then create a GitHub release tagged `v0.1.0` on the squash commit, which runs `.github/workflows/release.yml`.
+- [ ] Approve the `npm` environment's deployment once the pack job has passed. If a macOS job never got a runner, rerun the failed jobs first.
+- [ ] Check the staged package on npmjs.com, including its provenance.
+  - If only the provenance is missing, approve the package anyway and say so in the release notes. Trusted publishing adds it from the next release.
+  - If anything else is wrong, run `npm stage reject <stage-id>`, delete the release and its tag, fix the problem through a pull request to `main`, run step 7's gates on it when it changes a shipped file, and release again.
+  - If the workflow fails before it stages anything, check on npmjs.com that nothing was staged. Then rerun the failed jobs, or delete the release and its tag and release again from the fix.
+- [ ] Approve `0.1.0` with 2FA, and run `npm view @cassidydc/configra@0.1.0`.
+- [ ] Revoke the token and remove the `NPM_STAGE_TOKEN` secret, also when the release is put off.
+
+### 10. Follow up after the release
+
+- [ ] Check the package page on npmjs.com, including both README logos, and run `npx @cassidydc/configra@0.1.0 --version` in a Tart VM.
+- [ ] Tell Devella's agent that `0.1.0` is on the registry, so its stage 7 can start.
+- [ ] With the owner's approval, delete the `refactor` and `dev` branches on GitHub.
+- [ ] Move the open recurring checks, defects, and decisions to [next-release-plan.md](next-release-plan.md), which becomes the working plan. Give it a current state and rules for working through it, archive this plan, and update `AGENTS.md`.
+- [ ] Add an Unreleased section to `CHANGELOG.md`.
+- [ ] Update the repository's description and topics on GitHub, and add a security policy.
+- [ ] Move the stable contract into `docs/`: the JSON output, diagnostic codes, saved-config fields, and exit codes.
+
+## Defects
+
+Found on 2026-12-25 by three independent reviews and a second check. Each one was reproduced twice against throwaway projects, by a reviewer and again while this plan was written, unless its entry says otherwise. A suggested fix is a starting point, and the regression test decides.
+
+### Files and programs
+
+- [ ] **1. The `.gitattributes` rule overrides the project's own rules.** `editLines` in `src/generator/edits.ts` appends `* text=auto eol=lf`, and Git uses the last match for each attribute. An earlier `*.bat text eol=crlf`, `*.pdf binary`, or `/fixtures/** -text` stops applying, and the `git add --renormalize .` that Configra recommends then rewrites those files. `init` exits with 0 and reports no conflict.
+  - **Fix:** put Configra's rule at the top of `.gitattributes`, so the project's rules win. Leave `.gitignore` and `.prettierignore` as they are. The lines Configra adds to `.gitignore` left a project's negated patterns working.
+- [ ] **2. Files that aren't UTF-8 are corrupted.** `src/platform/project.ts` decodes every file as UTF-8 and writes the result back. A UTF-16 `requirements-dev.txt`, which Windows PowerShell 5.1 creates, becomes unreadable, and a Latin-1 `.gitignore` loses its accented characters. `init` exits with 0.
+  - **Fix:** decode strictly, and stop before any write with `PLAN_PATH_UNREADABLE` and a message that names the encoding problem. Keep the byte-order mark, which the edits preserve today. A file that Configra only looks at shouldn't stop the run.
+- [ ] **3. A rerun after an interrupted run claims the user's own entries.** The pending-run marker in `src/generator/apply.ts` lists every planned path, and `isPending` then lets the next run claim any matching line, manifest field, or setting in those files. In a test that failed before its first write, a later `update` deleted the user's own `.gitignore` lines, `prettier` dependency, and VS Code recommendations.
+  - **Fix:** record in the marker which entries the run adds to each shared file, and claim only those. An entry that was there before the run is never one of them. When a marker is already pending, keep its entries.
+- [ ] **4. The generated file helpers follow symbolic links out of the project.** `src/components/tools/assets/files.mjs` and `src/components/tools/php/assets/php-lint.mjs` walk directories with `statSync`. With a link to a directory outside the project, `npm run format` rewrote a Go file there. The reviewer also saw a link to a parent directory stop the shell check with `ELOOP`, and two such links hang the PHP syntax check.
+  - **Fix:** skip symbolic links to directories while walking.
+- [ ] **5. On Windows, Configra may run a program from the project directory.** `src/platform/process.ts` starts programs in the project's directory through `cross-spawn` 7, whose `which` 2.0.2 searches the current directory before `PATH`. A `git.exe` or `npm.cmd` in a checkout would then run, even in a dry run. This comes from reading the code and simulating the lookup, so confirm it in CI's Windows cells first.
+  - **Fix:** resolve each program from `PATH` alone. `cross-spawn` 8 no longer depends on `which`, so check whether it already does that. Also decide whether a dry run should start the project's own `.venv` interpreter to read its version, and document the answer.
+
+### Checks that pass without checking
+
+- [ ] **6. The PHP tools skip every file when a parent directory matches an exclusion.** `phpPatterns` in `src/components/exclusions.ts` writes patterns such as `*/build/*`, which PHP_CodeSniffer and PHPStan match against absolute paths. In a checkout below a directory named `build`, `lint:phpcs` and `lint:phpstan` find no files and exit with 0. The PHP compatibility check uses the same patterns. Some CI services check projects out below such a directory, though that wasn't checked.
+  - **Fix:** a directory above the project must never count, for every exclusion form. For a directory name, PHP_CodeSniffer accepted `<exclude-pattern type="relative">^(*/)?build/*</exclude-pattern>`, and PHPStan accepted `../build/*` with `../*/build/*` in the reviewer's whole-project run.
+  - **Limit found:** PHP_CodeSniffer 3.13.5 matches a relative pattern from each directory it's given. The pattern for a path such as `/docs/api/` therefore works when the ruleset names the whole project, and misses when it names `docs` itself, as a site's ruleset names each plugin. Cover the whole project, a site's selected directories, a nested package, and staged files with both PHP_CodeSniffer versions.
+  - **Also:** `src/components/tools/php/assets/php-tool.mjs` turns PHPStan's "No files found to analyse" into a pass. Let it pass only when the project has no PHP files to check.
+- [ ] **7. The staged Markdown check skips some file names.** `markdownlint-cli2` reads its arguments as globs, so a staged `app/(marketing)/NOTES.md` is reported as `Linting: 0 files` and passes. The reviewer saw the same for names that start with `#` or `!`. CSpell appears to have the same problem, from reading its source.
+  - **Fix:** pass each staged file as a literal path. `markdownlint-cli2` reads an argument that starts with `:` as one, which Lefthook can't add to `{staged_files}`, so the command probably needs a generated helper.
+
+### Setups that break
+
+- [ ] **8. An npm workspace pattern that covers a PHP-only package breaks every `update`.** `init --layout nested --package packages/api` saves the path and creates `packages/api/package.json`, which makes the directory a registered workspace. `update` then stops with `SELECTION_WORKSPACE_BY_PATH` from `resolveWorkspaces` in `src/generator/workflow.ts`. Following its advice drops the package's saved overrides, turns it into a `node` package, and deletes its PHP configuration.
+  - **Fix:** have `init` save the name that the directory gets as a workspace, and keep a package's overrides when its selection changes from the path to the name.
+- [ ] **9. PHPStan always fails with `phpstan/extension-installer`.** `src/components/tools/php/phpstan.ts` includes the WordPress extension that the installer already loads, so its services are registered twice. WordPress projects often use the installer. Larastan is included the same way, which only the reviewer read.
+  - **Fix:** include the extension from a generated PHP config, as `.configra/phpstan-scan.php` is, and only when the installer's `GeneratedConfig` doesn't cover it. The committed files then stay the same on every machine.
+- [ ] **10. The commit-message hook blocks commits when the path has a space.** In a linked worktree or a submodule, Git passes an absolute message path, and `src/components/tools/lefthook.ts` writes `{1}` without quotes. Every commit there fails with `ENOENT`. `src/components/tools/commitlint.ts` passes `{1}` the same way, which wasn't run.
+  - **Fix:** quote `{1}` in both commands, and test them on Windows too.
+- [ ] **11. A pnpm project fails its first check.** `src/components/tools/prettier.ts` ignores only `package-lock.json` and `composer.lock`, so `format:check` fails on `pnpm-lock.yaml` right after `init`. The generated workflow also runs `npm ci`, which needs a `package-lock.json`.
+  - **Fix:** add `pnpm-lock.yaml` and `npm-shrinkwrap.json` to `.prettierignore`. Prettier doesn't format `yarn.lock` or `bun.lock`. Warn when `github-actions` is selected in a project that uses another package manager.
+- [ ] **12. The generated workflow can't install Go tools for an older Go.** `actions/setup-go` sets `GOTOOLCHAIN=local`. With `go 1.24` in `go.mod`, `go install` then refuses shfmt 3.15.0, which needs Go 1.26, and actionlint 1.7.12, which needs 1.25. The version check was reproduced locally and the action's source was read, but no workflow ran.
+  - **Fix:** run both commands with `GOTOOLCHAIN=auto`. The consumer workflow uses the stable Go, so add a case with an older `go.mod`.
+- [ ] **13. The wizard replaces saved selections with defaults.** When the first plan has a `SELECTION_*` error, `src/cli/prompts/wizard.ts` starts from the preset's defaults and says nothing. After a selected plugin was deleted, accepting the prompts of `update --interactive` replaced the saved languages, standards, tools, packages, and commit mode. A misspelled `--tools` value drops every flag the same way.
+  - **Fix:** keep every valid selection and name what was dropped. Stop on an invalid flag value, as a run without the wizard does.
+- [ ] **14. The advice after a failed `update` doesn't work.** `applyPhases` in `src/generator/workflow.ts` says to run `configra update` whenever a saved config exists, even when this run hadn't written its new selections yet. That command then stops on conflicts with files that Configra itself wrote. Repeating the original command works. The reviewer also found that "Save config only" in the wizard deletes the pending marker, so Configra loses track of what the interrupted run wrote.
+  - **Fix:** advise the same command until this run has written the config, and keep the marker when only the config is saved.
+- [ ] **15. An interrupted run loses the pending Composer packages.** `src/generator/plan/index.ts` takes `pendingComposer` from the current run's changes, and the state is written last. If the run stops after it writes `composer.json`, the retry sees no change, and `update --install` plans `composer install` against a lockfile that lacks the new packages. No Composer command was run.
+  - **Fix:** keep the pending packages in the marker, with defect 3.
+- [ ] **16. Go can't pass its format check with the `crlf` setting.** The `.gitattributes` rule checks `.go` files out with CRLF, and gofmt accepts only LF. Only the reviewer reproduced this.
+  - **Fix:** add `*.go text eol=lf` when Go is selected, and check whether shfmt needs the same for shell scripts.
+
+### Smaller defects
+
+- [ ] **17. Removing `github-actions` but keeping `actionlint` takes two updates.** `hasWorkflows` in `src/generator/resolve.ts` counts the workflow file that the same run deletes, so `lint:actions` stays and the next dry run reports drift.
+- [ ] **18. An open PHP requirement is saved as version `0.0`.** `majorMinor` in `src/generator/wordpress.ts` turns `"*"` or `"<9"` in `composer.json` into `0.0`. Use the default target, as for a missing requirement. The reviewer also saw `^8.0|^7.4` read as 8.0 instead of 7.4.
+- [ ] **19. Deselecting a nested plugin in the wizard leaves drift.** Its entry stays under `wordpress.packages`, and the next dry run exits with 3. Only the reviewer reproduced this.
+- [ ] **20. A tool that is removed and added back loses track of its entry file.** `src/generator/plan/entries.ts` doesn't record an existing entry file that already loads Configra's file. When the module type changes later, the user's edited `eslint.config.mjs` raises a `competing-config` conflict, and `replace` deletes it.
+- [ ] **21. A dry run accepts a package that the real run refuses.** `validatePackages` in `src/generator/workflow.ts` checks only the selected directory. A package below a symbolic link or below another Git repository passes the preview, and the run then stops with `APPLY_UNSAFE_PATH`. Report it while planning, with the existing `SELECTION_PACKAGE_*` codes.
+- [ ] **22. Two runs can take the same stale lock.** `createLock` in `src/generator/apply.ts` checks for a stale lock and deletes it in separate steps, so one run can delete the lock that another has just created. It needs a crash followed by runs that start together. Only the reviewer reproduced this.
+- [ ] **23. A new language adds no tools and says nothing.** `update --languages javascript,css,php` in a Node.js project saves the languages and leaves CSS and PHP unchecked, because the saved tool list wins. Keep that rule, warn, and name the default tools to add.
+- [ ] **24. Some messages and docs are wrong.**
+  - `init --help` names only some of the presets that stop with `INIT_PRESET_DETECTED`.
+  - The output schema's `discovery.packages` description leaves out `go.mod`, `Cargo.toml`, and Xcode projects.
+  - The `STATE_INVALID` message says that deleting `state.json` lets Configra rebuild it, but the rebuilt state owns only `lefthook-project.yml`.
+  - The README says Configra creates `vite-assets.php` once, but a deleted one is created again.
+
+## Recurring checks
+
+Run these on schedule and at the start of step 7. A check reads registry metadata and release notes, and anything it has to install runs through `npm run test:vm`. Before step 8, land a range change on `refactor` in a commit of its own and restart step 7 if a candidate was already named. After the merge, leave it for the next release unless `0.1.0` can't ship without it.
+
+- [ ] **Monthly: ESLint 10 support in the plugins that `@wordpress/eslint-plugin` and `eslint-config-next` bundle.** Next check on 2027-01-25. When one of them supports ESLint 10, check what a clean install resolves, and update the README's known issue and the expected `npm ls` report in `tests/consumer/combinations.test.ts` and `tests/consumer/nextjs.test.ts` together.
+  - 2026-12-25: `eslint-plugin-react` 7.37.5, `eslint-plugin-import` 2.32.0, and `eslint-plugin-jsx-a11y` 6.10.2 still stop at ESLint 9.
+- [ ] **Monthly: stable PHPCompatibility releases.** Next check on 2027-01-25. When PHPCompatibility 10 is stable, or a PHPCompatibilityWP 3 works with the WordPress standard's PHP_CodeSniffer version, move the range, regenerate, run the consumer cases, and update the README.
+  - 2026-12-25: 10.0.0-alpha3 and 3.0.0-alpha3 are still the latest versions.
+- [ ] **Monthly: TypeScript 7 in the shipped ranges.** Next check on 2027-01-25. When `typescript-eslint` supports it, move the range, regenerate, and update the README.
+  - 2026-12-25: TypeScript 7.1.2 is the latest version, and `typescript-eslint` 8.77.0 still requires a version below 6.1.
+
+## Decisions for the owner
+
+Record each answer here with its date. Work continues on the recommendation until the owner says otherwise, except for the first and last ones, which wait.
+
+- [ ] **Adopt this plan** and archive `release-plan.md`, as step 1 describes.
+- [ ] **A nested package that becomes its own repository.** Today the caller has to run the `update` that drops the directory before `git init`, or the run stops with `APPLY_UNSAFE_PATH`. Recommendation: keep it. Devella already uses that order, and the README documents it.
+- [ ] **Entry files that were never edited.** When a directory stops being a nested package, Configra leaves its entry files and says to delete them. Recommendation: keep that for `0.1.0`, because entry files belong to the project.
+- [ ] **Which CI jobs `main` requires.** GitHub had no runner for at least one macOS cell in five of the eight CI runs that finished since 2026-12-15, and a required job that never starts blocks the merge. Recommendation: require the static, Ubuntu, and Windows jobs. `npm run test:vm` covers macOS, and the release workflow still runs the macOS jobs.
+- [ ] **Delete the two leftover test VMs** named under [Current state](#current-state). They use about 48 GB, and nothing needs them.
+
+## Decisions
+
+- **New plan.** Decided on 2026-12-25, at the owner's request. Once adopted, this plan replaces the release plan's step 12 and its milestones M and N, and adds the review's defects.
+- **Fixes before the candidate.** Decided on 2026-12-25. All 24 defects are planned for `0.1.0`, because the gates have to run again either way and a fix after the release would need another one.
+- **Exclusions in the PHP tools.** Decided on 2026-12-25. This replaces the part of the rebuild plan's "Exclusion forms" decision that says PHP_CodeSniffer and PHPStan can't anchor a pattern to the root. Both accept patterns that leave out the directories above the project, within the limit that defect 6 records.
+- **WordPress package versions.** Decided on 2026-12-25. Only the four packages in step 6 move before `0.1.0`. Newer releases of the other shipped packages, such as `markdownlint-cli2` 0.25 and `@wordpress/build` 0.30, wait for Dependabot's first run after the merge.
+- **npm setup after the merge.** Decided on 2026-12-25. The `npm` environment moves from the merge steps to the publishing steps, because only the release workflow uses it.
