@@ -189,7 +189,7 @@ export type Answer = string | string[] | boolean | typeof accept | Canceled;
 
 /**
  * A prompter that answers prompts in order from a script and records every question and note. It fails
- * the test when a prompt has no scripted answer.
+ * the test when a prompt has no scripted answer, or a list doesn't offer it.
  */
 export function scriptedPrompter(answers: Answer[] = []): Prompter & { asked: string[]; notes: string[] } {
   const asked: string[] = [];
@@ -216,7 +216,17 @@ export function scriptedPrompter(answers: Answer[] = []): Prompter & { asked: st
     warn: (message) => notes.push(message),
     select: ({ message, choices, initial }) =>
       Promise.resolve(next(message, initial ?? choices.find((choice) => !choice.disabled)?.value)) as never,
-    multiselect: ({ message, initial }) => Promise.resolve(next(message, initial)),
+    multiselect: ({ message, choices, initial }) => {
+      const answer = next(message, initial);
+
+      for (const value of Array.isArray(answer) ? answer : []) {
+        if (!choices.some((choice) => choice.value === value)) {
+          throw new Error(`The prompt "${message}" doesn't offer ${JSON.stringify(value)}.`);
+        }
+      }
+
+      return Promise.resolve(answer);
+    },
     confirm: ({ message, initial }) => Promise.resolve(next(message, initial ?? true)),
     text: ({ message, initial, validate }) => {
       const answer = next(message, initial);

@@ -25,7 +25,7 @@ import { pythonPackageTools } from "../../components/tools/python/shared.js";
 import type { ToolDefinition } from "../../components/tools/types.js";
 import { defaultTools, environmentPath } from "../../generator/normalize.js";
 import { isPackageFile, wordpressPackagePaths } from "../../generator/wordpress.js";
-import { isFolderName } from "../../generator/workspaces.js";
+import { isFolderName, scopedName } from "../../generator/workspaces.js";
 import { isSchemeName } from "../../generator/xcode.js";
 import {
   agentCommitModes,
@@ -49,8 +49,8 @@ export type Discovery = DiscoveryReport & {
   /** Lists plugin and theme candidates under a content directory, such as `wp-content/`. */
   candidatesUnder: (base: string) => string[];
 
-  /** Suggests a selected directory's text domain and prefix from its headers and name. */
-  suggestNames: (path: string) => Required<WordPressPackageSettings>;
+  /** Suggests the text domain and prefix of a selected directory or npm workspace from its headers and name. */
+  suggestNames: (entry: string) => Required<WordPressPackageSettings>;
 
   /** What the project's files say about its Python setup: its installer, its virtual environment, and where pip reads. */
   python: PythonSelections & { requirementsFile: string };
@@ -299,6 +299,42 @@ function standardQuestions(selected: readonly LanguageId[]): LanguageId[][] {
 }
 
 /**
+ * Returns the choices for the directories found and the ones already selected, each by the entry Configra saves. An
+ * npm workspace with a name of its own is offered by that name, except where the name is also a directory or the
+ * workspace is already selected by its path.
+ */
+function packageChoices(
+  found: readonly string[],
+  selected: readonly string[],
+  discovery: Discovery,
+): { choices: Array<Choice<string>>; initial: string[] } {
+  const workspaces = discovery.workspaces.filter((workspace) => {
+    const { name, path } = workspace;
+
+    if (isFolderName(workspace)) {
+      return false;
+    }
+
+    return selected.includes(name)
+      ? !discovery.packages.includes(name)
+      : scopedName.test(name) || !(selected.includes(path) || discovery.hasDirectory(name));
+  });
+  const names = new Map(workspaces.map(({ name, path }) => [path, name]));
+  const directories = new Map(workspaces.map(({ name, path }) => [name, path]));
+  const entry = (path: string) => names.get(path) ?? path;
+  const initial = [...new Set(selected.map(entry))];
+
+  return {
+    choices: [...new Set([...found.map(entry), ...initial])].sort().map((value) => ({
+      value,
+      label: value,
+      ...(directories.has(value) ? { hint: `npm workspace in ${directories.get(value)}` } : {}),
+    })),
+    initial,
+  };
+}
+
+/**
  * The steps, by ID.
  */
 export const steps: Record<StepId, Step> = {
@@ -358,9 +394,9 @@ export const steps: Record<StepId, Step> = {
         found = discovery.candidatesUnder(base === "root" ? "" : base);
       }
 
-      const candidates = [...new Set([...found, ...answers.packages])].sort();
+      const offered = packageChoices(found, answers.packages, discovery);
 
-      if (candidates.length === 0) {
+      if (offered.choices.length === 0) {
         prompter.warn(
           "Configra found no plugin or theme directories, so the checks cover only the root files. To check a directory Configra didn't find, exit and run `configra init --package <path>`.",
         );
@@ -370,8 +406,7 @@ export const steps: Record<StepId, Step> = {
 
       const packages = await prompter.multiselect<string>({
         message: "Which plugin and theme directories should the checks cover?",
-        choices: candidates.map((path) => ({ value: path, label: path })),
-        initial: answers.packages,
+        ...offered,
       });
 
       return packages === canceled ? canceled : { ...answers, packages };
@@ -380,28 +415,10 @@ export const steps: Record<StepId, Step> = {
   nested: {
     label: "Directories with their own setup",
     async ask(answers, discovery, prompter) {
-      // An npm workspace with a name of its own is selected by that name, unless it's also a directory's path.
-      const workspaces = discovery.workspaces.filter(
-        (workspace) =>
-          !isFolderName(workspace) &&
-          (answers.packages.includes(workspace.name)
-            ? !discovery.packages.includes(workspace.name)
-            : !discovery.hasDirectory(workspace.name)),
-      );
-      const names = new Map(workspaces.map((workspace) => [workspace.path, workspace.name]));
-      const directories = new Map(workspaces.map((workspace) => [workspace.name, workspace.path]));
-      const found = discovery.packages.map((path) => names.get(path) ?? path);
-      const candidates = [...new Set([...found, ...answers.packages])].sort();
-
       const packages = await prompter.multiselect<string>({
         message:
           "Which directories should get their own config files, scripts, and installed tools? The root checks the rest, and everything when none is selected.",
-        choices: candidates.map((entry) => ({
-          value: entry,
-          label: entry,
-          ...(directories.has(entry) ? { hint: `npm workspace in ${directories.get(entry)}` } : {}),
-        })),
-        initial: answers.packages,
+        ...packageChoices(discovery.packages, answers.packages, discovery),
       });
 
       // Only the nested layout gives a directory of these projects its own setup.

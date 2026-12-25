@@ -191,10 +191,15 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
     hasDirectory: (path) => snapshot.isDirectory(path),
     candidatesUnder: (base) => wordpressCandidates(snapshot, base),
     suggestPackages: (project) => suggestedPackages(project, snapshot),
-    suggestNames: (path) => ({
-      textDomain: readPackageHeaders(snapshot, path).textDomain ?? suggestTextDomain(snapshot, path),
-      prefix: suggestPrefix(snapshot, path),
-    }),
+    suggestNames: (entry) => {
+      // An npm workspace is selected by its name, and its headers are in its directory.
+      const path = found.workspaces.find((workspace) => workspace.name === entry)?.path ?? entry;
+
+      return {
+        textDomain: readPackageHeaders(snapshot, path).textDomain ?? suggestTextDomain(snapshot, path),
+        prefix: suggestPrefix(snapshot, path),
+      };
+    },
     python: {
       ...(installer === undefined ? {} : { installer }),
       ...(environmentFound === undefined ? {} : { environment: environmentFound }),
