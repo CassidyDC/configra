@@ -307,7 +307,7 @@ describe("actionlint", () => {
     expect(read(root, "lefthook.yml")).toContain('- ".github/workflows/*.{yml,yaml}"');
     expect(read(root, "lefthook.yml")).toContain("run: actionlint -- {staged_files}");
     expect(read(root, ".github/workflows/quality.yml")).toMatch(
-      /go install github\.com\/rhysd\/actionlint\/cmd\/actionlint@v\d+\.\d+\.\d+\n/,
+      /\n {10}GOTOOLCHAIN=auto go install github\.com\/rhysd\/actionlint\/cmd\/actionlint@v\d+\.\d+\.\d+\n/,
     );
     expect(document.prerequisites).toContainEqual(
       expect.objectContaining({

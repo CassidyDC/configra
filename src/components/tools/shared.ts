@@ -162,6 +162,14 @@ export function renderCommand(command: CommandSpec): string {
 }
 
 /**
+ * Returns the command that installs a Go program in the generated workflow. actions/setup-go tells Go to use only
+ * the version that `go.mod` names, and the program may need a newer one.
+ */
+export function goInstall(program: string): string {
+  return `GOTOOLCHAIN=auto go install ${program}`;
+}
+
+/**
  * Declares a development dependency in the root `package.json`.
  */
 export function npmDependency(tool: ToolId, name: string, range: string): ManifestFieldContribution {

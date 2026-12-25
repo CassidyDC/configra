@@ -6,7 +6,7 @@
 
 import type { Contribution, FormatSettings, ResolvedCheck, ResolvedSettings, ToolId } from "../../contracts.js";
 import { goVersions, programVersions } from "../dependency-ranges.js";
-import { configraFile, emptyContribution, fileHelper, wholeProjectPresets } from "./shared.js";
+import { configraFile, emptyContribution, fileHelper, goInstall, wholeProjectPresets } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 
 /** The tools that the generated helper runs. */
@@ -146,7 +146,7 @@ export const shfmtTool: ToolDefinition = {
       args: ["--version"],
       neededFor: "shell script formatting",
       workflowInstall: [
-        `go install mvdan.cc/sh/v3/cmd/shfmt@${goVersions.shfmt}`,
+        goInstall(`mvdan.cc/sh/v3/cmd/shfmt@${goVersions.shfmt}`),
         'echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"',
       ],
     },

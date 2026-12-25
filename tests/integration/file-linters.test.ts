@@ -149,7 +149,7 @@ describe("the file linters", () => {
     const { root } = await setUp(`${allTools},github-actions,vscode`, {}, "--sql-dialect", "mysql");
     const workflow = read(root, ".github/workflows/quality.yml");
 
-    expect(workflow).toMatch(/\n {10}go install mvdan\.cc\/sh\/v3\/cmd\/shfmt@v\d/);
+    expect(workflow).toMatch(/\n {10}GOTOOLCHAIN=auto go install mvdan\.cc\/sh\/v3\/cmd\/shfmt@v\d/);
     expect(workflow).toMatch(/\n {10}pipx install sqlfluff==\d/);
     expect(workflow).toMatch(/\n {12}container="\$\(docker create hadolint\/hadolint:v[\d.]+@sha256:[0-9a-f]{64}\)"\n/);
     expect(JSON.parse(read(root, ".vscode/settings.json"))).toMatchObject({

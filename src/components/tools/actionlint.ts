@@ -5,7 +5,7 @@
 
 import { goVersions } from "../dependency-ranges.js";
 import { workflowDirectory } from "./github-actions.js";
-import { emptyContribution } from "./shared.js";
+import { emptyContribution, goInstall } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 
 export const actionlintTool: ToolDefinition = {
@@ -21,7 +21,7 @@ export const actionlintTool: ToolDefinition = {
       args: ["-version"],
       neededFor: "GitHub Actions workflow checks",
       workflowInstall: [
-        `go install github.com/rhysd/actionlint/cmd/actionlint@${goVersions.actionlint}`,
+        goInstall(`github.com/rhysd/actionlint/cmd/actionlint@${goVersions.actionlint}`),
         'echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"',
       ],
     },
