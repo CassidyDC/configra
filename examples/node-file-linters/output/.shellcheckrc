@@ -1,0 +1,6 @@
+# ShellCheck configuration.
+# See https://github.com/koalaman/shellcheck/blob/master/shellcheck.1.md#rc-files
+
+# Follow the files that a script sources, relative to the script.
+external-sources=true
+source-path=SCRIPTDIR

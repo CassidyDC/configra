@@ -1,0 +1,24 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "go",
+  "languages": [
+    "go"
+  ],
+  "ui": [],
+  "standards": {
+    "go": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "gofmt",
+    "go-vet",
+    "lefthook",
+    "github-actions"
+  ],
+  "commitMessages": "plain"
+}

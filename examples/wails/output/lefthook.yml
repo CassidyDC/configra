@@ -1,0 +1,69 @@
+# Managed by Configra. Put your changes in lefthook-project.yml, which overrides this file.
+# Put personal overrides in lefthook-local.yml, which overrides both.
+# Activate the hooks with `npx lefthook install`. See https://lefthook.dev/configuration/
+
+glob_matcher: doublestar
+
+extends:
+  - lefthook-project.yml
+
+pre-commit:
+  parallel: true
+  exclude:
+    - "**/node_modules/**"
+    - "**/vendor/**"
+    - "**/build/**"
+    - "**/dist/**"
+    - "**/.configra/**"
+    - "**/.cache/**"
+    - "**/*.min.js"
+    - "**/*.min.css"
+    - "frontend/wailsjs/**"
+  commands:
+    prettier:
+      exclude:
+        - "frontend/**"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    markdownlint:
+      glob:
+        - "**/*.md"
+      exclude:
+        - "frontend/**"
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
+    gofmt:
+      glob:
+        - "**/*.go"
+      exclude:
+        - "frontend/**"
+      run: node .configra/scripts/gofmt.mjs -- {staged_files}
+    "frontend:prettier":
+      root: "frontend/"
+      exclude:
+        - "frontend/wailsjs/**"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "frontend:markdownlint":
+      root: "frontend/"
+      glob:
+        - "frontend/**/*.md"
+      exclude:
+        - "frontend/wailsjs/**"
+      run: node ../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
+    "frontend:eslint":
+      root: "frontend/"
+      glob:
+        - "frontend/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"
+      exclude:
+        - "frontend/wailsjs/**"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "frontend:stylelint":
+      root: "frontend/"
+      glob:
+        - "frontend/**/*.css"
+      exclude:
+        - "frontend/wailsjs/**"
+      run: npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
+
+commit-msg:
+  commands:
+    commit-message:
+      run: node .configra/scripts/commit-msg.mjs --mode plain '{1}'

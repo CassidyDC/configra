@@ -1,0 +1,42 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "wordpress-plugin",
+  "languages": [
+    "javascript",
+    "css",
+    "php"
+  ],
+  "ui": [],
+  "standards": {
+    "javascript": "wordpress",
+    "css": "wordpress",
+    "php": "wordpress"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "stylelint",
+    "php-lint",
+    "phpcs",
+    "phpstan",
+    "lefthook"
+  ],
+  "commitMessages": "plain",
+  "php": {
+    "targetVersion": "8.1"
+  },
+  "wordpress": {
+    "minimumVersion": "6.6",
+    "packages": {
+      ".": {
+        "textDomain": "example",
+        "prefix": "example"
+      }
+    }
+  }
+}

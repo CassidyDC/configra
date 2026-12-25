@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "project": "laravel",
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "php-lint",
+    "pint",
+    "phpstan",
+    "lefthook",
+    "github-actions"
+  ]
+}

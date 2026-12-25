@@ -1,0 +1,45 @@
+#!/usr/bin/expect -f
+# Quickstart Wizard
+# Answers the setup wizard from the packed tarball the way a person would in a terminal: the suggested
+# preset and its defaults, then Generate and install, and yes to activating the Git hooks. quickstart.sh
+# runs it with the tarball's path.
+
+set timeout 900
+set tarball [lindex $argv 0]
+
+# Fails when a prompt doesn't appear.
+proc await {text} {
+  expect {
+    $text {}
+    timeout { puts stderr "\nNo \"$text\" prompt appeared."; exit 1 }
+    eof { puts stderr "\nThe wizard exited before \"$text\"."; exit 1 }
+  }
+}
+
+# The VM's command runner has no terminal, so give the wizard's one a usual size.
+set stty_init "rows 40 columns 120"
+spawn npx --yes --package $tarball -- configra init
+
+await "What kind of project is this?"
+send "\r"
+await "defaults?"
+send "\r"
+
+# The second choice is Generate and install.
+await "What should Configra do?"
+sleep 1
+send "\033\[B"
+sleep 1
+send "\r"
+
+# The confirm prompt starts on No, so an arrow key moves it to Yes.
+await "Activate the Git hooks now"
+sleep 1
+send "\033\[D"
+sleep 1
+send "\r"
+
+expect eof
+
+lassign [wait] pid spawn_id os_error status
+exit $status

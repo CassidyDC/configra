@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "project": "wordpress-plugin",
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "prettier",
+    "eslint",
+    "stylelint",
+    "phpcs",
+    "wp-scripts",
+    "vite",
+    "github-actions",
+    "agents-md"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "project": "go",
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "gofmt",
+    "go-vet",
+    "lefthook",
+    "github-actions"
+  ]
+}

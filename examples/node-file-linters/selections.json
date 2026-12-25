@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "project": "node",
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "shellcheck",
+    "shfmt",
+    "sqlfluff",
+    "hadolint",
+    "psscriptanalyzer",
+    "tombi",
+    "cspell",
+    "lefthook",
+    "vscode",
+    "github-actions"
+  ],
+  "sql": {
+    "dialect": "postgres"
+  }
+}

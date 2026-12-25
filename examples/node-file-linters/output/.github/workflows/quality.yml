@@ -1,0 +1,51 @@
+# Managed by Configra. Put your own jobs in another workflow file.
+# Runs the project's checks on pull requests.
+
+name: Quality
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.15.0"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install shellcheck
+        run: |
+          command -v shellcheck || brew install shellcheck
+      - name: Install shfmt
+        run: |
+          GOTOOLCHAIN=auto go install mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Install sqlfluff
+        run: |
+          pipx install sqlfluff==4.6.0
+      - name: Install hadolint
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            brew install hadolint
+          else
+            container="$(docker create hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d)"
+            sudo docker cp "$container:/bin/hadolint" /usr/local/bin/hadolint
+          fi
+      - name: Install PSScriptAnalyzer
+        run: |
+          pwsh -NoProfile -Command 'if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) { Install-Module PSScriptAnalyzer -Force -Scope CurrentUser }'
+      - run: npm run lint
+      - run: npm run format:check

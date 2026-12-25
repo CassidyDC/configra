@@ -1,0 +1,166 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/eslint.mjs": {
+      "hash": "af60c547c6f463911c530ea5e8a4392db00c207f79afdc86c5a2fd2d2cfa113a",
+      "kind": "file"
+    },
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    ".configra/phpcs.xml": {
+      "hash": "6a5d9fdcfdae6ac17386990e4f37321dc6410004b5b502a9d9d11c7831c52f34",
+      "kind": "file"
+    },
+    ".configra/phpstan-extensions.php": {
+      "hash": "e8a1d7755655adee65513243f7533d118554311a7d2638ee14cea0ec60cd976a",
+      "kind": "file"
+    },
+    ".configra/phpstan-scan.php": {
+      "hash": "3ab65ebbf79c11c50740633098702b97cbeaca20dbaf3547490cbabadb336b3a",
+      "kind": "file"
+    },
+    ".configra/phpstan.neon": {
+      "hash": "2879aa7c4228d1c13287010b6ef929541d0ce6257190dd7e800e1ec291675e48",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "ccb506ca8c51633f8943471b9712ee63312a15fc604b1b76c11ed80932f17a5c",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/scripts/files.mjs": {
+      "hash": "0d0a8d3db942fcfd35f324eb8b4c0767c6a5eed7aaea742f6420ba8782778c89",
+      "kind": "file"
+    },
+    ".configra/scripts/php-lint.mjs": {
+      "hash": "44ef992c66d97acc8f85bee03f83135b7e3cd7120edb8cdd36a6be08cfa62f68",
+      "kind": "file"
+    },
+    ".configra/scripts/php-tool.mjs": {
+      "hash": "1f0c6d3e3af0e156f7af3588a7f7bfe4629452dc37d85a3d1acc553c88c73f60",
+      "kind": "file"
+    },
+    ".configra/scripts/staged-files.mjs": {
+      "hash": "8231ef5d035860f1b49f04756025ca5d584ed840f78614aedcd174b4c216e16b",
+      "kind": "file"
+    },
+    ".configra/stylelint.mjs": {
+      "hash": "f0bdf2e4bf0db0db02496a9cac595e10ef9b3bd8269a8a96ff25763cc5cb24bf",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "7a8b8c34834af78d8490bbbed11c86adc70c0384893abd47d04401bd6b7c1807",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "/vendor/",
+        "lefthook-local.yml",
+        "/phpcs.xml",
+        "/phpstan.neon"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
+        "composer.lock",
+        "lefthook.yml"
+      ]
+    },
+    "composer.json": {
+      "fields": {
+        "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer": true,
+        "/require-dev/dealerdirect~1phpcodesniffer-composer-installer": "^1.2.1",
+        "/require-dev/phpstan~1phpstan": "^2.3.7",
+        "/require-dev/squizlabs~1php_codesniffer": "^3.13.5",
+        "/require-dev/szepeviktor~1phpstan-wordpress": "^2.0.4",
+        "/require-dev/wp-coding-standards~1wpcs": "^3.4.1"
+      },
+      "kind": "fields"
+    },
+    "eslint.config.js": {
+      "kind": "entry"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "ec63243f5121d7a543c6af1bcde752f979abadc8d3772ad371465fb76970cdcd",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/@wordpress~1eslint-plugin": "^30.0.1",
+        "/devDependencies/@wordpress~1prettier-config": "^5.2.0",
+        "/devDependencies/@wordpress~1stylelint-config": "^28.0.1",
+        "/devDependencies/eslint": "^10.15.0",
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/devDependencies/stylelint": "^18.1.0",
+        "/devDependencies/stylelint-scss": "^7.5.0",
+        "/scripts/format": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/example/**/*\" \"wp-content/themes/example/**/*\"",
+        "/scripts/format:check": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/example/**/*\" \"wp-content/themes/example/**/*\"",
+        "/scripts/lint": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+        "/scripts/lint:css": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\"",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"wp-content/plugins/example/**/*.md\" \"wp-content/themes/example/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/example/**/*.{js,mjs,cjs}\" \"wp-content/themes/example/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"wp-content/plugins/example/**/*.css\" \"wp-content/themes/example/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+        "/scripts/lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"wp-content/plugins/example/**/*.{js,mjs,cjs}\" \"wp-content/themes/example/**/*.{js,mjs,cjs}\"",
+        "/scripts/lint:md": "markdownlint-cli2 \"wp-content/plugins/example/**/*.md\" \"wp-content/themes/example/**/*.md\"",
+        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",
+        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.mjs phpcs",
+        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+      },
+      "kind": "fields"
+    },
+    "phpcs.xml.dist": {
+      "kind": "entry"
+    },
+    "phpstan.neon.dist": {
+      "kind": "entry"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    },
+    "stylelint.config.js": {
+      "kind": "entry"
+    }
+  },
+  "pendingComposer": [
+    "dealerdirect/phpcodesniffer-composer-installer",
+    "phpstan/phpstan",
+    "squizlabs/php_codesniffer",
+    "szepeviktor/phpstan-wordpress",
+    "wp-coding-standards/wpcs"
+  ],
+  "version": 1
+}

@@ -1,0 +1,141 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "11f73cc45064d27d8734c7823b906f88ca994cce43765dd6c7b77d48c85eee2d",
+      "kind": "file"
+    },
+    ".configra/phpstan-extensions.php": {
+      "hash": "b806768c2aa50e63800d67f1005ed5d0677b6909d7ecc2a34aeea6a8e85bb160",
+      "kind": "file"
+    },
+    ".configra/phpstan.neon": {
+      "hash": "31f00b3ab7e876fb1cc2c3cfdaaceba20ae1b03463da161769d777ea148c5e0b",
+      "kind": "file"
+    },
+    ".configra/pint.json": {
+      "hash": "1d637c66a5c57ecca0ee877385cecc187d140c9483ab7c10a36de220cc04135e",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "15e0d55c6a7abcaa32c970bbecf71628bb8b9fb780e3b3321c8581f4c0ceffb9",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/scripts/files.mjs": {
+      "hash": "0d0a8d3db942fcfd35f324eb8b4c0767c6a5eed7aaea742f6420ba8782778c89",
+      "kind": "file"
+    },
+    ".configra/scripts/php-lint.mjs": {
+      "hash": "2e6910918312ad11ad12deb50a8e79e8c4e49e44d00ff36542f66a66afc8a8a1",
+      "kind": "file"
+    },
+    ".configra/scripts/php-tool.mjs": {
+      "hash": "4d1cf3e7140010973ba9ceeea6f605098846339a1bb079f8d2e09a7a741c6d33",
+      "kind": "file"
+    },
+    ".configra/scripts/staged-files.mjs": {
+      "hash": "8231ef5d035860f1b49f04756025ca5d584ed840f78614aedcd174b4c216e16b",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "3bbc7d3442dd3bbfffd3cca92a1aa68b32b0743a279e659ba37da9e970fbf406",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".github/workflows/quality.yml": {
+      "hash": "00853f6d7a0ccbade8093e0cca27e7ebd3c0a1bb7a4d4b32c1d756ce1ae1b564",
+      "kind": "file"
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "/vendor/",
+        "lefthook-local.yml",
+        "/phpstan.neon"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "/storage/app/",
+        "/storage/framework/",
+        "/storage/logs/",
+        "/bootstrap/cache/",
+        "_ide_helper*.php",
+        "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
+        "composer.lock",
+        "lefthook.yml",
+        ".github/workflows/quality.yml"
+      ]
+    },
+    "composer.json": {
+      "fields": {
+        "/require-dev/larastan~1larastan": "^3.16.0",
+        "/require-dev/phpstan~1phpstan": "^2.3.7"
+      },
+      "kind": "fields"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "91427c491d16f73041664688e0309ec490ca15d67a4cfdad78f991b8a2a2417a",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/php-tool.mjs pint",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/php-tool.mjs pint --test",
+        "/scripts/lint": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpstan",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\"",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",
+        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+      },
+      "kind": "fields"
+    },
+    "phpstan.neon.dist": {
+      "kind": "entry"
+    },
+    "pint.json": {
+      "kind": "entry"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    }
+  },
+  "pendingComposer": [
+    "larastan/larastan",
+    "phpstan/phpstan"
+  ],
+  "version": 1
+}
