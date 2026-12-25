@@ -126,6 +126,7 @@ export const markdownlintTool: ToolDefinition = {
         hook: "pre-commit",
         extensions: ["md"],
         usesStagedFiles: true,
+        readsGlobs: true,
         aggregate: "lint",
       },
     ];

@@ -42,6 +42,13 @@
       "details": []
     },
     {
+      "path": ".configra/scripts/staged-files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Passes staged files as exact paths to the tools that read globs",
+      "details": []
+    },
+    {
       "path": ".configra/state.json",
       "action": "create",
       "ownership": "state",
@@ -484,7 +491,7 @@
     {
       "hook": "pre-commit",
       "name": "markdownlint",
-      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+      "run": "node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}"
     },
     {
       "hook": "pre-commit",

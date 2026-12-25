@@ -301,6 +301,9 @@ export interface ResolvedCheck {
   /** Arguments placed before the staged file list in the hook command. */
   stagedArgs?: string[];
 
+  /** The tool reads its arguments as globs, so the hook runs it through the helper that passes exact paths. */
+  readsGlobs?: boolean;
+
   /**
    * Whether the hook passes staged files. PHPStan runs on the configured paths instead, and rustfmt on the whole
    * crate, when a Rust file is staged.

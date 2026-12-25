@@ -29,7 +29,7 @@ pre-commit:
         - "**/*.md"
       exclude:
         - "frontend/**"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     gofmt:
       glob:
         - "**/*.go"
@@ -47,7 +47,7 @@ pre-commit:
         - "frontend/**/*.md"
       exclude:
         - "frontend/wailsjs/**"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "frontend:eslint":
       root: "frontend/"
       glob:

@@ -261,10 +261,18 @@ describe("the generated pre-commit hook", () => {
     return { status: result.status, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
   }
 
-  it("checks staged files whose names look like options", { timeout: 120_000 }, async () => {
-    const { caller, root } = cachedProject({ "README.md": "# Project\n\nA sample project.\n" });
+  it("checks staged files whose names look like options or globs", { timeout: 120_000 }, async () => {
+    const { caller, root } = cachedProject({
+      "README.md": "# Project\n\nA sample project.\n",
+      "packages/api/package.json": '{\n  "name": "api",\n  "private": true\n}\n',
+    });
 
-    await generateAndCheck(caller, root, { version: 1, project: "node" });
+    await generateAndCheck(caller, root, {
+      version: 1,
+      project: "node",
+      layout: "nested",
+      packages: ["packages/api"],
+    });
 
     for (const args of [
       ["init", "-q"],
@@ -284,10 +292,16 @@ describe("the generated pre-commit hook", () => {
       ["--write.json", '{"a":   1}\n', "--write.json"],
       ["--fix.js", "const unused = 1;\n", "'unused' is assigned a value but never used"],
       ["--fix.md", "# Title\n\n# Title\n", "MD025"],
+      ["app/(shop)/[id]/data.json", '{"a":   1}\n', "data.json"],
+      ["app/(shop)/[id]/page.js", "const unused = 1;\n", "'unused' is assigned a value but never used"],
+      ["app/(shop)/[id]/notes.md", "# Title\n\n# Title\n", "MD025"],
+      ["#draft.md", "# Title\n\n# Title\n", "MD025"],
+      ["!important.md", "# Title\n\n# Title\n", "MD025"],
+      ["packages/api/(docs)/[id].md", "# Title\n\n# Title\n", "MD025"],
     ];
 
     for (const [name, content, problem] of failing) {
-      writeFileSync(join(root, name), content);
+      writeFiles(root, { [name]: content });
       expect(exec(root, "git", "add", "--", name).status).toBe(0);
 
       const commit = exec(root, "git", "commit", "-qm", `Add ${name}`);
@@ -298,11 +312,22 @@ describe("the generated pre-commit hook", () => {
       rmSync(join(root, name));
     }
 
-    writeFileSync(join(root, "--ok.js"), "export const value = 1;\n");
-    writeFileSync(join(root, "--ok.md"), "# Ok\n");
-    expect(exec(root, "git", "add", "--", "--ok.js", "--ok.md").status).toBe(0);
+    // The project's own ignores still apply to a staged file.
+    const own = readFileSync(join(root, ".markdownlint-cli2.mjs"), "utf8");
 
-    const clean = exec(root, "git", "commit", "-qm", "Add option-like names");
+    writeFileSync(
+      join(root, ".markdownlint-cli2.mjs"),
+      own.replace("...configra,", '...configra,\n  ignores: [...configra.ignores, "drafts/**"],'),
+    );
+    writeFiles(root, {
+      "--ok.js": "export const value = 1;\n",
+      "--ok.md": "# Ok\n",
+      "app/(shop)/ok.md": "# Ok\n",
+      "drafts/[id].md": "# Title\n\n# Title\n",
+    });
+    expect(exec(root, "git", "add", "-A").status).toBe(0);
+
+    const clean = exec(root, "git", "commit", "-qm", "Add names like options and globs");
 
     expect(clean.status, clean.output).toBe(0);
   });

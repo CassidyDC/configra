@@ -16,6 +16,7 @@ Changes
   create  .configra/markdownlint-cli2.mjs                         markdownlint rules and exclusions
   create  .configra/prettier.mjs                                  Prettier options derived from the formatting settings
   create  .configra/scripts/commit-msg.mjs                        Commit-message check for plain subjects
+  create  .configra/scripts/staged-files.mjs                      Passes staged files as exact paths to the tools that read globs
   create  .configra/state.json                                    Ownership state for Configra's files, lines, and fields
   create  .editorconfig                                           EditorConfig settings derived from the formatting settings
   create  .gitattributes                                          Check out text files with LF line endings on every platform
@@ -278,20 +279,20 @@ Scripts (run from services/billing)
 
 Git hooks
   pre-commit  prettier                            npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  markdownlint                        npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  markdownlint                        node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  eslint                              npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  apps/web:prettier                   npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  apps/web:markdownlint               npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  apps/web:markdownlint               node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  apps/web:eslint                     npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  apps/web:stylelint                  npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-commit  packages/api:prettier               npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  packages/api:markdownlint           npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  packages/api:markdownlint           node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  packages/api:eslint                 npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  packages/api/tools/gen:prettier     npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  packages/api/tools/gen:markdownlint npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  packages/api/tools/gen:markdownlint node ../../../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  packages/api/tools/gen:eslint       npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  services/billing:prettier           npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  services/billing:markdownlint       npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  services/billing:markdownlint       node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  services/billing:php-lint           node .configra/scripts/php-lint.mjs -- {staged_files}
   pre-commit  services/billing:phpcs              node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
   pre-push    services/billing:phpstan            node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress

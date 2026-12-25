@@ -32,7 +32,7 @@ pre-commit:
     markdownlint:
       glob:
         - "**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     swift-format:
       glob:
         - "**/*.swift"

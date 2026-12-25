@@ -30,7 +30,7 @@ pre-commit:
       exclude:
         - "packages/api/**"
         - "packages/web/**"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     eslint:
       glob:
         - "**/*.{js,mjs,cjs}"
@@ -45,7 +45,7 @@ pre-commit:
       root: "packages/api/"
       glob:
         - "packages/api/**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "packages/api:eslint":
       root: "packages/api/"
       glob:
@@ -58,7 +58,7 @@ pre-commit:
       root: "packages/web/"
       glob:
         - "packages/web/**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "packages/web:eslint":
       root: "packages/web/"
       glob:

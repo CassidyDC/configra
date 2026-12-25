@@ -80,6 +80,7 @@ describe("dry-run planning", () => {
       ".configra/markdownlint-cli2.mjs",
       ".configra/prettier.mjs",
       ".configra/scripts/commit-msg.mjs",
+      ".configra/scripts/staged-files.mjs",
       ".configra/state.json",
       ".editorconfig",
       ".gitattributes",

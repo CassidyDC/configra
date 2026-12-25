@@ -16,6 +16,7 @@ Changes
   create  .configra/markdownlint-cli2.mjs                             markdownlint rules and exclusions
   create  .configra/prettier.mjs                                      Prettier options derived from the formatting settings
   create  .configra/scripts/commit-msg.mjs                            Commit-message check for plain subjects
+  create  .configra/scripts/staged-files.mjs                          Passes staged files as exact paths to the tools that read globs
   create  .configra/state.json                                        Ownership state for Configra's files, lines, and fields
   create  .configra/stylelint.mjs                                     Stylelint rules for the wordpress standard
   create  .editorconfig                                               EditorConfig settings derived from the formatting settings
@@ -235,17 +236,17 @@ Scripts (run from wp-content/themes/example)
 
 Git hooks
   pre-commit  prettier                                npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  markdownlint                            npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  markdownlint                            node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  eslint                                  npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  stylelint                               npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-commit  wp-content/plugins/example:prettier     npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  wp-content/plugins/example:markdownlint npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  wp-content/plugins/example:markdownlint node ../../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  wp-content/plugins/example:eslint       npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  wp-content/plugins/example:stylelint    npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-commit  wp-content/plugins/example:php-lint     node .configra/scripts/php-lint.mjs -- {staged_files}
   pre-commit  wp-content/plugins/example:phpcs        node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
   pre-commit  wp-content/themes/example:prettier      npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  wp-content/themes/example:markdownlint  npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  wp-content/themes/example:markdownlint  node ../../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  wp-content/themes/example:eslint        npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  wp-content/themes/example:stylelint     npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-commit  wp-content/themes/example:php-lint      node .configra/scripts/php-lint.mjs -- {staged_files}

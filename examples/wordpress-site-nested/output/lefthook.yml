@@ -32,7 +32,7 @@ pre-commit:
       exclude:
         - "wp-content/plugins/example/**"
         - "wp-content/themes/example/**"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     eslint:
       glob:
         - "*.{js,mjs,cjs}"
@@ -54,7 +54,7 @@ pre-commit:
       root: "wp-content/plugins/example/"
       glob:
         - "wp-content/plugins/example/**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "wp-content/plugins/example:eslint":
       root: "wp-content/plugins/example/"
       glob:
@@ -82,7 +82,7 @@ pre-commit:
       root: "wp-content/themes/example/"
       glob:
         - "wp-content/themes/example/**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "wp-content/themes/example:eslint":
       root: "wp-content/themes/example/"
       glob:

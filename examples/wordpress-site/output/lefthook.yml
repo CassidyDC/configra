@@ -29,7 +29,7 @@ pre-commit:
       glob:
         - "wp-content/plugins/example/**/*.md"
         - "wp-content/themes/example/**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     eslint:
       glob:
         - "wp-content/plugins/example/**/*.{js,mjs,cjs}"
