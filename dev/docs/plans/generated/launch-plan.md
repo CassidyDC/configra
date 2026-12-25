@@ -1,18 +1,18 @@
 # Finish and launch Configra 0.1.0
 
-This plan covers everything left before `refactor` merges into `main` and `0.1.0` is published. It combines what is still open in [release-plan.md](release-plan.md) with the defects that a review of the whole branch found on 2026-12-25. Once step 1 is done, it replaces the release plan as the working plan.
+This plan covers everything left before `refactor` merges into `main` and `0.1.0` is published. It's the working plan. On 2026-12-25 it replaced the archived [release-plan.md](../archive/release-plan.md), combining what was still open there with the defects that a review of the whole branch found that day.
 
 [next-release-plan.md](next-release-plan.md) still holds the work that waits until `0.1.0` is published. The decisions in the release plan and in the archived [rebuild-plan.md](../archive/rebuild-plan.md#decisions) still apply, except where [Decisions](#decisions) below replaces them.
 
 ## Current state
 
-Recorded on 2026-12-25 at `cbca3a0`.
+Recorded on 2026-12-25.
 
 - Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and only its step 12, the launch gates, is open.
 - Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
 - `npm run check` passes with 790 tests.
-- The four commits after `22b4f53` aren't pushed. At `22b4f53`, the consumer workflow passed in every cell, and CI passed on Linux and Windows. GitHub never assigned a runner to the three macOS cells.
-- The release candidate `c12df25` never passed its gates. Its VM run on 2026-12-16 stopped after about 16 minutes, when the session that ran it ended. It left the stopped clones `configra-test-b2936cd6-ubuntu` and `configra-test-b4b6ad1f-macos` behind.
+- The commits after `22b4f53` aren't pushed. At `22b4f53`, the consumer workflow passed in every cell, and CI passed on Linux and Windows. GitHub never assigned a runner to the three macOS cells.
+- The release candidate `c12df25` never passed its gates. Its VM run on 2026-12-16 stopped after about 16 minutes, when the session that ran it ended.
 - `c12df25` can't be the candidate anymore, because the fixes below change shipped files. Step 7 names a new one.
 - Devella's stage 6 passed against Configra `7ef77c0` at Devella's commit `d1e3c72`. It has to pass again on the new candidate.
 
@@ -20,7 +20,7 @@ Recorded on 2026-12-25 at `cbca3a0`.
 
 Check a step when its verification passes, and add the date. The first unchecked box is the step to work on.
 
-- [ ] 1. Adopt this plan
+- [x] 1. Adopt this plan (2026-12-25)
 - [ ] 2. Protect the project's files
 - [ ] 3. Stop checks that pass without checking
 - [ ] 4. Fix setups that break
@@ -49,13 +49,13 @@ Check a step when its verification passes, and add the date. The first unchecked
 
 ### 1. Adopt this plan
 
-This step waits for the owner's approval, because it retires the current working plan.
+The owner approved this step on 2026-12-25.
 
-- [ ] Move `release-plan.md` to `dev/docs/plans/archive/` with a note at the top that says it's archived and that this plan replaced it. Fix its relative links, and the links to it in this file and in [next-release-plan.md](next-release-plan.md).
-- [ ] Leave a short file at its old path that links to the archived copy and keeps a `Recurring checks` heading, because the archived rebuild plan links to both and isn't edited.
-- [ ] Point the "Project context" and "Continuing the plan" sections of `AGENTS.md` at this file, and name step 8 as the place to stop.
-- [ ] Record the owner's answers to [Decisions for the owner](#decisions-for-the-owner).
-- [ ] With the owner's approval, delete the two stopped clones named under [Current state](#current-state), by their exact names.
+- [x] Move `release-plan.md` to `dev/docs/plans/archive/` with a note at the top that says it's archived and that this plan replaced it. Fix its relative links, and the links to it in this file and in [next-release-plan.md](next-release-plan.md).
+- [x] Leave a short file at its old path that links to the archived copy and keeps a `Recurring checks` heading, because the archived rebuild plan links to both and isn't edited.
+- [x] Point the "Project context" and "Continuing the plan" sections of `AGENTS.md` at this file, and name step 8 as the place to stop.
+- [x] Record the owner's answers so far under [Decisions for the owner](#decisions-for-the-owner).
+- [x] Delete the two stopped VM clones that the cut-off run left behind, `configra-test-b2936cd6-ubuntu` and `configra-test-b4b6ad1f-macos`.
 
 **Verify:** `npm run check` passes, and every relative link in the moved and edited files resolves.
 
@@ -227,17 +227,16 @@ Run these on schedule and at the start of step 7. A check reads registry metadat
 
 ## Decisions for the owner
 
-Record each answer here with its date. Work continues on the recommendation until the owner says otherwise, except for the first and last ones, which wait.
+Record each answer here with its date. Until the owner answers, work continues on the recommendation.
 
-- [ ] **Adopt this plan** and archive `release-plan.md`, as step 1 describes.
+- [x] **Adopt this plan**, archive `release-plan.md`, and delete the two leftover test VMs. Approved on 2026-12-25.
 - [ ] **A nested package that becomes its own repository.** Today the caller has to run the `update` that drops the directory before `git init`, or the run stops with `APPLY_UNSAFE_PATH`. Recommendation: keep it. Devella already uses that order, and the README documents it.
 - [ ] **Entry files that were never edited.** When a directory stops being a nested package, Configra leaves its entry files and says to delete them. Recommendation: keep that for `0.1.0`, because entry files belong to the project.
 - [ ] **Which CI jobs `main` requires.** GitHub had no runner for at least one macOS cell in five of the eight CI runs that finished since 2026-12-15, and a required job that never starts blocks the merge. Recommendation: require the static, Ubuntu, and Windows jobs. `npm run test:vm` covers macOS, and the release workflow still runs the macOS jobs.
-- [ ] **Delete the two leftover test VMs** named under [Current state](#current-state). They use about 48 GB, and nothing needs them.
 
 ## Decisions
 
-- **New plan.** Decided on 2026-12-25, at the owner's request. Once adopted, this plan replaces the release plan's step 12 and its milestones M and N, and adds the review's defects.
+- **New plan.** Decided on 2026-12-25, at the owner's request. This plan replaces the release plan's step 12 and its milestones M and N, and adds the review's defects.
 - **Fixes before the candidate.** Decided on 2026-12-25. All 24 defects are planned for `0.1.0`, because the gates have to run again either way and a fix after the release would need another one.
 - **Exclusions in the PHP tools.** Decided on 2026-12-25. This replaces the part of the rebuild plan's "Exclusion forms" decision that says PHP_CodeSniffer and PHPStan can't anchor a pattern to the root. Both accept patterns that leave out the directories above the project, within the limit that defect 6 records.
 - **WordPress package versions.** Decided on 2026-12-25. Only the four packages in step 6 move before `0.1.0`. Newer releases of the other shipped packages, such as `markdownlint-cli2` 0.25 and `@wordpress/build` 0.30, wait for Dependabot's first run after the merge.

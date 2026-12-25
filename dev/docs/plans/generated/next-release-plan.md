@@ -1,15 +1,15 @@
 # Configra next-release plan
 
-This plan holds the work that has to wait until Configra `0.1.0` is published. On 2026-12-08 its presets, layouts, and integrations moved into [release-plan.md](release-plan.md#features-before-the-release) to ship in `0.1.0`, as its "Features in 0.1.0" decision records. What stays here needs the published package, another project's release, or real use. A feature step that the owner cuts from `0.1.0` moves to [Feature steps cut from 0.1.0](#feature-steps-cut-from-010), and milestone N of the release plan moves its open recurring checks, corrections, and owner decisions here.
+This plan holds the work that has to wait until Configra `0.1.0` is published. On 2026-12-08 its presets, layouts, and integrations moved into [release-plan.md](../archive/release-plan.md#features-before-the-release) to ship in `0.1.0`, as its "Features in 0.1.0" decision records. What stays here needs the published package, another project's release, or real use. A feature step that the owner cuts from `0.1.0` moves to [Feature steps cut from 0.1.0](#feature-steps-cut-from-010), and step 10 of [launch-plan.md](launch-plan.md) moves its open recurring checks, defects, and owner decisions here.
 
 ## After 0.1.0 is published
 
-- Milestone M of the release plan stages `0.1.0` with a stage-only token and revokes it afterwards. Add the npm trusted publisher, limited to staged publishing, for this repository with the workflow file `release.yml` and the environment `npm`. Add it no more than 2 days before the next release, because a configuration that hasn't published within 2 days [expires](https://github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire). Then stage through it, approve with 2FA, and confirm that no npm token remains on npmjs.com or as a secret in the `npm` environment.
-- Record each change under the Unreleased section of `CHANGELOG.md` that milestone N adds, and release it as a patch or minor version under the contract's rules.
+- Step 9 of the launch plan stages `0.1.0` with a stage-only token and revokes it afterwards. Add the npm trusted publisher, limited to staged publishing, for this repository with the workflow file `release.yml` and the environment `npm`. Add it no more than 2 days before the next release, because a configuration that hasn't published within 2 days [expires](https://github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire). Then stage through it, approve with 2FA, and confirm that no npm token remains on npmjs.com or as a secret in the `npm` environment.
+- Record each change under the Unreleased section of `CHANGELOG.md` that step 10 of the launch plan adds, and release it as a patch or minor version under the contract's rules.
 
 ## Feature steps cut from 0.1.0
 
-None so far. A step that the owner cuts from `0.1.0` moves here with its section, its Verify list, and its progress line, as the release plan's [How to work through the steps](release-plan.md#how-to-work-through-the-steps) describes. Its requirements stay as they were, and the release plan's rules for consumer fixtures, dependency sets, examples, prerequisites, provisioning, and the step 4 integrations still apply to it. Work on it differs from the release plan in three ways:
+None so far. A step that the owner cuts from `0.1.0` moves here with its section, its Verify list, and its progress line, as the release plan's [How to work through the steps](../archive/release-plan.md#how-to-work-through-the-steps) describes. Its requirements stay as they were, and the release plan's rules for consumer fixtures, dependency sets, examples, prerequisites, provisioning, and the step 4 integrations still apply to it. Work on it differs from the release plan in three ways:
 
 - It branches from `main`, because `refactor` is deleted after the release.
 - Its changes go under the Unreleased section of `CHANGELOG.md`.

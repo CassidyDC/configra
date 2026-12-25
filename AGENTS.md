@@ -3,18 +3,18 @@
 ## Project context
 
 - Configra is being rebuilt from scratch as a TypeScript CLI published to npm as `@cassidydc/configra`.
-- [release-plan.md](dev/docs/plans/generated/release-plan.md) is the working plan for publishing the first release. Its features before the release add presets, layouts, and integrations to `0.1.0` and end by running the launch gates again. Its milestones M and N are mostly the owner's steps, and its recurring checks can still change what `0.1.0` ships. Keep the plan current when a decision changes. The archived [rebuild-plan.md](dev/docs/plans/archive/rebuild-plan.md) records the fixes and restructure before the release, and the archived [refactor-plan.md](dev/docs/plans/archive/refactor-plan.md) describes the first release's product behavior. Read them for reference, but don't update them.
+- [launch-plan.md](dev/docs/plans/generated/launch-plan.md) is the working plan for publishing the first release. It holds the defects to fix before `0.1.0`, the launch gates, and the steps to merge and publish, which are the owner's. Its recurring checks can still change what `0.1.0` ships. Keep the plan current when a decision changes. The archived [release-plan.md](dev/docs/plans/archive/release-plan.md) records the presets, layouts, and integrations added to `0.1.0` and their decisions, the archived [rebuild-plan.md](dev/docs/plans/archive/rebuild-plan.md) records the fixes and restructure before them, and the archived [refactor-plan.md](dev/docs/plans/archive/refactor-plan.md) describes the first release's product behavior. Read them for reference, but don't update them.
 - [next-release-plan.md](dev/docs/plans/generated/next-release-plan.md) holds the work that waits for `0.1.0` to be published, for another project's release, or for real use, and any feature step cut from `0.1.0`. Don't start it before the first release unless the plan changes.
 - [removed-files.md](dev/docs/references/removed-files.md) records each file removed before the first release, including the previous implementation, and how to bring it back. Restore one only to read it, and don't commit it again.
 
 ## Continuing the plan
 
-When asked to "continue the plan", resume [release-plan.md](dev/docs/plans/generated/release-plan.md) from where the work stopped, without asking what to do next:
+When asked to "continue the plan", resume [launch-plan.md](dev/docs/plans/generated/launch-plan.md) from where the work stopped, without asking what to do next:
 
 1. Read the plan's "Current state", "Progress", and "How to work through the steps". The first unchecked box under "Progress" is the step to work on.
 2. Run `git status` and compare the branch with its upstream. Uncommitted or unpushed changes are that step in progress, so finish them instead of starting the step again. If you keep notes between sessions, read the handoff note for the step before changing anything, and check what it says against the working tree.
 3. Finish the step as the plan describes, then go on to the next one. A step whose commits have landed but whose box is unchecked is waiting for `npm run test:vm` to pass, so run it before checking the box.
-4. Stop before milestone M. Merging, publishing, and the GitHub release are the owner's steps. Before that, stop only for a decision that is the owner's and would be costly to undo. Otherwise decide, record the decision in the plan, and continue.
+4. Stop before step 8. Merging, publishing, and the GitHub release are the owner's steps. Before that, stop only for a decision that is the owner's and would be costly to undo. Otherwise decide, record the decision in the plan, and continue.
 
 When work stops in the middle of a step, save a handoff note that lists what's done, what's left, and any test run to repeat. Delete the note once the step is committed.
 
