@@ -165,7 +165,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
     detected,
     changes,
   } = startingPlan(
-    (args) => planWorkflow(command, workflowRequest({ ...args, dryRun: true }), environment),
+    (args) => planWorkflow(command, workflowRequest({ ...args, toolsPassed: false, dryRun: true }), environment),
     context.args,
     () => discover(snapshot),
   );

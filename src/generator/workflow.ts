@@ -122,7 +122,10 @@ export interface WorkflowRequest {
   standards?: string[];
   tools?: string[];
 
-  /** `tools` came from `--tools` in this run, so a tool in it with nothing to check is an error. */
+  /**
+   * Whether `tools` and `addTools` come from flags, so a tool with nothing to check is an error, which is the
+   * default. The wizard turns it off, because its questions can still give the tool something to check.
+   */
   toolsPassed?: boolean;
 
   /** Tools `--add-tools` adds to the tool list, and `--remove-tools` takes out of it. */
@@ -220,9 +223,9 @@ function fail(report: WorkflowReport, diagnostics: Diagnostic[]): WorkflowReport
 }
 
 /**
- * Reports each selected tool that has nothing to check or can't build the project. The tool stays saved and comes back when a later
- * run can set it up, so a caller can keep one tool list while packages come and go. Only a
- * tool passed with `--tools` in this run is an error.
+ * Reports each selected tool that has nothing to check or can't build the project. The tool stays saved and comes
+ * back when a later run can set it up, so a caller can keep one tool list while packages come and go. Only a tool
+ * passed with `--tools` or `--add-tools` in this run is an error.
  */
 function idleDiagnostics(
   idle: ResolvedSettings["idle"],
@@ -237,11 +240,13 @@ function idleDiagnostics(
     const problem = `${label} ${scripts === undefined ? "has nothing to check" : "can't build this project"} because ${reason}`;
 
     const flag =
-      args.toolsPassed === true && args.tools?.includes(tool)
-        ? "--tools"
-        : args.addTools?.includes(tool)
-          ? "--add-tools"
-          : undefined;
+      args.toolsPassed === false
+        ? undefined
+        : args.tools?.includes(tool)
+          ? "--tools"
+          : args.addTools?.includes(tool)
+            ? "--add-tools"
+            : undefined;
 
     return flag !== undefined
       ? error(
