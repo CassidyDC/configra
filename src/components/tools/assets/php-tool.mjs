@@ -74,8 +74,18 @@ export function exitCode(tool, status, major = 3) {
 }
 
 /**
- * Returns whether a run that found no files to check is fine: the project has no PHP files yet, or its own
- * settings exclude every file the hook passed. Anything else means the settings skip files by mistake.
+ * Returns whether a tool checks a file that it finds in one of its paths. Both tools skip dot files, and PHPStan
+ * also skips the dot directories below the path.
+ */
+function finds(tool, path, file) {
+  const below = path === "." ? file : file.slice(path.length + 1);
+
+  return tool === "phpstan" ? !/(?:^|\/)\./.test(below) : !/(?:^|\/)\.[^/]*$/.test(file);
+}
+
+/**
+ * Returns whether a run that found no files to check is fine: the project has no PHP files the tool would check,
+ * or its own settings exclude every file the hook passed. Anything else means the settings skip files by mistake.
  */
 export function isEmptyRun(tool, args, output, { paths, excluded } = settings, root = process.cwd()) {
   const message = emptyRuns[tool];
@@ -84,7 +94,14 @@ export function isEmptyRun(tool, args, output, { paths, excluded } = settings, r
     return false;
   }
 
-  return args.includes("--") || collectFiles(paths, excluded, (path) => path.endsWith(".php"), root).length === 0;
+  return (
+    args.includes("--") ||
+    paths.every((path) => {
+      const covers = (file) => file.endsWith(".php") && finds(tool, path, file);
+
+      return collectFiles([path], excluded, covers, root).length === 0;
+    })
+  );
 }
 
 /**
