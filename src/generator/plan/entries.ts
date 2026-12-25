@@ -15,14 +15,35 @@ import {
   type PlanResult,
 } from "./context.js";
 
-/** A comment in a JavaScript, XML, YAML, NEON, or TOML file. One inside a string follows a quote or a colon. */
-const comments = /(?<=^|[\s;,(){}[\]>])(?:\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?:\/\/|#).*)/gm;
+/** A string on one line, which can hold text that looks like a comment. */
+const string = /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'/;
+
+/** A regular expression, which starts where a value can. */
+const regularExpression = /(?<=(?:^|[=(,:;[!&|?{}])[ \t]*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\r\n])*\]|[^/\\[\r\n])+\//;
+
+/** The comments of each kind of entry file, in the first group, and the text to skip while looking for them. */
+const comments = {
+  xml: /(<!--[\s\S]*?-->)/g,
+  hash: new RegExp(`${string.source}|((?<=^|\\s)#.*)`, "gm"),
+  slash: new RegExp(
+    `${string.source}|\`(?:\\\\[\\s\\S]|[^\`\\\\])*\`|${regularExpression.source}|(/\\*[\\s\\S]*?\\*/|//.*)`,
+    "gm",
+  ),
+};
 
 /**
  * Returns whether an entry file loads Configra's file, and doesn't only name it in a comment.
  */
-export function loadsReference(content: string, reference: string): boolean {
-  return content.replaceAll(comments, "").includes(reference);
+export function loadsReference(path: string, content: string, reference: string): boolean {
+  const syntax = /\.xml(?:\.dist)?$/.test(path)
+    ? comments.xml
+    : /\.(?:neon|ya?ml|toml)(?:\.dist)?$/.test(path)
+      ? comments.hash
+      : comments.slash;
+
+  return content
+    .replaceAll(syntax, (text: string, comment: string | undefined) => (comment === undefined ? text : ""))
+    .includes(reference);
 }
 
 /**
@@ -55,7 +76,7 @@ export function planEntry(base: PlanContext, file: FileContribution, adoptedEntr
 
   // An entry file that loads nothing, such as lefthook-project.yml, which lefthook.yml extends, is the
   // project's whatever it holds, so an existing one is adopted.
-  const loads = file.reference === undefined || loadsReference(current, file.reference);
+  const loads = file.reference === undefined || loadsReference(file.path, current, file.reference);
 
   if (previous?.kind === "entry" || loads) {
     context.files[file.path] = { kind: "entry" };
