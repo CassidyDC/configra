@@ -437,6 +437,26 @@ describe("setup wizard", () => {
     expect(tree(root)).toEqual(before);
   });
 
+  // With the default tools, the wizard also asks about the text domains.
+  it.each([
+    ["--add-tools", "phpstan", 3],
+    ["--tools", "phpstan,prettier", 2],
+  ])("asks for the plugins that the tools in %s %s check", async (flag, tools, defaults) => {
+    const shop = "wp-content/plugins/shop";
+    const root = tempProject(siteWith({ [`${shop}/shop.php`]: pluginFile("Shop") }));
+    const run = await runTerminal(["init", "--interactive", "--project", "wordpress-site", flag, tools], root, [
+      accept,
+      [shop],
+      ...Array<typeof accept>(defaults).fill(accept),
+      "save",
+    ]);
+    const config = JSON.parse(readFileSync(join(root, ".configra/config.json"), "utf8")) as Record<string, string[]>;
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(config.packages).toEqual([shop]);
+    expect(config.tools).toEqual(expect.arrayContaining(tools.split(",")));
+  });
+
   it("starts from the flags when it detects the preset", async () => {
     const root = tempProject({ "shop.php": pluginFile("Shop") });
     const flags = ["--interactive", "--add-tools", "cspell", "--commit-messages", "off"];

@@ -38,7 +38,7 @@ export interface ParsedArgs {
   install: boolean;
   installHooks: boolean;
 
-  /** False when the wizard's answers fill `tools` instead of `--tools`. */
+  /** False when the wizard plans its starting point or its answers, instead of what the flags alone select. */
   toolsPassed?: boolean;
 
   /** True when any flag selects what to generate, which skips the automatic wizard. */
