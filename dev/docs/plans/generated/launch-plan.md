@@ -21,7 +21,7 @@ Recorded on 2026-12-25.
 Check a step when its verification passes, and add the date. The first unchecked box is the step to work on.
 
 - [x] 1. Adopt this plan (2026-12-25)
-- [ ] 2. Protect the project's files
+- [x] 2. Protect the project's files
 - [ ] 3. Stop checks that pass without checking
 - [ ] 4. Fix setups that break
 - [ ] 5. Fix the smaller defects
