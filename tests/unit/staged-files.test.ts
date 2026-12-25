@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { symlinkSync } from "node:fs";
+import { existsSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
@@ -80,6 +80,33 @@ describe("staged-files.mjs", () => {
 
     // Lefthook puts "./" before a file in a command with its own root.
     expect(reported(script, "markdownlint-cli2", "--", ...files.map((name) => `./${name}`))).toEqual(expected);
+  });
+
+  it("passes each file as the file system spells it, in the case and accents Git may list differently", () => {
+    const stored = "re\u0301sume\u0301s (new)/Cafe\u0301 (draft).md";
+    const listed = "r\u00e9sum\u00e9s (new)/caf\u00e9 (draft).md";
+    const root = tempProject({ [stored]: "# Title\n\n[link]()\n", "target.md": "# Title\n" });
+
+    // Windows creates a link to a file only with extra rights.
+    if (process.platform !== "win32") {
+      symlinkSync("target.md", join(root, "Link.md"));
+    }
+
+    symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(root, "node_modules"), "junction");
+
+    // A file system that tells the two names apart, as on Linux, has no file with the listed one.
+    const isSame = existsSync(join(root, listed));
+
+    expect(literalArguments("cspell", ["--", listed, "Link.md", "missing.md"], root)).toEqual([
+      `--file=${isSame ? stored : listed}`,
+      "--file=Link.md",
+      "--file=missing.md",
+    ]);
+
+    const script = fileURLToPath(new URL("../../src/components/tools/assets/staged-files.mjs", import.meta.url));
+    const args = [script, "markdownlint-cli2", "--", isSame ? listed : stored];
+
+    expect(spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" }).stderr).toContain("MD042");
   });
 
   it("fails for a tool it doesn't know", () => {
