@@ -372,6 +372,7 @@ describe("conflicts with existing content", () => {
     // The project's own rule for the same files still wins.
     ["* text=auto eol=crlf\n*.go text eol=crlf\n", "crlf"],
     ["fixtures/*.go -text\n*.md text\n", "lf"],
+    ["fixtures/*.go -text\n* eol=crlf\n", "lf"],
   ])("puts the LF rules after the rule for every file in %j", (own, eol) => {
     const root = tempProject({
       "go.mod": "module example.com/cron\n",
@@ -391,7 +392,9 @@ describe("conflicts with existing content", () => {
     applyWrites(root, planFor(["update", "--add-tools", "gofmt", "--dry-run"], root));
     expect(spawnSync("git", ["init", "--quiet"], { cwd: root }).status).toBe(0);
     expect(attributes("main.go")).toContain(`eol: ${eol}`);
-    expect(attributes("fixtures/a.go")).toContain(`text: ${own.startsWith("fixtures") ? "unset" : "set"}`);
+    expect(attributes("fixtures/a.go")).toContain(
+      `text: ${own.startsWith("fixtures") ? "unset" : own.includes("*.go text") ? "set" : "auto"}`,
+    );
 
     const rerun = planFor(["update", "--dry-run"], root);
 
@@ -455,7 +458,7 @@ describe("conflicts with existing content", () => {
     const rules = () => readFileSync(join(root, ".gitattributes"), "utf8").trim().split("\n");
 
     applyWrites(root, planFor(["update", "--dry-run"], root));
-    expect(rules()).toEqual(["* text=auto eol=lf", "crlf/** text=auto eol=crlf", "crlf/lf/** text=auto eol=lf"]);
+    expect(rules()).toEqual(["* text=auto eol=lf", "crlf/** eol=crlf", "crlf/lf/** eol=lf"]);
     expect(spawnSync("git", ["init", "--quiet"], { cwd: root }).status).toBe(0);
 
     const paths = ["a.md", "crlf/a.md", "crlf/b/a.md", "crlf/lf/a.md", "same/a.md"];
@@ -476,7 +479,7 @@ describe("conflicts with existing content", () => {
 
   it("adds a package's line-ending rules before those of a package inside it", () => {
     const root = tempProject({
-      ".gitattributes": "* text=auto eol=lf\n\ncrlf/lf/** text=auto eol=lf\ncrlf/*.png binary\n",
+      ".gitattributes": "* text=auto eol=lf\n\ncrlf/lf/** eol=lf\ncrlf/*.png binary\n",
       "crlf/lf/package.json": "{}\n",
       ".configra/config.json": JSON.stringify({
         version: 1,
@@ -497,11 +500,11 @@ describe("conflicts with existing content", () => {
         .split("\n"),
     ).toEqual([
       "* text=auto eol=lf",
-      "crlf/** text=auto eol=crlf",
-      "crlf/**/*.bash text eol=lf",
-      "crlf/**/*.sh text eol=lf",
+      "crlf/** eol=crlf",
+      "crlf/**/*.bash eol=lf",
+      "crlf/**/*.sh eol=lf",
       "",
-      "crlf/lf/** text=auto eol=lf",
+      "crlf/lf/** eol=lf",
       "crlf/*.png binary",
     ]);
   });
@@ -523,10 +526,10 @@ describe("conflicts with existing content", () => {
 
     expect(contentOf(plan, ".gitattributes").split("\r\n")).toEqual([
       "* text=auto eol=crlf",
-      "*.go text eol=lf",
-      "jobs/cron/**/*.go text eol=lf",
-      '"my app/**/*.bash" text eol=lf',
-      '"my app/**/*.sh" text eol=lf',
+      "*.go eol=lf",
+      "jobs/cron/**/*.go eol=lf",
+      '"my app/**/*.bash" eol=lf',
+      '"my app/**/*.sh" eol=lf',
       "",
     ]);
     expect(contentOf(plan, ".editorconfig")).toContain("[*.go]\r\nend_of_line = lf\r\n");
