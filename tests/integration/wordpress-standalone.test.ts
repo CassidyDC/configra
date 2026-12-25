@@ -57,7 +57,7 @@ describe("a single WordPress plugin or theme", () => {
     expect(phpstan).toMatch(/paths:\n\t\t- \.\.\n/);
 
     // PHPStan reads the WordPress stubs alone, because the repository doesn't hold the site's other packages.
-    expect(phpstan).toContain("includes:\n\t- ../vendor/szepeviktor/phpstan-wordpress/extension.neon\n\nparameters:");
+    expect(phpstan).toContain("includes:\n\t- phpstan-extensions.php\n\nparameters:");
     expect(document.changes.map((change) => change.path)).not.toContain(".configra/phpstan-scan.php");
 
     const scripts = (JSON.parse(read(root, "package.json")) as { scripts: Record<string, string> }).scripts;

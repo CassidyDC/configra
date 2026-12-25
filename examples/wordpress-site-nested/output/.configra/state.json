@@ -116,12 +116,16 @@
       "hash": "82d204218c625c69bca86c9db3a0256ee5f7fe047579155f63043eb4ffb8af9f",
       "kind": "file"
     },
+    "wp-content/plugins/example/.configra/phpstan-extensions.php": {
+      "hash": "609f13e781a713cb4d90ee319d335cbec72e46166565fd891dd09ff68bef37bc",
+      "kind": "file"
+    },
     "wp-content/plugins/example/.configra/phpstan-scan.php": {
       "hash": "0b7055c05b246fc1b833f2e15802e376d90ec80eb2f9622ac8f8cc1fe74cd53e",
       "kind": "file"
     },
     "wp-content/plugins/example/.configra/phpstan.neon": {
-      "hash": "b2e0f694d194fec0b5d026ce63da348600688330c59b210243aa7e761fe45a49",
+      "hash": "9d39bc85a70d5574a781c1e2fa3f0b6eefb1b2fb5d50c5994115fd0217268dae",
       "kind": "file"
     },
     "wp-content/plugins/example/.configra/prettier.mjs": {
@@ -239,12 +243,16 @@
       "hash": "8962c06e0d7cdede781c7dc2fa615602ba24e61d515643001cbd88989a0cf2d2",
       "kind": "file"
     },
+    "wp-content/themes/example/.configra/phpstan-extensions.php": {
+      "hash": "e8a1d7755655adee65513243f7533d118554311a7d2638ee14cea0ec60cd976a",
+      "kind": "file"
+    },
     "wp-content/themes/example/.configra/phpstan-scan.php": {
       "hash": "337feee1450de2d76d2187c3a2318ca1e5370f1c282c81daabae9dd134433809",
       "kind": "file"
     },
     "wp-content/themes/example/.configra/phpstan.neon": {
-      "hash": "ee6ebe6d4e83d2873679f30c859d5973ad78335cc2aafadd8b7c0f0d5d4b2361",
+      "hash": "7459b1abb4895cb0c4e1e1b27fa44f6857b731d3200bff5c5c65707077436569",
       "kind": "file"
     },
     "wp-content/themes/example/.configra/prettier.mjs": {

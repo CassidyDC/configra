@@ -11,6 +11,7 @@ Selections
 Changes
   create  .configra/config.json               Saved selections
   create  .configra/markdownlint-cli2.mjs     markdownlint rules and exclusions
+  create  .configra/phpstan-extensions.php    The PHPStan extensions that phpstan/extension-installer doesn't load
   create  .configra/phpstan.neon              PHPStan level 5 analysis of the selected paths
   create  .configra/pint.json                 Pint's Laravel preset and the paths it skips
   create  .configra/prettier.mjs              Prettier options derived from the formatting settings

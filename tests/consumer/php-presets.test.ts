@@ -123,6 +123,15 @@ describe.skipIf(skipLaravel)("Laravel preset consumer install", () => {
       rmSync(join(root, path));
     }
 
+    // phpstan/extension-installer loads Larastan too, and PHPStan fails when it's loaded twice.
+    expectPass(root, "composer", "config", "allow-plugins.phpstan/extension-installer", "true");
+    expectPass(
+      root,
+      "composer",
+      ...["require", "--dev", "phpstan/extension-installer", "--no-scripts", "--no-interaction", "--no-progress"],
+    );
+    expectPass(root, "npm", "run", "lint:phpstan");
+
     // Larastan knows the model's attributes, so it reports one that doesn't exist.
     expectFailures(root, [
       [

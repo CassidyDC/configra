@@ -29,8 +29,28 @@ export function phpstanTargetVersion(target: string): string {
   return phpVersionId(target) < phpVersionId(phpstanMinimumVersion) ? phpstanMinimumVersion : target;
 }
 
+/** The generated PHP config that includes the PHPStan extensions the setup installs. */
+const phpstanExtensionsFile = ".configra/phpstan-extensions.php";
+
 /** The generated PHP config that lists the content directories PHPStan scans. */
 const phpstanScanFile = ".configra/phpstan-scan.php";
+
+/**
+ * Lists the Composer packages of the PHPStan extensions the setup installs.
+ */
+function phpstanExtensions(settings: ResolvedSettings): string[] {
+  return [
+    ...(settings.selections.project === "laravel" ? ["larastan/larastan"] : []),
+    ...(phpStandard(settings) === "wordpress" ? ["szepeviktor/phpstan-wordpress"] : []),
+  ];
+}
+
+/**
+ * Quotes a string for PHP.
+ */
+function quotePhp(value: string): string {
+  return `'${value.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
+}
 
 /**
  * Renders the Configra-owned PHPStan config. PHPStan resolves relative paths from this file.
@@ -41,14 +61,9 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
   const lines = ["# Managed by Configra. Put your changes in phpstan.neon.dist.", ""];
 
   const includes = [
-    ...(settings.selections.project === "laravel"
-      ? [fromConfigra(`${settings.composerDirectories.vendor}/larastan/larastan/extension.neon`)]
-      : []),
-    ...(phpStandard(settings) === "wordpress"
-      ? [fromConfigra(`${settings.composerDirectories.vendor}/szepeviktor/phpstan-wordpress/extension.neon`)]
-      : []),
-    ...(settings.scanParents.length > 0 ? [phpstanScanFile.replace(".configra/", "")] : []),
-  ];
+    ...(phpstanExtensions(settings).length > 0 ? [phpstanExtensionsFile] : []),
+    ...(settings.scanParents.length > 0 ? [phpstanScanFile] : []),
+  ].map((path) => path.replace(".configra/", ""));
 
   if (includes.length > 0) {
     lines.push("includes:", ...list(includes, 1), "");
@@ -86,13 +101,43 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
 }
 
 /**
+ * Renders the PHP config that includes the extensions phpstan/extension-installer doesn't load. PHPStan loads the
+ * ones the installer found by itself and fails when one is included twice, and only the machine that runs it knows
+ * whether the installer is there.
+ */
+function renderPhpstanExtensions(settings: ResolvedSettings): string {
+  const unit = indentUnit(settings.formatting);
+  const { vendor } = settings.composerDirectories;
+
+  return [
+    "<?php",
+    `// Managed by Configra. Change the selected tools in ${configPath}.`,
+    "//",
+    "// Includes the PHPStan extensions, except the ones that phpstan/extension-installer already loads.",
+    "",
+    "$extensions = array(",
+    ...phpstanExtensions(settings).map(
+      (name) => `${unit}${quotePhp(name)} => __DIR__ . ${quotePhp(`/../${vendor}/${name}/extension.neon`)},`,
+    ),
+    ");",
+    "",
+    "if ( class_exists( 'PHPStan\\ExtensionInstaller\\GeneratedConfig' ) ) {",
+    `${unit}$extensions = array_diff_key( $extensions, PHPStan\\ExtensionInstaller\\GeneratedConfig::EXTENSIONS );`,
+    "}",
+    "",
+    "return array( 'includes' => array_values( $extensions ) );",
+    "",
+  ].join("\n");
+}
+
+/**
  * Renders the PHP config PHPStan includes to scan whichever content directories exist when it runs, so the
  * committed files are the same on every checkout, and a missing directory is skipped instead of failing. A
  * nested plugin or theme sits in one of those directories itself, so it scans each of their other entries.
  */
 function renderPhpstanScan(settings: ResolvedSettings): string {
   const unit = indentUnit(settings.formatting);
-  const quoted = settings.scanParents.map((path) => `'${path.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`);
+  const quoted = settings.scanParents.map(quotePhp);
 
   const header = [
     "<?php",
@@ -218,6 +263,16 @@ export const phpstanTool: ToolDefinition = {
       },
       ...phpToolFiles("phpstan", settings),
     );
+
+    if (phpstanExtensions(settings).length > 0) {
+      contribution.files.push({
+        tool: "phpstan",
+        path: phpstanExtensionsFile,
+        ownership: "file",
+        content: renderPhpstanExtensions(settings),
+        reason: "The PHPStan extensions that phpstan/extension-installer doesn't load",
+      });
+    }
 
     if (settings.scanParents.length > 0) {
       contribution.files.push({

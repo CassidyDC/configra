@@ -13,12 +13,16 @@
       "hash": "6a5d9fdcfdae6ac17386990e4f37321dc6410004b5b502a9d9d11c7831c52f34",
       "kind": "file"
     },
+    ".configra/phpstan-extensions.php": {
+      "hash": "e8a1d7755655adee65513243f7533d118554311a7d2638ee14cea0ec60cd976a",
+      "kind": "file"
+    },
     ".configra/phpstan-scan.php": {
       "hash": "5afd8d0dcfd3fe35d6c2ac90785113ed71e3538b64fb976ad03483e7739df042",
       "kind": "file"
     },
     ".configra/phpstan.neon": {
-      "hash": "2132b2e503f3e282d6dbc72279322459b4c5a895a0b86a6ea7f44b141e6dd551",
+      "hash": "c51570d25180b91cd76512b955f7da58aca0990eb4265bc46657ab03502f899f",
       "kind": "file"
     },
     ".configra/prettier.mjs": {

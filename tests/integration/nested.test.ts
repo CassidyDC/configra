@@ -353,9 +353,7 @@ describe("nested WordPress sites", () => {
     const scan = read(root, `${shop}/.configra/phpstan-scan.php`);
 
     expect(neon).toMatch(/paths:\n\t\t- \.\.\n/);
-    expect(neon).toContain(
-      "includes:\n\t- ../vendor/szepeviktor/phpstan-wordpress/extension.neon\n\t- phpstan-scan.php\n",
-    );
+    expect(neon).toContain("includes:\n\t- phpstan-extensions.php\n\t- phpstan-scan.php\n");
     expect(neon).toContain(
       "analyseAndScan:\n\t\t\t- '../../../mu-plugins/*/node_modules/*'\n\t\t\t- '../../*/node_modules/*'\n",
     );
