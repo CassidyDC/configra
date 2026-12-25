@@ -532,6 +532,30 @@ describe("npm workspaces in the nested layout", () => {
     });
   });
 
+  it("lets the wizard change a site's workspaces to their own setup", async () => {
+    const root = tempProject({
+      ...siteWith({ "wp-content/plugins/shop/shop.php": pluginFile("Shop") }),
+      "package.json": '{ "name": "acme", "private": true, "workspaces": ["wp-content/plugins/*"] }\n',
+      "wp-content/plugins/shop/package.json": '{ "name": "@acme/shop" }\n',
+      "wp-content/plugins/cart/cart.php": "<?php\n/*\n * Plugin Name: Cart\n * Text Domain: acme-cart-text\n */\n",
+      "wp-content/plugins/cart/package.json": '{ "name": "@acme/cart-plugin" }\n',
+    });
+    const saved = () => readJson<{ packages: string[] }>(root, ".configra/config.json").packages;
+    const site = ["init", "--project", "wordpress-site", "--package", "wp-content/plugins/shop"];
+
+    // The single layout accepts the path, and the nested one needs the name.
+    expect((await runJson(site, root)).code).toBe(0);
+    expect(saved()).toEqual(["wp-content/plugins/shop"]);
+
+    const both = ["@acme/cart-plugin", "@acme/shop"];
+    const run = await runTerminal(["update", "--interactive"], root, [accept, both, "nested", accept, accept, accept]);
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(run.notes.join("\n")).toContain("@acme/cart-plugin\n  text domain: acme-cart-text");
+    expect(saved()).toEqual(both);
+    expect(existsSync(join(root, "wp-content/plugins/shop/.configra"))).toBe(true);
+  });
+
   it("offers each workspace by its name in the wizard", async () => {
     const { root } = workspace();
     const run = await runTerminal(["init"], root, [accept, [api.name], accept, "save"]);
