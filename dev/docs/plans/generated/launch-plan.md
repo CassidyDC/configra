@@ -254,7 +254,7 @@ An independent review of the fixes for defects 38 to 43 found these on 2026-12-2
 
 - [x] **44. A directory or file with a workspace's own name stops every run.** Fixed on 2026-12-25. With `packages/docs-site` named `docs` and selected as `docs`, adding `docs/` at the root stops `update`, and following the error's advice drops the package's settings. On macOS, adding `Docs/` moves the tooling there without a warning. A deleted `api/` still hands its tooling to an unselected `packages/api`.
   - **Fix:** read a saved entry as the directory that the state records for it, and accept the workspace's path where its name is unclear.
-- [ ] **45. The staged Markdown check skips some accented names on macOS.** Git lists `café (draft).md` composed, and the file system may store it decomposed, so the escaped glob matches nothing and the hook passes.
+- [x] **45. The staged Markdown check skips some accented names on macOS.** Fixed on 2026-12-25. Git lists `café (draft).md` composed, and the file system may store it decomposed, so the escaped glob matches nothing and the hook passes.
   - **Fix:** pass each file's name as the file system spells it.
 - [ ] **46. A YAML `.stylelintrc` is read with JavaScript comment rules.** A commented-out `extends` counts as loading Configra's file, so its settings never apply and nothing says so.
 - [ ] **47. An added LF rule can still override the project's `-text` rule.** When `fixtures/*.sh -text` sits above the project's own `* eol=crlf`, the LF rule has to go below both, and its `text` turns the conversion back on.

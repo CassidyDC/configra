@@ -7,8 +7,8 @@
 // Uses only Node.js built-ins, so it runs without Configra.
 
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { dirname, join, posix, relative, sep } from "node:path";
 
 /**
  * Escapes a character that has a meaning in markdownlint-cli2's globs. It keeps a backslash only before some of them,
@@ -36,14 +36,31 @@ const literal = {
 };
 
 /**
+ * Returns a file's path as the file system spells it, which a glob has to match. macOS may store accents in another
+ * form than Git lists, and a renamed file in its old case.
+ */
+function storedPath(file, cwd) {
+  const folded = (path) => path.normalize().toLowerCase();
+
+  try {
+    const stored = relative(realpathSync.native(cwd), realpathSync.native(join(cwd, file))).replaceAll(sep, "/");
+
+    // The real path of a symbolic link is another file's.
+    return folded(stored) === folded(posix.normalize(file)) ? stored : file;
+  } catch {
+    return file;
+  }
+}
+
+/**
  * Returns the tool's arguments: its options, and each file after `--` as a path.
  */
-export function literalArguments(tool, args) {
+export function literalArguments(tool, args, cwd = process.cwd()) {
   const separator = args.indexOf("--");
 
   return separator === -1
     ? args
-    : [...args.slice(0, separator), ...args.slice(separator + 1).map((file) => literal[tool](file))];
+    : [...args.slice(0, separator), ...args.slice(separator + 1).map((file) => literal[tool](storedPath(file, cwd)))];
 }
 
 /**
