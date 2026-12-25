@@ -56,6 +56,23 @@ describe("planning owned lines", () => {
     expect(emptied.changes.find((change) => change.path === ".gitignore")?.action).toBe("delete");
   });
 
+  it("recognizes its first line in a file that starts with a byte-order mark", () => {
+    const start = { ...files, ".gitattributes": "\uFEFF*.bat text eol=crlf\n" };
+    const { after, state } = firstRun(start);
+
+    expect(after[".gitattributes"]).toBe("\uFEFF* text=auto eol=lf\n\n*.bat text eol=crlf\n");
+
+    const again = createPlan(inputFor(after, selectionsFor(), { state }));
+
+    expect(again.conflicts).toEqual([]);
+    expect(again.changes).toEqual([]);
+
+    const tools = selectionsFor().tools.filter((tool) => tool !== "gitattributes");
+    const removed = createPlan(inputFor(after, selectionsFor({ tools }), { state }));
+
+    expect(removed.writes.find((write) => write.path === ".gitattributes")?.content).toBe(start[".gitattributes"]);
+  });
+
   it("keeps a contradicting project rule out until it's replaced", () => {
     const start = { ...files, ".gitattributes": "* text eol=crlf\n" };
     const plan = createPlan(inputFor(start));

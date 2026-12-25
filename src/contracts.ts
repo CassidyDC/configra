@@ -198,6 +198,12 @@ export interface LinesContribution {
    */
   contradicts?: (line: string) => string | undefined;
 
+  /**
+   * Where new lines go in the file. In `.gitattributes` the last matching line wins, so Configra's go at the
+   * start, where the project's own lines override them. Defaults to the end.
+   */
+  position?: "start" | "end";
+
   /** A note reported when the plan adds these lines. */
   notice?: Diagnostic;
 }

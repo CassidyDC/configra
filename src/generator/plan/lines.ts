@@ -3,7 +3,7 @@
  */
 
 import type { ChangeDetail, Contribution, Diagnostic, LinesContribution } from "../../contracts.js";
-import { editLines, splitLines } from "../edits.js";
+import { editLines, splitLines, type LinePosition } from "../edits.js";
 import {
   addConflict,
   isPending,
@@ -21,6 +21,9 @@ import {
 export interface LineRules {
   /** Describes an existing project line that contradicts Configra's lines, as for `.gitattributes`. */
   contradicts?: LinesContribution["contradicts"];
+
+  /** Where new lines go. They go at the end of the file unless a tool says otherwise. */
+  position?: LinePosition;
 
   /** Notes reported when the plan adds lines. */
   notices?: Diagnostic[];
@@ -50,6 +53,10 @@ export function lineFiles(contributions: readonly Contribution[]): LineFile[] {
 
     if (contribution.contradicts) {
       existing.rules.contradicts = contribution.contradicts;
+    }
+
+    if (contribution.position) {
+      existing.rules.position = contribution.position;
     }
 
     if (contribution.notice) {
@@ -146,7 +153,7 @@ export function planLines(
       ...remove.map((line) => ({ kind: "remove-line" as const, target: line })),
     ];
 
-    const content = editLines(current, add, remove);
+    const content = editLines(current, add, remove, rules.position);
 
     if (
       content === "" &&

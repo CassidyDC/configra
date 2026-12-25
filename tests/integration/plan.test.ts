@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Value } from "typebox/value";
@@ -379,14 +380,44 @@ describe("conflicts with existing content", () => {
 
     const replaced = planFor(["init", "--dry-run", "--on-conflict", "replace"], root);
 
-    expect(contentOf(replaced, ".gitattributes")).toBe("*.sh text eol=lf\n\n* text=auto eol=lf\n");
+    expect(contentOf(replaced, ".gitattributes")).toBe("* text=auto eol=lf\n\n*.sh text eol=lf\n");
   });
 
   it("accepts an existing rule that leaves line endings to Configra's rule", () => {
     const plan = planFor(["init", "--dry-run"], tempProject({ ".gitattributes": "* text=auto\n" }));
 
     expect(plan.conflicts).toEqual([]);
-    expect(contentOf(plan, ".gitattributes")).toBe("* text=auto\n\n* text=auto eol=lf\n");
+    expect(contentOf(plan, ".gitattributes")).toBe("* text=auto eol=lf\n\n* text=auto\n");
+  });
+
+  it("lets the project's own .gitattributes rules win over the line-ending rule", () => {
+    const own = "* text=auto\n*.bat text eol=crlf\n/fixtures/** -text\n*.pdf binary\n";
+    const root = tempProject({ ".gitattributes": own });
+
+    // Git reports what applies to a path, whether or not the file exists.
+    const attributes = () =>
+      spawnSync("git", ["check-attr", "text", "eol", "--", "run.bat", "fixtures/a.txt", "doc.pdf", "src/a.js"], {
+        cwd: root,
+        encoding: "utf8",
+      }).stdout.split("\n");
+
+    expect(spawnSync("git", ["init", "--quiet"], { cwd: root }).status).toBe(0);
+
+    const plan = planFor(["init", "--dry-run"], root);
+
+    applyWrites(root, plan);
+
+    expect(contentOf(plan, ".gitattributes")).toBe(`* text=auto eol=lf\n\n${own}`);
+    expect(attributes()).toEqual(
+      expect.arrayContaining([
+        "run.bat: text: set",
+        "run.bat: eol: crlf",
+        "fixtures/a.txt: text: unset",
+        "doc.pdf: text: unset",
+        "src/a.js: text: auto",
+        "src/a.js: eol: lf",
+      ]),
+    );
   });
 });
 
