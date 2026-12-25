@@ -543,6 +543,28 @@ describe.skipIf(skip)("nested WordPress site consumer installs", () => {
       rmSync(join(root, directory, name));
     }
 
+    // PHPStan notices a plugin that was added to the site or deleted since its last run.
+    const late = "wp-content/plugins/late";
+    const analyze = () => exec(join(root, plugin), "npm", "run", "lint:phpstan");
+
+    write(root, `${late}/late.php`, "<?php\nfunction late_ready(): void {}\n");
+    write(
+      root,
+      `${plugin}/late.php`,
+      "<?php\n/**\n * Calls another plugin.\n *\n * @package Shop\n */\n\nlate_ready();\n",
+    );
+
+    const added = analyze();
+
+    expect(added.status, added.output).toBe(0);
+    rmSync(join(root, late), { recursive: true });
+
+    const deleted = analyze();
+
+    expect(deleted.status).not.toBe(0);
+    expect(deleted.output).toContain("Function late_ready not found");
+    rmSync(join(root, `${plugin}/late.php`));
+
     // The committed files hold everything a package needs: a fresh clone plans no drift, and the plugin
     // passes its checks after installing in its own directory alone.
     const checkout = join(tempProject(), "checkout");

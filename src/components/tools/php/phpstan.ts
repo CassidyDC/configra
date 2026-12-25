@@ -29,6 +29,9 @@ export function phpstanTargetVersion(target: string): string {
   return phpVersionId(target) < phpVersionId(phpstanMinimumVersion) ? phpstanMinimumVersion : target;
 }
 
+/** The directory for PHPStan's caches. */
+const phpstanCache = ".cache/phpstan";
+
 /** The generated PHP config that includes the PHPStan extensions the setup installs. */
 const phpstanExtensionsFile = ".configra/phpstan-extensions.php";
 
@@ -73,7 +76,7 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
     "parameters:",
     `${unit}level: ${settings.selections.php.phpstanLevel ?? 5}`,
     `${unit}phpVersion: ${phpVersionId(phpstanTargetVersion(settings.phpTargetVersion))}`,
-    `${unit}tmpDir: ../.cache/phpstan`,
+    ...(settings.scanParents.length > 0 ? [] : [`${unit}tmpDir: ${fromConfigra(phpstanCache)}`]),
     `${unit}paths:`,
     ...list(settings.phpPaths.map(fromConfigra), 2),
     `${unit}excludePaths:`,
@@ -134,10 +137,14 @@ function renderPhpstanExtensions(settings: ResolvedSettings): string {
  * Renders the PHP config PHPStan includes to scan whichever content directories exist when it runs, so the
  * committed files are the same on every checkout, and a missing directory is skipped instead of failing. A
  * nested plugin or theme sits in one of those directories itself, so it scans each of their other entries.
+ *
+ * PHPStan caches the resolved configuration by the content of the config files, which doesn't show that a scanned
+ * plugin was added or deleted, and it fails on a deleted one. A cache directory for each set of paths prevents that.
  */
 function renderPhpstanScan(settings: ResolvedSettings): string {
   const unit = indentUnit(settings.formatting);
   const quoted = settings.scanParents.map(quotePhp);
+  const cache = (paths: string) => `__DIR__ . '/../${phpstanCache}/' . md5( implode( ':', ${paths} ) )`;
 
   const header = [
     "<?php",
@@ -174,6 +181,9 @@ function renderPhpstanScan(settings: ResolvedSettings): string {
       `${unit}'parameters' => array(`,
       `${unit.repeat(2)}'scanDirectories' => $directories,`,
       `${unit.repeat(2)}'scanFiles'       => $files,`,
+      "",
+      `${unit.repeat(2)}// PHPStan caches these lists, so each set of plugins and themes needs its own cache.`,
+      `${unit.repeat(2)}'tmpDir'          => ${cache("array_merge( $directories, $files )")},`,
       `${unit}),`,
       ");",
       "",
@@ -192,7 +202,14 @@ function renderPhpstanScan(settings: ResolvedSettings): string {
     `${unit}}`,
     "}",
     "",
-    "return array( 'parameters' => array( 'scanDirectories' => $directories ) );",
+    "return array(",
+    `${unit}'parameters' => array(`,
+    `${unit.repeat(2)}'scanDirectories' => $directories,`,
+    "",
+    `${unit.repeat(2)}// PHPStan caches this list, so each set of directories needs its own cache.`,
+    `${unit.repeat(2)}'tmpDir'          => ${cache("$directories")},`,
+    `${unit}),`,
+    ");",
     "",
   ].join("\n");
 }

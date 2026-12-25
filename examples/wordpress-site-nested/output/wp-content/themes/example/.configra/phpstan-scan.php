@@ -27,5 +27,8 @@ return array(
 	'parameters' => array(
 		'scanDirectories' => $directories,
 		'scanFiles'       => $files,
+
+		// PHPStan caches these lists, so each set of plugins and themes needs its own cache.
+		'tmpDir'          => __DIR__ . '/../.cache/phpstan/' . md5( implode( ':', array_merge( $directories, $files ) ) ),
 	),
 );
