@@ -229,7 +229,7 @@ An independent review of the fixes for defects 6 to 26, on 2026-12-25, found the
 - [x] **30. An exclusion without a wildcard stops PHPStan.** Fixed on 2026-12-25. A saved `_ide_helper.php` becomes the pattern `../_ide_helper.php`, which PHPStan reads as a path that must exist.
 - [x] **31. The LF rules don't apply when the CRLF rule is already in `.gitattributes`.** Fixed on 2026-12-25. New lines go to the top of the file, and Git uses the last match, so `* text=auto eol=crlf` below them wins.
 - [ ] **32. The wizard stops before it asks which plugins to check.** `init --interactive --project wordpress-site --add-tools phpstan` exits with `SELECTION_TOOL_NOTHING_TO_CHECK`.
-- [ ] **33. With the `crlf` setting, PHP_CodeSniffer and Pint ask for opposite line endings.** `.configra/phpcs.xml` still requires CRLF for the files that defect 16 keeps at LF for Pint.
+- [x] **33. With the `crlf` setting, PHP_CodeSniffer and Pint ask for opposite line endings.** Fixed on 2026-12-25. `.configra/phpcs.xml` still requires CRLF for the files that defect 16 keeps at LF for Pint.
 - [ ] **34. PHPStan fails when the only PHP files are dot files.** `php-tool.mjs` counts `.php-cs-fixer.dist.php` as a file to check, and PHPStan skips it.
 - [ ] **35. The staged Markdown check covers files that `lint:md` ignores.** A path that starts with `:` skips `markdownlint-cli2`'s `.gitignore` filter, so a file added with `git add --force` can block a commit.
 - [ ] **36. A comment can make Configra adopt a file that doesn't load its rules.** Any mention of `./.configra/eslint.mjs` counts as loading it.
