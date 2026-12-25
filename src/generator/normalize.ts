@@ -650,7 +650,7 @@ export function namedPackagePaths(project: PresetId, layout: LayoutId, packages:
  * Converts normalized selections to the saved config shape, keeping only settings that carry information.
  */
 export function toSavedConfig(selections: Selections, schemaUrl: string): SavedConfig {
-  // An npm workspace is saved under its registered name, and every other package under its path.
+  // An npm workspace with a name of its own is saved under that name, and every other package under its path.
   const saved = (path: string) => selections.workspaces[path] ?? path;
   const renamed = <T>(record: Record<string, T>) =>
     Object.fromEntries(Object.entries(record).map(([path, value]) => [saved(path), value]));

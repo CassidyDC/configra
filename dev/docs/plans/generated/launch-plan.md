@@ -235,6 +235,17 @@ An independent review of the fixes for defects 6 to 26, on 2026-12-25, found the
 - [x] **36. A comment can make Configra adopt a file that doesn't load its rules.** Fixed on 2026-12-25. Any mention of `./.configra/eslint.mjs` counts as loading it.
 - [x] **37. Repeating an interrupted run can fail or change a package's preset.** Fixed on 2026-12-25. The `package.json` that the first run wrote makes the directory a workspace, so its path is refused, and makes a PHP package look like a Node.js one.
 
+### Found by the second review of the fixes
+
+Another independent review, of the fixes for defects 27 to 37, found these on 2026-12-25. Defects 38 to 41 came in with the fixes, or were only partly fixed, and 42 is older.
+
+- [x] **38. The saved name of a workspace can come to mean another directory.** Fixed on 2026-12-25. Since defect 8, a directory that becomes a workspace is saved under its folder name. After its `package.json` is deleted, or a run stops before it writes the state, that name can match a directory or another plugin or theme, and `update` moves the tooling there without a warning.
+  - **Fix:** save the path when the name is only the folder's, and let a path always mean its directory.
+- [ ] **39. The LF rules land in the wrong place in `.gitattributes`.** With defect 31's fix, an added LF rule can go below the project's own `fixtures/*.sh -text` and override it. It still goes above a CRLF rule that is spelled differently, such as `* eol=crlf`, which then wins.
+- [ ] **40. Text that looks like a comment hides Configra's file.** With defect 36's fix, `<exclude-pattern>/*/legacy/*</exclude-pattern>` before the reference in `phpcs.xml.dist` reads as the start of a comment, so Configra reports a conflict.
+- [ ] **41. The staged Markdown check skips files that `lint:md` checks.** With defect 35's fix, it also skips what `.git/info/exclude` matches, and what `.gitignore` matches when the project turns that option off.
+- [ ] **42. PHP_CodeSniffer asks for CRLF in a nested package when the root uses Pint.** With the `crlf` setting, the root's `*.php text eol=lf` also covers the package, whose ruleset and `.editorconfig` still say CRLF.
+
 ## Recurring checks
 
 Run these on schedule and at the start of step 7. A check reads registry metadata and release notes, and anything it has to install runs through `npm run test:vm`. Before step 8, land a range change on `refactor` in a commit of its own and restart step 7 if a candidate was already named. After the merge, leave it for the next release unless `0.1.0` can't ship without it.
@@ -258,11 +269,13 @@ Record each answer here with its date. Until the owner answers, work continues o
 ## Decisions
 
 - **New plan.** Decided on 2026-12-25, at the owner's request. This plan replaces the release plan's step 12 and its milestones M and N, and adds the review's defects.
-- **Fixes before the candidate.** Decided on 2026-12-25. All 24 defects, and the two found while fixing them, are planned for `0.1.0`, because the gates have to run again either way and a fix after the release would need another one.
+- **Fixes before the candidate.** Decided on 2026-12-25. All 24 defects, and the ones found while fixing them, are planned for `0.1.0`, because the gates have to run again either way and a fix after the release would need another one.
 - **Exclusions in the PHP tools.** Decided on 2026-12-25. This replaces the part of the rebuild plan's "Exclusion forms" decision that says PHP_CodeSniffer and PHPStan can't anchor a pattern to the root. Both accept patterns that leave out the directories above the project, within the limit that defect 6 records.
 - **WordPress package versions.** Decided on 2026-12-25. Only the four packages in step 6 move before `0.1.0`. Newer releases of the other shipped packages, such as `markdownlint-cli2` 0.25 and `@wordpress/build` 0.30, wait for Dependabot's first run after the merge.
 - **Programs in a dry run.** Decided on 2026-12-25. A dry run starts only programs on `PATH`. The versions in a virtual environment come from its `pyvenv.cfg` and its packages, because its interpreter sits in the project.
 - **Packages outside the project.** Decided on 2026-12-25. In the nested layout, a package below a symbolic link or another Git repository is refused while planning. The single layout writes nothing in the selected directories, so there it refuses only a package that is itself a link or a repository, as before.
 - **Files that keep LF.** Decided on 2026-12-25. With the `crlf` setting, `.gitattributes` and `.editorconfig` keep LF for the file types whose selected tool accepts nothing else: Go, PHP with Pint, shell scripts, and Swift.
 - **Added languages.** Decided on 2026-12-25. The saved tool list still wins when `--languages` adds a language, because the project may have left a tool out on purpose. `SELECTION_LANGUAGE_WITHOUT_TOOLS` names the default tools that are missing.
+- **Workspaces selected by path.** Decided on 2026-12-25. A workspace whose name is only its folder's can be selected by its path and is saved by it. Only a workspace with a name of its own has to be selected by that name in the nested layout. A path always selects the directory it names, and the run stops when another workspace gave itself that name.
+- **VM tests one at a time.** Decided on 2026-12-25. `npm run test:vm` runs its VMs one after the other. With two at once on this Mac, the tests took up to four times as long, and two runs in a row lost the Ubuntu VM.
 - **npm setup after the merge.** Decided on 2026-12-25. The `npm` environment moves from the merge steps to the publishing steps, because only the release workflow uses it.

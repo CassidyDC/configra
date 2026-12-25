@@ -51,8 +51,8 @@ export const diagnosticCatalog = {
   SELECTION_PACKAGE_NOT_FOUND:
     "A package isn't an existing directory, must-use plugin file, or registered npm workspace.",
   SELECTION_PACKAGE_SYMLINK: "A package path is a symbolic link, which Configra doesn't follow.",
-  SELECTION_WORKSPACE_BY_PATH: "An npm workspace was selected by its path instead of its registered name.",
-  SELECTION_WORKSPACE_DUPLICATE: "An npm workspace has the name of another workspace or the path of another package.",
+  SELECTION_WORKSPACE_BY_PATH: "An npm workspace with a name of its own was selected by its path.",
+  SELECTION_WORKSPACE_DUPLICATE: "An npm workspace's name is also another workspace's name or a directory's path.",
   SELECTION_PACKAGE_PRESET_UNSUPPORTED: "A nested package has a preset that can't be nested.",
   SELECTION_PACKAGE_TOOL_ROOT_ONLY: "A nested package lists a tool that only the project root sets up.",
   SELECTION_OVERRIDE_UNUSED: "The overrides name a package that isn't selected.",
