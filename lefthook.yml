@@ -9,52 +9,28 @@ extends:
 
 pre-commit:
   parallel: true
+  exclude:
+    - "**/node_modules/**"
+    - "**/vendor/**"
+    - "**/build/**"
+    - "**/dist/**"
+    - "**/.configra/**"
+    - "**/.cache/**"
+    - "**/*.min.js"
+    - "**/*.min.css"
+    - "**/examples/**"
+    - "tests/scenarios/**"
+    - "**/coverage/**"
   commands:
     prettier:
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
-        - "**/examples/**"
-        - "tests/scenarios/**"
-        - "**/coverage/**"
       run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
     markdownlint:
       glob:
         - "**/*.md"
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
-        - "**/examples/**"
-        - "tests/scenarios/**"
-        - "**/coverage/**"
       run: npx --no -- markdownlint-cli2 -- {staged_files}
     eslint:
       glob:
         - "**/*.{js,mjs,cjs,ts,mts,cts}"
-      exclude:
-        - "**/node_modules/**"
-        - "**/vendor/**"
-        - "**/build/**"
-        - "**/dist/**"
-        - "**/.configra/**"
-        - "**/.cache/**"
-        - "**/*.min.js"
-        - "**/*.min.css"
-        - "**/examples/**"
-        - "tests/scenarios/**"
-        - "**/coverage/**"
       run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
 
 commit-msg:
