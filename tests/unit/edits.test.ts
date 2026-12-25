@@ -50,15 +50,14 @@ describe("line edits", () => {
     expect(editLines(undefined, ["b"], [], "start")).toBe("b\n");
   });
 
-  it("puts each line after the ones that come before it in the planned order", () => {
-    const order = ["all", "go", "php", "sub"];
-    const edit = (original: string, add: string[]) => editLines(original, add, [], "start", order);
+  it("puts a line after the last one it has to override, and otherwise first", () => {
+    const follows = (line: string, other: string) => line !== "all" && other.startsWith("all");
+    const edit = (original: string, add: string[]) => editLines(original, add, [], "start", follows);
 
     expect(edit("all\n\n# mine\na\n", ["go"])).toBe("all\ngo\n\n# mine\na\n");
-    expect(edit("all\ngo\nsub\n", ["php"])).toBe("all\ngo\nphp\nsub\n");
-    expect(edit("a\nall\nb\n", ["go", "php"])).toBe("a\nall\ngo\nphp\nb\n");
-    expect(edit("go\na\n", ["all", "php"])).toBe("all\ngo\nphp\na\n");
-    expect(edit("a\ngo\n", ["all", "php"])).toBe("all\n\na\ngo\nphp\n");
+    expect(edit("all\ngo\nsub\n", ["php"])).toBe("all\nphp\ngo\nsub\n");
+    expect(edit("a\nall too\nb\n", ["all", "go", "php"])).toBe("all\n\na\nall too\ngo\nphp\nb\n");
+    expect(edit("a\ngo\n", ["all", "php"])).toBe("all\nphp\n\na\ngo\n");
   });
 
   it("leaves no blank line behind when it removes the first line", () => {

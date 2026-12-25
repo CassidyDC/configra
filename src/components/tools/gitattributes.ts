@@ -110,6 +110,10 @@ export const gitattributesTool: ToolDefinition = {
       ],
       reason: `Check out text files with ${settings.formatting.endOfLine.toUpperCase()} line endings on every platform`,
       position: "start",
+
+      // The LF rules override the rule for every file, however the project spells it, and nothing else.
+      follows: (line, other) =>
+        wildcardAttributes(line) === undefined && wildcardAttributes(other)?.has("eol") === true,
       contradicts: (line) => contradiction(line, settings),
       notice: {
         code: "PLAN_LINE_ENDINGS_RENORMALIZE",
