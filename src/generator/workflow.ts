@@ -1265,7 +1265,8 @@ function savedRepositories(
 }
 
 /**
- * Explains how to finish an interrupted run: `update` once the saved selections exist, or the same command.
+ * Explains how to finish an interrupted run: `update` once this run has saved its selections, or the same command,
+ * which still has them.
  */
 function retryAdvice(args: WorkflowRequest, configWritten: boolean): string {
   if (!configWritten) {
@@ -1312,8 +1313,6 @@ export function applyWorkflow(
     return;
   }
 
-  const { hooks } = options;
-
   if (options.saveOnly) {
     args = { ...args, install: false, installHooks: false };
   }
@@ -1347,7 +1346,7 @@ export function applyWorkflow(
   }
 
   try {
-    applyPhases(args, { ...planned, plan, snapshot, runFiles: lockFiles }, runner, phases, hooks);
+    applyPhases(args, { ...planned, plan, snapshot, runFiles: lockFiles }, runner, phases, options);
   } finally {
     releaseLock(lockFiles);
   }
@@ -1362,7 +1361,7 @@ function applyPhases(
   planned: PlannedWorkflow & Required<Pick<PlannedWorkflow, "plan" | "snapshot" | "runFiles">>,
   runner: ProcessRunner,
   phases: NonNullable<WorkflowReport["phases"]>,
-  hooks: ApplyHooks | undefined,
+  { saveOnly = false, hooks }: ApplyOptions,
 ): void {
   const { report, plan, snapshot } = planned;
   const target = args.json ? "stderr" : "inherit";
@@ -1372,10 +1371,10 @@ function applyPhases(
     report.exitCode = 1;
   };
 
-  if (plan.writes.length === 0 && !pending) {
+  if (plan.writes.length === 0 && (saveOnly || !pending)) {
     phases.push({ phase: "apply", status: "skipped", message: "Everything is up to date." });
   } else {
-    const result = applyWrites(snapshot, plan.writes, plan.state, planned.runFiles, hooks);
+    const result = applyWrites(snapshot, plan.writes, saveOnly ? undefined : plan.state, planned.runFiles, hooks);
 
     if (result.ok) {
       phases.push({
@@ -1384,8 +1383,7 @@ function applyPhases(
         message: `Wrote ${result.written.length} ${result.written.length === 1 ? "file" : "files"}.`,
       });
     } else {
-      const configWritten = result.written.includes(configPath) || snapshot.exists(configPath);
-      const retry = result.written.length > 0 ? ` ${retryAdvice(args, configWritten)}` : "";
+      const retry = result.written.length > 0 ? ` ${retryAdvice(args, result.written.includes(configPath))}` : "";
 
       report.diagnostics.push(...result.diagnostics);
       phases.push({

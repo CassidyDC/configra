@@ -23,7 +23,7 @@ import type { OutputDocument } from "../../src/cli/output/document.js";
 import { orderWrites, runFiles, type ApplyHooks } from "../../src/generator/apply.js";
 import { outputSchema } from "../../src/schemas/output.js";
 import type { ProcessRunner } from "../../src/platform/process.js";
-import { fakeRunner, parseDocument, recordingRunner, runJson, tempProject } from "../helpers.js";
+import { accept, fakeRunner, parseDocument, recordingRunner, runJson, runTerminal, tempProject } from "../helpers.js";
 
 const isWindows = process.platform === "win32";
 const repoModules = fileURLToPath(new URL("../../node_modules/", import.meta.url));
@@ -326,6 +326,74 @@ describe("interrupted and concurrent runs", () => {
       expect(contents(root), failing).toEqual(contents(reference));
     }
   }, 60_000);
+
+  it("advises the command that finishes an interrupted update", async () => {
+    const argv = ["update", "--add-tools", "vscode", "--commit-messages", "conventional"];
+    const reference = tempProject();
+
+    expect((await runJson(["init"], reference)).code).toBe(0);
+
+    const { document } = await runJson([...argv, "--dry-run"], reference);
+    const paths = orderWrites(document.changes.map((change) => ({ path: change.path, content: "" }))).map(
+      (write) => write.path,
+    );
+
+    for (const [index, failing] of paths.entries()) {
+      const root = tempProject();
+
+      expect((await runJson(["init"], root)).code).toBe(0);
+
+      const failed = await runWithHooks(argv, root, {
+        beforeWrite: (path) => {
+          if (path === failing) {
+            throw new Error("injected failure");
+          }
+        },
+      });
+
+      // Until this run has written its selections, only the same command has them.
+      const configWritten = paths.slice(0, index).includes(".configra/config.json");
+      const message = failed.document.phases?.[0]?.message ?? "";
+
+      expect(message, failing).toContain(
+        index === 0 ? "Wrote 0" : configWritten ? "`configra update`" : "same command",
+      );
+
+      const retry = await runJson(configWritten ? ["update"] : argv, root);
+
+      expect(retry.code, `${failing}: ${JSON.stringify(retry.document.conflicts)}`).toBe(0);
+      expect(read(root, "lefthook.yml")).toContain("--mode conventional");
+      await expectUpToDate(root);
+    }
+  });
+
+  it("remembers what an interrupted run wrote when only the config is saved next", async () => {
+    const root = tempProject();
+    const stopped = await runWithHooks(["init"], root, {
+      beforeWrite: (path) => {
+        if (path === ".configra/config.json") {
+          throw new Error("injected failure");
+        }
+      },
+    });
+
+    expect(stopped.code).toBe(1);
+
+    const saved = await runTerminal(["init"], root, [accept, accept, "save"]);
+
+    expect(saved.code, saved.stdout + saved.stderr).toBe(0);
+    expect(existsSync(join(root, ".configra/config.json"))).toBe(true);
+
+    const finished = await runJson(["update"], root);
+
+    expect(finished.code, JSON.stringify(finished.document.conflicts)).toBe(0);
+    expect(finished.document.diagnostics.map((diagnostic) => diagnostic.code)).toContain("APPLY_PENDING_RUN");
+
+    // Configra owns the files, so removing a tool removes them.
+    expect((await runJson(["update", "--remove-tools", "eslint"], root)).code).toBe(0);
+    expect(existsSync(join(root, ".configra/eslint.mjs"))).toBe(false);
+    expect(read(root, "package.json")).not.toContain('"eslint"');
+  });
 
   it("removes what an interrupted run wrote once later runs no longer need it", async () => {
     const root = tempProject({ "src/index.js": "export {};\n" });
