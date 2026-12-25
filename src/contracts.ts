@@ -463,6 +463,9 @@ export interface ResolvedSettings {
   /** The directories of the nested packages directly inside this one, which have tooling of their own. */
   children: string[];
 
+  /** The extensions of the files that a rule for a directory around this package checks out with LF. */
+  enclosingLfOnly: string[];
+
   /** The selected plugin and theme paths PHP tools check, or the whole project outside WordPress. */
   phpPaths: string[];
 

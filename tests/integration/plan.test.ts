@@ -398,6 +398,41 @@ describe("conflicts with existing content", () => {
     expect(rerun.writes.map((write) => write.path)).not.toContain(".gitattributes");
   });
 
+  it.each([
+    [["pint", "gitattributes"], {}, "lf"],
+    [["pint"], {}, "crlf"],
+    [["pint", "gitattributes"], { endOfLine: "lf" }, "lf"],
+  ])("gives a nested package the line endings its files are checked out with, for %j and %j", (added, own, eol) => {
+    const root = tempProject({
+      "composer.json": "{}\n",
+      "packages/lib/composer.json": "{}\n",
+      ".configra/config.json": JSON.stringify({
+        version: 1,
+        project: "laravel",
+        layout: "nested",
+        packages: ["packages/lib"],
+        tools: ["editorconfig", ...added],
+        formatting: { endOfLine: "crlf" },
+        overrides: { "packages/lib": { project: "php", tools: ["editorconfig", "phpcs"], formatting: own } },
+      }),
+    });
+    const plan = planFor(["update", "--dry-run"], root);
+
+    applyWrites(root, plan);
+    expect(spawnSync("git", ["init", "--quiet"], { cwd: root }).status).toBe(0);
+
+    const { stdout } = spawnSync("git", ["check-attr", "eol", "--", "packages/lib/src/A.php"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    const editorconfig = contentOf(plan, "packages/lib/.editorconfig").replaceAll("\r\n", "\n");
+    const phpSection = editorconfig.split("[*.php]\n")[1] ?? editorconfig;
+
+    expect(stdout.trim()).toMatch(added.includes("gitattributes") ? `eol: ${eol}` : "eol: unspecified");
+    expect(contentOf(plan, "packages/lib/.configra/phpcs.xml").includes("eolChar")).toBe(eol === "crlf");
+    expect(/end_of_line = (\w+)/.exec(phpSection)?.[1]).toBe(eol);
+  });
+
   it("keeps LF for the files whose tools accept nothing else, with the crlf setting", () => {
     const root = tempProject({
       "jobs/cron/go.mod": "module example.com/cron\n",
