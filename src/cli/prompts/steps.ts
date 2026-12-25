@@ -25,6 +25,7 @@ import { pythonPackageTools } from "../../components/tools/python/shared.js";
 import type { ToolDefinition } from "../../components/tools/types.js";
 import { defaultTools, environmentPath } from "../../generator/normalize.js";
 import { isPackageFile, wordpressPackagePaths } from "../../generator/wordpress.js";
+import { isFolderName } from "../../generator/workspaces.js";
 import { isSchemeName } from "../../generator/xcode.js";
 import {
   agentCommitModes,
@@ -376,9 +377,12 @@ export const steps: Record<StepId, Step> = {
   nested: {
     label: "Directories with their own setup",
     async ask(answers, discovery, prompter) {
-      // An npm workspace is selected by the name the project registers it under.
-      const names = new Map(discovery.workspaces.map((workspace) => [workspace.path, workspace.name]));
-      const directories = new Map(discovery.workspaces.map((workspace) => [workspace.name, workspace.path]));
+      // An npm workspace with a name of its own is selected by that name, unless it's also a directory's path.
+      const workspaces = discovery.workspaces.filter(
+        (workspace) => !isFolderName(workspace) && !discovery.packages.includes(workspace.name),
+      );
+      const names = new Map(workspaces.map((workspace) => [workspace.path, workspace.name]));
+      const directories = new Map(workspaces.map((workspace) => [workspace.name, workspace.path]));
       const found = discovery.packages.map((path) => names.get(path) ?? path);
       const candidates = [...new Set([...found, ...answers.packages])].sort();
 

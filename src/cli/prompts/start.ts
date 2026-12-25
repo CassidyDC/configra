@@ -5,7 +5,7 @@
 
 import type { Diagnostic, DiagnosticCode, PresetId } from "../../contracts.js";
 import type { PlannedWorkflow } from "../../generator/workflow.js";
-import type { Workspace } from "../../generator/workspaces.js";
+import { isFolderName, type Workspace } from "../../generator/workspaces.js";
 import type { ParsedArgs } from "../args.js";
 
 /** The errors that ask for the preset Configra detected, which the wizard suggests anyway. */
@@ -64,7 +64,7 @@ export function startingPlan(
     const kept: string[] = [];
 
     for (const entry of packages) {
-      const path = workspaces.find((workspace) => workspace.name === entry)?.path ?? entry;
+      const path = workspaces.find((workspace) => workspace.name === entry && !isFolderName(workspace))?.path ?? entry;
       const problem = errorsOf(planned).find((error) => error.path === entry || error.path === path);
       const name = workspaces.find((workspace) => workspace.path === entry)?.name;
 

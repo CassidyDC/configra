@@ -136,8 +136,8 @@ export interface Selections {
   overrides: Record<string, PackageOverrides>;
 
   /**
-   * The selected packages that are npm workspaces of the project, by path, with the registered name each
-   * one is saved under. Everywhere else a package goes by its path.
+   * The selected packages that are npm workspaces of the project, by path, with what each one is saved as: its
+   * registered name, or its path when the name is only its folder's. Everywhere else a package goes by its path.
    */
   workspaces: Record<string, string>;
   languages: LanguageId[];

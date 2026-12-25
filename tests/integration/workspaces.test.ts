@@ -197,12 +197,12 @@ describe("npm workspaces in the nested layout", () => {
     expect(codes(unknown.document)).toEqual(["SELECTION_PACKAGE_NOT_FOUND"]);
   });
 
-  it("names a workspace without a manifest name after its folder, as npm does", async () => {
+  it("finds a workspace without a manifest name by its folder name, and saves its path", async () => {
     const { root } = workspace({ "packages/tools/package.json": "{}\n", "packages/tools/index.js": "export {};\n" });
     const { code, document } = await runJson([...nested, "--package", "tools"], root);
 
     expect(code, JSON.stringify(document.diagnostics)).toBe(0);
-    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual(["tools"]);
+    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual(["packages/tools"]);
     expect(existsSync(join(root, "packages/tools/.configra/eslint.mjs"))).toBe(true);
     expect(document.commands.map((command) => `${command.cwd}: ${command.manager ?? command.phase}`)).toEqual([
       ".: npm",
@@ -210,7 +210,7 @@ describe("npm workspaces in the nested layout", () => {
     ]);
   });
 
-  it("saves a directory by the name it gets once Configra adds its package.json", async () => {
+  it("keeps a directory's path once Configra's package.json makes it a workspace", async () => {
     const { root } = workspace(ledgerFiles);
     const runner = directoryRunner(root);
     const flags = ["--package", ledger, "--package", billing];
@@ -220,8 +220,8 @@ describe("npm workspaces in the nested layout", () => {
 
     const saved = readJson<{ packages: string[]; overrides: Record<string, unknown> }>(root, ".configra/config.json");
 
-    expect(saved.packages).toEqual(["ledger", billing]);
-    expect(saved.overrides).toMatchObject({ ledger: { project: "php" } });
+    expect(saved.packages).toEqual([billing, ledger].sort());
+    expect(saved.overrides).toMatchObject({ [ledger]: { project: "php" } });
 
     // npm installs a workspace's packages from the root.
     expect(runner.calls).not.toContain(`${ledger}: ${npm}`);
@@ -231,18 +231,18 @@ describe("npm workspaces in the nested layout", () => {
 
     expect(check.code, JSON.stringify(check.document.diagnostics)).toBe(0);
 
-    // A deleted package.json doesn't make the saved name unknown.
+    // A deleted package.json comes back.
     rmSync(join(root, ledger, "package.json"));
     expect((await runJson(["update", "--on-conflict", "replace"], root)).code).toBe(0);
     expect(existsSync(join(root, ledger, "package.json"))).toBe(true);
   });
 
-  it("finds the saved name before the directory has its package.json", async () => {
+  it("sets up a saved directory that has no package.json yet", async () => {
     const { root } = workspace(ledgerFiles);
     const run = await runTerminal(["init"], root, [accept, [ledger], accept, "save"]);
 
     expect(run.code, run.stdout + run.stderr).toBe(0);
-    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual(["ledger"]);
+    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual([ledger]);
     expect(existsSync(join(root, ledger, "package.json"))).toBe(false);
 
     const { code, document } = await runJson(["update"], root);
@@ -280,6 +280,12 @@ describe("npm workspaces in the nested layout", () => {
       join(root, "package.json"),
       `${JSON.stringify({ ...manifest, workspaces: ["packages/*"] }, null, 2)}\n`,
     );
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+
+    // npm's name for it needs the name only once the two differ.
+    const own = { name: "@acme/ledger", ...readJson(root, `${ledger}/package.json`) };
+
+    writeFileSync(join(root, ledger, "package.json"), `${JSON.stringify(own, null, 2)}\n`);
     expect(codes((await runJson(["update"], root)).document)).toEqual(["SELECTION_WORKSPACE_BY_PATH"]);
 
     // The wizard changes the selection to the name by itself.
@@ -290,15 +296,15 @@ describe("npm workspaces in the nested layout", () => {
     const wizard = await runTerminal(["update", "--interactive"], copy, [accept, accept, accept, accept]);
 
     expect(wizard.code, wizard.stdout + wizard.stderr).toBe(0);
-    expect(readJson<{ packages: string[] }>(copy, ".configra/config.json").packages).toEqual(["ledger"]);
+    expect(readJson<{ packages: string[] }>(copy, ".configra/config.json").packages).toEqual(["@acme/ledger"]);
 
-    const { code, document } = await runJson(["update", "--package", "ledger"], root);
+    const { code, document } = await runJson(["update", "--package", "@acme/ledger"], root);
 
     expect(readJson(copy, ".configra/config.json")).toEqual(readJson(root, ".configra/config.json"));
     expect(code, JSON.stringify(document.diagnostics)).toBe(0);
     expect(codes(document)).not.toContain("SELECTION_OVERRIDE_UNUSED");
     expect(readJson<{ overrides: unknown }>(root, ".configra/config.json").overrides).toEqual({
-      ledger: { formatting: { lineWidth: 100 }, project: "php" },
+      "@acme/ledger": { formatting: { lineWidth: 100 }, project: "php" },
     });
     expect(read(root, `${ledger}/.configra/phpcs.xml`)).toBe(before);
   });
@@ -315,54 +321,79 @@ describe("npm workspaces in the nested layout", () => {
     expect(document.discovery?.packages).toEqual([api.path, "packages/shared", web.path]);
   });
 
-  it("refuses a directory with the name a selected workspace is about to get", async () => {
-    const files = {
+  it("sets up a directory and the workspace that has its path as a folder name", async () => {
+    const root = tempProject({
       "package.json": '{ "name": "acme", "private": true, "workspaces": ["packages/*"] }\n',
       "api/composer.json": '{ "name": "acme/api" }\n',
       "packages/api/composer.json": '{ "name": "acme/packages-api" }\n',
-    };
-    const flags = ["--package", "api", "--package", "packages/api"];
-    const fresh = await runJson(["init", "--project", "node", "--layout", "nested", ...flags], tempProject(files));
+    });
+    const saved = () => readJson<{ packages: string[] }>(root, ".configra/config.json").packages;
 
-    expect(fresh.code).toBe(1);
-    expect(fresh.document.diagnostics).toEqual([
-      expect.objectContaining({ code: "SELECTION_WORKSPACE_DUPLICATE", path: "packages/api" }),
-    ]);
+    expect((await runJson([...nested, "--package", "api"], root)).code).toBe(0);
+    expect(saved()).toEqual(["api"]);
+    expect((await runJson(["update", "--package", "api", "--package", "packages/api"], root)).code).toBe(0);
+    expect(saved()).toEqual(["api", "packages/api"]);
 
-    // Adding the second package to an existing setup keeps the first one's tooling.
-    const root = tempProject(files);
+    // Configra's package.json registers packages/api as "api", and the path still means the directory.
+    const { code, document } = await runJson(["update", "--dry-run", "--exit-code"], root);
 
-    expect((await runJson(["init", "--project", "node", "--layout", "nested", "--package", "api"], root)).code).toBe(0);
-    expect(codes((await runJson(["update", ...flags], root)).document)).toEqual(["SELECTION_WORKSPACE_DUPLICATE"]);
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+    expect((await runJson(["update", "--package", "api"], root)).code).toBe(0);
     expect(existsSync(join(root, "api/.configra/phpcs.xml"))).toBe(true);
-
-    // A name of its own tells the workspace apart.
-    writeFileSync(join(root, "packages/api/package.json"), '{ "name": "@acme/api" }\n');
-
-    const named = await runJson(["update", "--package", "api", "--package", "@acme/api"], root);
-
-    expect(named.code, JSON.stringify(named.document.diagnostics)).toBe(0);
-    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual(["@acme/api", "api"]);
+    expect(existsSync(join(root, "packages/api/.configra"))).toBe(false);
   });
 
-  it("finds a plugin by its saved name after the single layout's cleanup removes its package.json", async () => {
+  it("stops when a name of a workspace's own is also a directory, and selects both by path", async () => {
+    const root = tempProject({
+      "package.json": '{ "name": "acme", "private": true, "workspaces": ["packages/*"] }\n',
+      "docs/index.js": "export {};\n",
+      "packages/site/package.json": '{ "name": "docs" }\n',
+    });
+    const unclear = await runJson([...nested, "--package", "docs"], root);
+
+    expect(unclear.code).toBe(1);
+    expect(unclear.document.diagnostics).toEqual([
+      expect.objectContaining({ code: "SELECTION_WORKSPACE_DUPLICATE", path: "docs" }),
+    ]);
+    expect(unclear.document.diagnostics[0]?.message).toContain("Pass packages/site");
+
+    const site = await runJson([...nested, "--package", "packages/site"], root);
+
+    expect(site.code, JSON.stringify(site.document.diagnostics)).toBe(0);
+    expect((await runJson(["update", "--package", "docs", "--package", "packages/site"], root)).code).toBe(0);
+    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual(["docs", "packages/site"]);
+    expect(existsSync(join(root, "docs/.configra"))).toBe(true);
+    expect(existsSync(join(root, "packages/site/.configra"))).toBe(true);
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+  });
+
+  it("keeps checking the same plugin after the single layout's cleanup removes its package.json", async () => {
     const plugin = "wp-content/plugins/shop";
     const root = tempProject({
-      ...siteWith({ [`${plugin}/shop.php`]: pluginFile("Shop") }),
-      "package.json": '{ "name": "acme", "private": true, "workspaces": ["wp-content/plugins/*"] }\n',
+      ...siteWith({
+        [`${plugin}/shop.php`]: pluginFile("Shop"),
+        "wp-content/themes/shop/style.css": "/*\nTheme Name: Shop\n*/\n",
+      }),
+      "package.json":
+        '{ "name": "acme", "private": true, "workspaces": ["wp-content/plugins/*", "wp-content/themes/*"] }\n',
     });
-    const nested = ["init", "--project", "wordpress-site", "--layout", "nested", "--package", plugin];
+    const site = ["init", "--project", "wordpress-site", "--layout", "nested", "--package", plugin];
 
-    expect((await runJson(nested, root)).code).toBe(0);
+    expect((await runJson(site, root)).code).toBe(0);
     expect((await runJson(["update", "--layout", "single"], root)).code).toBe(0);
     rmSync(join(root, plugin, "package.json"));
 
     const { code, document } = await runJson(["update"], root);
 
     expect(code, JSON.stringify(document.diagnostics)).toBe(0);
-    expect(document.selections?.packages).toEqual(["shop"]);
-    expect(read(root, ".configra/phpcs.xml")).toContain(plugin);
+    expect(document.selections?.packages).toEqual([plugin]);
+    expect(read(root, ".configra/phpcs.xml")).toContain(`<file>../${plugin}</file>`);
     expect((await runJson(["update", "--dry-run", "--exit-code"], root)).document.changes).toEqual([]);
+
+    // The folder name alone names nothing here, because neither directory is a workspace.
+    expect(codes((await runJson(["update", "--package", "shop"], root)).document)).toEqual([
+      "SELECTION_PACKAGE_NOT_FOUND",
+    ]);
   });
 
   it("saves the text domain and prefix the wizard asks for under the workspace's name", async () => {
@@ -394,6 +425,22 @@ describe("npm workspaces in the nested layout", () => {
 });
 
 describe("npm workspaces in the single layout", () => {
+  it("stops when the name of a plugin and a theme is the same", async () => {
+    const root = tempProject(
+      siteWith({
+        "package.json": '{ "private": true, "workspaces": ["wp-content/plugins/*", "wp-content/themes/*"] }\n',
+        "wp-content/plugins/shop/shop.php": pluginFile("Shop"),
+        "wp-content/plugins/shop/package.json": "{}\n",
+        "wp-content/themes/shop/style.css": "/*\nTheme Name: Shop\n*/\n",
+        "wp-content/themes/shop/package.json": "{}\n",
+      }),
+    );
+    const site = ["init", "--project", "wordpress-site", "--package"];
+
+    expect(codes((await runJson([...site, "shop"], root)).document)).toEqual(["SELECTION_WORKSPACE_DUPLICATE"]);
+    expect((await runJson([...site, "wp-content/themes/shop"], root)).code).toBe(0);
+  });
+
   it("lets a site select a workspace by its name or its path", async () => {
     const shop = "wp-content/plugins/shop";
     const other = "wp-content/plugins/other";

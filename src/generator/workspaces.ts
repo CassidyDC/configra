@@ -1,6 +1,6 @@
 /**
- * The npm workspaces a project registers in its root `package.json`. A workspace is selected by the name
- * npm registers it under, and npm installs its packages from the project root, which holds the lockfile.
+ * The npm workspaces a project registers in its root `package.json`. A workspace with a name of its own is
+ * selected by that name, and npm installs its packages from the project root, which holds the lockfile.
  */
 
 import type { Diagnostic } from "../contracts.js";
@@ -20,6 +20,14 @@ export interface Workspace {
 
 /** A scoped package name, which can't be a project path because of its `@`. */
 export const scopedName = /^@[a-z0-9~-][a-z0-9._~-]*\/[a-z0-9~-][a-z0-9._~-]*$/;
+
+/**
+ * Returns whether a workspace's name is only its folder's, as it is without a name in its `package.json`. Its path
+ * then selects it as well as the name does.
+ */
+export function isFolderName({ name, path }: Workspace): boolean {
+  return name === workspaceName(undefined, path);
+}
 
 /**
  * Lists the workspaces a root manifest registers: each of the given directories, and each directory one of

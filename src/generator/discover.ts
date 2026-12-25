@@ -343,7 +343,7 @@ export function unregisteredWorkspaces(snapshot: Snapshot): Workspace[] {
 
 /**
  * Lists the directories a preset gives their own tooling unless the selections say otherwise: the frontend
- * of a Wails app. An npm workspace goes by the name the project registers it under.
+ * of a Wails app. An npm workspace with a name of its own goes by that name.
  */
 export function suggestedPackages(project: PresetId, snapshot: Snapshot): string[] {
   const frontend = project === "wails" ? wailsFrontend(snapshot) : undefined;

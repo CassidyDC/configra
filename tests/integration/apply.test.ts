@@ -427,8 +427,12 @@ describe("interrupted and concurrent runs", () => {
       "npm workspaces selected by path",
       ["--project", "node", "--package", "packages/api", "--package", "packages/web"],
       {
-        "package.json": '{ "name": "app", "private": true, "workspaces": ["packages/*"] }\n',
+        "package.json": '{ "name": "app", "private": true, "workspaces": ["packages/*", "libs/*"] }\n',
         "packages/api/composer.json": '{ "name": "acme/api" }\n',
+
+        // Neither of these is the selected directory with the same folder name.
+        "api/index.js": "export {};\n",
+        "libs/api/index.js": "export {};\n",
         "packages/web/index.js": "export {};\n",
       },
     ],
