@@ -152,7 +152,7 @@ export function planLines(
       ...remove.map((line) => ({ kind: "remove-line" as const, target: line })),
     ];
 
-    const content = editLines(current, add, remove, rules.position);
+    const content = editLines(current, add, remove, rules.position, desired);
 
     if (
       content === "" &&

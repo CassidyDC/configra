@@ -50,6 +50,17 @@ describe("line edits", () => {
     expect(editLines(undefined, ["b"], [], "start")).toBe("b\n");
   });
 
+  it("puts each line after the ones that come before it in the planned order", () => {
+    const order = ["all", "go", "php", "sub"];
+    const edit = (original: string, add: string[]) => editLines(original, add, [], "start", order);
+
+    expect(edit("all\n\n# mine\na\n", ["go"])).toBe("all\ngo\n\n# mine\na\n");
+    expect(edit("all\ngo\nsub\n", ["php"])).toBe("all\ngo\nphp\nsub\n");
+    expect(edit("a\nall\nb\n", ["go", "php"])).toBe("a\nall\ngo\nphp\nb\n");
+    expect(edit("go\na\n", ["all", "php"])).toBe("all\ngo\nphp\na\n");
+    expect(edit("a\ngo\n", ["all", "php"])).toBe("all\n\na\ngo\nphp\n");
+  });
+
   it("leaves no blank line behind when it removes the first line", () => {
     expect(editLines("b\n\n# mine\na\n", [], ["b"])).toBe("# mine\na\n");
     expect(editLines("\uFEFFb\n\na\n", [], ["b"])).toBe("\uFEFFa\n");
