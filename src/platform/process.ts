@@ -1,4 +1,6 @@
 import spawn from "cross-spawn";
+import { lstatSync } from "node:fs";
+import { win32 } from "node:path";
 
 /**
  * The result of a finished child process.
@@ -41,13 +43,79 @@ export function childEnvironment(environment: NodeJS.ProcessEnv = process.env): 
 }
 
 /**
+ * Finds a program in the directories the Windows `PATH` lists, by the extensions in `PATHEXT`. Windows itself
+ * looks in the current directory first, and so does cross-spawn, so a `git.exe` or `npm.cmd` in a project
+ * would run instead of the installed one.
+ */
+export function windowsProgram(
+  name: string,
+  environment: NodeJS.ProcessEnv,
+  exists: (path: string) => boolean = isProgramFile,
+): string | undefined {
+  const variable = (wanted: string) => Object.entries(environment).find(([key]) => key.toUpperCase() === wanted)?.[1];
+  const extensions = (variable("PATHEXT") || ".COM;.EXE;.BAT;.CMD").split(";").filter((extension) => extension !== "");
+  const isComplete = extensions.some((extension) => name.toLowerCase().endsWith(extension.toLowerCase()));
+
+  // A relative entry, such as `.`, names a directory in the project too.
+  const directories = (variable("PATH") ?? "")
+    .split(";")
+    .map((entry) => entry.replace(/^"(.*)"$/, "$1"))
+    .filter((entry) => win32.isAbsolute(entry));
+
+  return directories
+    .flatMap((directory) =>
+      (isComplete ? [""] : extensions).map((extension) => win32.join(directory, name + extension)),
+    )
+    .find(exists);
+}
+
+/**
+ * Returns whether a path holds a program. It doesn't follow links, because the ones Windows makes for Microsoft Store
+ * programs can't be followed.
+ */
+function isProgramFile(path: string): boolean {
+  try {
+    return !lstatSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns the program to start for an executable: the name or path itself, and on Windows the file a name stands for,
+ * or undefined when no directory in `PATH` has it.
+ */
+function locate(executable: string, environment: NodeJS.ProcessEnv): string | undefined {
+  return process.platform !== "win32" || /[\\/]/.test(executable)
+    ? executable
+    : windowsProgram(executable, environment);
+}
+
+/**
+ * The error Node.js reports for a program that doesn't exist.
+ */
+function notFound(executable: string): Error {
+  return Object.assign(new Error(`spawn ${executable} ENOENT`), { code: "ENOENT" });
+}
+
+/**
  * Runs an executable without a shell, resolving Windows `.cmd` shims through cross-spawn.
  */
 export const systemRunner: ProcessRunner = {
   run: (executable, args, cwd) => {
-    const result = spawn.sync(executable, args, {
+    const env = childEnvironment();
+    const program = locate(executable, env);
+
+    if (program === undefined) {
+      return { status: null, stdout: "", stderr: "", error: notFound(executable) };
+    }
+
+    const result = spawn.sync(program, args, {
       cwd,
-      env: childEnvironment(),
+
+      // Batch files, such as Composer's, look programs up themselves, and this keeps them out of the project too. An
+      // install doesn't set it, because a package's own scripts may rely on the current directory.
+      env: { ...env, NoDefaultCurrentDirectoryInExePath: "1" },
       encoding: "utf8",
       windowsHide: true,
       timeout: 30_000,
@@ -61,9 +129,16 @@ export const systemRunner: ProcessRunner = {
     };
   },
   stream: (executable, args, cwd, target) => {
-    const result = spawn.sync(executable, args, {
+    const env = childEnvironment();
+    const program = locate(executable, env);
+
+    if (program === undefined) {
+      return { status: null, error: notFound(executable) };
+    }
+
+    const result = spawn.sync(program, args, {
       cwd,
-      env: childEnvironment(),
+      env,
       stdio: target === "inherit" ? "inherit" : ["ignore", process.stderr, process.stderr],
       windowsHide: true,
     });

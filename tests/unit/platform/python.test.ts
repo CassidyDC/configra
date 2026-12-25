@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   exitCode,
@@ -10,6 +10,7 @@ import { environmentNames } from "../../../src/constants.js";
 import {
   developmentRequirements,
   environmentPython,
+  environmentVersions,
   findEnvironment,
   requirementLines,
   requirementName,
@@ -111,5 +112,41 @@ describe("the generated Python runner", () => {
     expect(exitCode("mypy", 1, "a.py:1: error: bad")).toBe(1);
     expect(exitCode("ruff", 2, empty)).toBe(2);
     expect(exitCode("ruff", null, "")).toBe(1);
+  });
+});
+
+describe("the versions in a virtual environment", () => {
+  const versions = (files: Record<string, string>) =>
+    environmentVersions(
+      join(repository, ".venv"),
+      memoryReader(
+        Object.fromEntries(Object.entries(files).map(([path, text]) => [`.venv/${path}`, text])),
+        repository,
+      ),
+    );
+
+  it("reads them from the files venv, virtualenv, and uv write", () => {
+    const pip = { "lib/python3.13/site-packages/pip-25.2.dist-info/METADATA": "" };
+
+    expect(versions({ "pyvenv.cfg": "home = /usr/bin\nversion = 3.13.7\n", ...pip })).toEqual({
+      python: "3.13.7",
+      pip: "25.2",
+    });
+    expect(versions({ "pyvenv.cfg": "virtualenv = 20.34.0\r\nversion_info = 3.12.3.final.0\r\n" })).toEqual({
+      python: "3.12.3",
+      pip: null,
+    });
+    expect(versions({ "pyvenv.cfg": "uv = 0.13.15\nversion_info = 3.12\n" }).python).toBe("3.12");
+  });
+
+  it("finds pip where Windows keeps it, and reports what isn't there as missing", () => {
+    expect(versions({ "pyvenv.cfg": "", "Lib/site-packages/pip-24.0.dist-info/METADATA": "" })).toEqual({
+      python: null,
+      pip: "24.0",
+    });
+    expect(versions({ "lib/python3.13/site-packages/pip_tools-7.0.dist-info/METADATA": "" })).toEqual({
+      python: null,
+      pip: null,
+    });
   });
 });

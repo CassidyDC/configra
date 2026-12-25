@@ -85,6 +85,32 @@ export function findEnvironment(
 }
 
 /**
+ * The Python and pip versions of a virtual environment, or null for one it doesn't have.
+ */
+export interface EnvironmentVersions {
+  python: string | null;
+  pip: string | null;
+}
+
+/**
+ * Reads the Python and pip versions of a virtual environment from its files. It doesn't start the interpreter,
+ * because the environment sits in the project, and a dry run starts no program from there.
+ */
+export function environmentVersions(environment: string, reader: ProjectReader = diskReader): EnvironmentVersions {
+  const settings = reader.readFile(join(environment, "pyvenv.cfg")) ?? "";
+
+  // Windows keeps the packages in `Lib/site-packages`, and other systems in `lib/python3.12/site-packages`.
+  const versioned = reader.list(join(environment, "lib")).map(({ name }) => join(environment, "lib", name));
+  const packages = [join(environment, "Lib"), ...versioned].flatMap((path) => reader.list(join(path, "site-packages")));
+  const pip = packages.flatMap(({ name }) => /^pip-(\d.*)\.dist-info$/.exec(name)?.[1] ?? [])[0];
+
+  return {
+    python: /^version(?:_info)?\s*=\s*(\d+\.\d+(?:\.\d+)?)/m.exec(settings)?.[1] ?? null,
+    pip: pip ?? null,
+  };
+}
+
+/**
  * Returns the command that installs the development requirements with an environment's own pip.
  */
 export function pipInstall(environment: string, files: readonly string[]): CommandSpec {

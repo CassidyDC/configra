@@ -82,9 +82,7 @@ export const fakeRunner: ProcessRunner = {
       pwsh: "1.25.0",
     };
 
-    // A virtual environment's own interpreter, and its pip.
-    const python = args.includes("pip") ? "pip 24.0" : "Python 3.12.3";
-    const version = versions[executable] ?? (/[\\/]python(?:\.exe)?$/.test(executable) ? python : undefined);
+    const version = versions[executable];
 
     return version
       ? { status: 0, stdout: version, stderr: "" }
