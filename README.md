@@ -377,7 +377,7 @@ The generated checks work with lifecycle scripts disabled. Put personal hook set
 
 markdownlint-cli2, CSpell, and Tombi read their arguments as globs, so they'd skip a staged `app/(shop)/[id]/notes.md`. The hook runs them through `.configra/scripts/staged-files.mjs`, which passes each file in a form that matches only that file. markdownlint-cli2 still skips the files its own configuration ignores.
 
-The `pre-commit` hook checks only the staged content of each file, and the `commit-msg` hook validates the subject line. If you remove Lefthook from the selected tools, the installed hooks keep passing without their config, and `npx lefthook uninstall` removes them.
+The `pre-commit` hook checks only the staged content of each file, and the `commit-msg` hook validates the subject line. In a linked worktree or a submodule, that hook fails when the repository's path has an apostrophe, because Lefthook puts the path in the command as it is. If you remove Lefthook from the selected tools, the installed hooks keep passing without their config, and `npx lefthook uninstall` removes them.
 
 ### Saved selections and updates
 

@@ -136,7 +136,7 @@ Git hooks
   pre-commit  tombi            node .configra/scripts/staged-files.mjs tombi lint -- {staged_files}
   pre-commit  tombi-format     node .configra/scripts/staged-files.mjs tombi format --check -- {staged_files}
   pre-commit  cspell           node .configra/scripts/staged-files.mjs cspell lint --no-progress --dot --no-must-find-files -- {staged_files}
-  commit-msg  commit-message   node .configra/scripts/commit-msg.mjs --mode plain "{1}"
+  commit-msg  commit-message   node .configra/scripts/commit-msg.mjs --mode plain '{1}'
 
 Prerequisites
   node              ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra

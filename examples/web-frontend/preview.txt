@@ -102,7 +102,7 @@ Git hooks
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  stylelint      npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-push    tsc            npx --no -- tsc --noEmit
-  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain "{1}"
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain '{1}'
 
 Prerequisites
   node  ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra

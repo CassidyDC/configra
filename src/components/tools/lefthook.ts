@@ -7,8 +7,7 @@ import {
   emptyContribution,
   exclusionGlobs,
   npmDependency,
-  quoteArg,
-  renderCommand,
+  quoteHookArg,
   scopeGlobs,
   scriptAsset,
 } from "./shared.js";
@@ -116,7 +115,7 @@ function renderHookCommand(
 ): string[] {
   const args = check.usesStagedFiles ? [...(check.stagedArgs ?? []), "--", "{staged_files}"] : check.command.args;
   const run = [...commandLauncher(check, directory), check.command.executable, ...args].map((arg) =>
-    arg === "{staged_files}" ? arg : quoteArg(arg),
+    arg === "{staged_files}" ? arg : quoteHookArg(arg),
   );
   const within = (glob: string) => JSON.stringify(directory === undefined ? glob : `${directory}/${glob}`);
   const lines = [`    ${directory === undefined ? check.id : JSON.stringify(hookCommandName(check, directory))}:`];
@@ -195,9 +194,11 @@ export function hookSummary(
  * puts the message file's path in place of `{1}` as it is, so the quotes keep a path with a space together.
  */
 function commitMessageRun(settings: ResolvedSettings): string {
-  return settings.tools.includes("commitlint")
-    ? `npx --no -- ${renderCommand(commitlintCommand)}`
-    : `node ${commitMessageScript} --mode ${settings.selections.commitMessages} "{1}"`;
+  const command = settings.tools.includes("commitlint")
+    ? ["npx", "--no", "--", commitlintCommand.executable, ...commitlintCommand.args]
+    : ["node", commitMessageScript, "--mode", settings.selections.commitMessages, "{1}"];
+
+  return command.map(quoteHookArg).join(" ");
 }
 
 /**

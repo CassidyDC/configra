@@ -684,7 +684,7 @@ describe("line endings", () => {
     await expectUpToDate(root);
 
     expect((await runJson(["update", "--commit-messages", "conventional"], root)).code).toBe(0);
-    expect(read(root, "lefthook.yml")).toContain('--mode conventional "{1}"\r\n');
+    expect(read(root, "lefthook.yml")).toContain("--mode conventional '{1}'\r\n");
     expect(read(root, "lefthook.yml").replaceAll("\r\n", "")).not.toContain("\n");
   });
 });

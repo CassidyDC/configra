@@ -75,7 +75,7 @@ Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
   pre-commit  markdownlint   node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
-  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain "{1}"
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain '{1}'
 
 Prerequisites
   node  ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra

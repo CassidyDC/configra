@@ -595,7 +595,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "npx --no -- commitlint --edit \"{1}\""
+      "run": "npx --no -- commitlint --edit '{1}'"
     }
   ],
   "prerequisites": [

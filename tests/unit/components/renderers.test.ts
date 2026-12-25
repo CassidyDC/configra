@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Contribution, ResolvedSettings, Selections, ToolId } from "../../../src/contracts.js";
+import type { Contribution, ResolvedCheck, ResolvedSettings, Selections, ToolId } from "../../../src/contracts.js";
 import { tools } from "../../../src/components/registry.js";
+import { hookSummary } from "../../../src/components/tools/lefthook.js";
 import type { ToolDefinition } from "../../../src/components/tools/types.js";
 import { resolveSettings } from "../../../src/generator/resolve.js";
 import { toolIds } from "../../../src/ids.js";
@@ -119,11 +120,28 @@ describe("tool renderers", () => {
     const hooks = (selections: Selections) => content(render("lefthook", settingsFor(selections)), "lefthook.yml");
 
     expect(paths(script)).toContain(".configra/scripts/commit-msg.mjs");
-    expect(hooks(script)).toContain('run: node .configra/scripts/commit-msg.mjs --mode conventional "{1}"');
+    expect(hooks(script)).toContain("run: node .configra/scripts/commit-msg.mjs --mode conventional '{1}'");
     expect(paths(all)).not.toContain(".configra/scripts/commit-msg.mjs");
-    expect(hooks(all)).toContain('run: npx --no -- commitlint --edit "{1}"');
+    expect(hooks(all)).toContain("run: npx --no -- commitlint --edit '{1}'");
     expect(paths({ ...script, commitMessages: "off" })).not.toContain(".configra/scripts/commit-msg.mjs");
     expect(hooks({ ...script, commitMessages: "off" })).not.toContain("commit-msg:");
+  });
+
+  // On Windows, Lefthook runs `"sh.exe" -c "<command>"` without escaping the command, so a double quote ends it early.
+  it("quotes the arguments of hook commands with single quotes only", () => {
+    const settings = settingsFor(everything());
+    const check = { ...(tools.eslint.checks(settings)[0] as ResolvedCheck), usesStagedFiles: false };
+    const args = ["--scheme", "My App", "It's here", "*.js"];
+    const checks = [{ ...check, command: { executable: "tool", args } }];
+    const context = { packages: [], programs: [], scripts: [], files: [], settingFiles: [] };
+    const hooks = content(tools.lefthook.render(settings, checks, context), "lefthook.yml");
+    const run = hooks.split("\n").filter((line) => line.trimStart().startsWith("run: "));
+
+    expect(run[0]).toBe("      run: npx --no -- tool --scheme 'My App' 'It'\\''s here' '*.js'");
+    expect(run.join("\n")).not.toContain('"');
+    expect(hookSummary(settings, checks).map((hook) => hook.run)).toEqual(
+      run.map((line) => line.replace("      run: ", "")),
+    );
   });
 
   it("writes the selected paths and exclusions into the php -l helper", () => {

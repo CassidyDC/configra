@@ -264,6 +264,11 @@ An independent review of the fixes for defects 38 to 43 found these on 2026-12-2
 - [x] **48. The wizard can't give a site's npm workspace its own setup.** Fixed on 2026-12-25. Found while fixing 44, and older than the fixes. For a site, the wizard lists `wp-content/plugins/shop` by its path, and the nested layout then refuses the path because the workspace is named `@acme/shop`. No answer offers the name.
   - **Fix:** offer a site's workspaces the way other projects' are offered, and read the plugin's headers from its directory.
 
+### Found by CI on Windows
+
+- [x] **49. The commit-message hook still fails on Windows when the path has a space.** Fixed on 2026-12-25. The fix for 10 quotes `{1}` with double quotes. On Windows, Lefthook 2.2.2 puts the whole command between double quotes without escaping it, so the path is cut off at the first space, and every commit in such a linked worktree or submodule fails. The same goes for any other quoted argument of a hook command. CI found it at `2dcd906`.
+  - **Fix:** use single quotes in hook commands. Package scripts keep double quotes, because `cmd.exe` runs them on Windows.
+
 ## Recurring checks
 
 Run these on schedule and at the start of step 7. A check reads registry metadata and release notes, and anything it has to install runs through `npm run test:vm`. Before step 8, land a range change on `refactor` in a commit of its own and restart step 7 if a candidate was already named. After the merge, leave it for the next release unless `0.1.0` can't ship without it.
@@ -295,5 +300,6 @@ Record each answer here with its date. Until the owner answers, work continues o
 - **Files that keep LF.** Decided on 2026-12-25. With the `crlf` setting, `.gitattributes` and `.editorconfig` keep LF for the file types whose selected tool accepts nothing else: Go, PHP with Pint, shell scripts, and Swift.
 - **Added languages.** Decided on 2026-12-25. The saved tool list still wins when `--languages` adds a language, because the project may have left a tool out on purpose. `SELECTION_LANGUAGE_WITHOUT_TOOLS` names the default tools that are missing.
 - **Workspaces selected by path.** Decided on 2026-12-25. A workspace whose name is only its folder's can be selected by its path and is saved by it. Only a workspace with a name of its own has to be selected by that name in the nested layout. A saved entry keeps meaning the directory that `.configra/state.json` records for it, so a directory or workspace that gets the same name later changes nothing. Without that record, a name that a workspace gave itself and that is also a path stops the run. A path that was saved because the name wasn't clear keeps working in a checkout where the name is clear.
+- **Quotes in hook commands.** Decided on 2026-12-25. Hook commands use single quotes, the only kind that Lefthook keeps on every platform. Lefthook inserts the message file's path as it is, so the hook still fails in a linked worktree or submodule whose path has an apostrophe. Double quotes would allow that path on macOS and Linux, but would block a path with a space on Windows, which is far more common.
 - **VM tests one at a time.** Decided on 2026-12-25. `npm run test:vm` runs its VMs one after the other. With two at once on this Mac, the tests took up to four times as long, and two runs in a row lost the Ubuntu VM.
 - **npm setup after the merge.** Decided on 2026-12-25. The `npm` environment moves from the merge steps to the publishing steps, because only the release workflow uses it.

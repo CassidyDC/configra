@@ -93,7 +93,7 @@ Git hooks
   pre-commit  ruff-format    node .configra/scripts/python-tool.mjs ruff format --check --force-exclude -- {staged_files}
   pre-push    mypy           node .configra/scripts/python-tool.mjs mypy .
   pre-push    django-check   node .configra/scripts/python-tool.mjs manage.py check
-  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain "{1}"
+  commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain '{1}'
 
 Prerequisites
   node    ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra

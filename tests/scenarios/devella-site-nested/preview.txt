@@ -260,7 +260,7 @@ Git hooks
   pre-commit  wp-content/themes/acme-theme:phpcs        node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
   pre-push    wp-content/plugins/acme-shop:phpstan      node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
   pre-push    wp-content/themes/acme-theme:phpstan      node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
-  commit-msg  commit-message                            node .configra/scripts/commit-msg.mjs --mode conventional "{1}"
+  commit-msg  commit-message                            node .configra/scripts/commit-msg.mjs --mode conventional '{1}'
 
 Prerequisites
   node      ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra

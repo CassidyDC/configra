@@ -379,7 +379,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.mjs --mode conventional \"{1}\""
+      "run": "node .configra/scripts/commit-msg.mjs --mode conventional '{1}'"
     }
   ],
   "prerequisites": [

@@ -147,11 +147,23 @@ export function exclusionGlobs(settings: ResolvedSettings): string[] {
   return ignoreGlobs(settings.exclusions);
 }
 
+/** An argument that every shell reads as it is. */
+const plainArg = /^[\w@%+=:,./-]+$/;
+
 /**
- * Quotes one command argument for a package script or Git hook, which run in a shell on every platform.
+ * Quotes one command argument for a package script, which runs in `cmd.exe` on Windows and in `sh` elsewhere. Both
+ * take double quotes.
  */
 export function quoteArg(arg: string): string {
-  return /^[\w@%+=:,./-]+$/.test(arg) ? arg : `"${arg.replaceAll('"', '\\"')}"`;
+  return plainArg.test(arg) ? arg : `"${arg.replaceAll('"', '\\"')}"`;
+}
+
+/**
+ * Quotes one command argument for a Git hook, which Lefthook runs in `sh` on every platform. On Windows it puts the
+ * whole command between double quotes without escaping it, so a double quote inside ends the command early.
+ */
+export function quoteHookArg(arg: string): string {
+  return plainArg.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`;
 }
 
 /**
