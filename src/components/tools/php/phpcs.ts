@@ -4,6 +4,7 @@
 
 import { composerInstallerPlugin } from "../../../constants.js";
 import type { ManifestFieldContribution, ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
+import { lfOnlyExtensions } from "../gitattributes.js";
 import { composerDependency, emptyContribution, indentUnit } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
 import {
@@ -72,9 +73,9 @@ function renderPhpcsRuleset(settings: ResolvedSettings): string {
     }
   }
 
-  // Both standards require LF, so a CRLF setting changes the line-ending sniff to match the checkout.
-  // The sniff compares the property with the escaped form, such as `\r\n`.
-  if (settings.formatting.endOfLine === "crlf") {
+  // Both standards require LF, so a CRLF setting changes the line-ending sniff to match the checkout, unless Pint
+  // keeps PHP files at LF. The sniff compares the property with the escaped form, such as `\r\n`.
+  if (settings.formatting.endOfLine === "crlf" && !lfOnlyExtensions(settings).includes("php")) {
     lines.push(
       "",
       `${unit}<rule ref="Generic.Files.LineEndings">`,

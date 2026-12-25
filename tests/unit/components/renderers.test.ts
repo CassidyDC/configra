@@ -159,6 +159,17 @@ describe("tool renderers", () => {
     expect(content(render("phpcs", settingsFor(everything())), ".configra/phpcs.xml")).not.toContain("eolChar");
   });
 
+  it("leaves the line-ending sniff at LF when Pint keeps PHP files at LF", () => {
+    const settings = settingsFor({
+      ...everything(),
+      standards: { php: "community" },
+      tools: ["phpcs", "pint"],
+      formatting: { endOfLine: "crlf" },
+    });
+
+    expect(content(render("phpcs", settings), ".configra/phpcs.xml")).not.toContain("eolChar");
+  });
+
   it("raises PHPStan's PHP version to its lowest and scans the content directories", () => {
     const old = render(
       "phpstan",
