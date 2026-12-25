@@ -120,7 +120,7 @@ const discoverySchema = Type.Object(
     }),
     packages: Type.Array(Type.String(), {
       description:
-        "Directories below the root that hold a package.json, composer.json, pyproject.toml, setup.py, or manage.py of their own, which the nested layout can set up as packages.",
+        "Directories below the root that hold a manifest of their own, which the nested layout can set up as packages: package.json, composer.json, pyproject.toml, setup.py, manage.py, go.mod, Cargo.toml, or an Xcode project.",
     }),
     workspaces: Type.Array(Type.Object({ name: Type.String(), path: Type.String() }, { additionalProperties: false }), {
       description:
