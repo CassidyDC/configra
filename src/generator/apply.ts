@@ -7,10 +7,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
   chmodSync,
-  closeSync,
   lstatSync,
   mkdirSync,
-  openSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -158,46 +156,73 @@ export function releaseLock(files: RunFiles): void {
 }
 
 /**
+ * Creates a file that names this process, and returns whether it did. An existing file stays as it is.
+ */
+function createHolder(path: string): boolean {
+  try {
+    writeFileSync(path, `${JSON.stringify({ pid: process.pid, host: hostname() })}\n`, { flag: "wx" });
+
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+      throw error;
+    }
+
+    return false;
+  }
+}
+
+/**
+ * Returns whether the lock was left by a process on this machine that no longer runs. An unreadable lock is
+ * treated as held.
+ */
+function isStale(lock: string): boolean {
+  try {
+    const holder = JSON.parse(readFileSync(lock, "utf8")) as { pid?: number; host?: string };
+
+    return holder.host === hostname() && typeof holder.pid === "number" && !processAlive(holder.pid);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Creates the lock file, replacing one left by a process on this machine that no longer runs.
  */
 function createLock(files: RunFiles): Diagnostic | undefined {
+  const takeover = `${files.lock}.takeover`;
+  let blocking = files.lock;
+
   mkdirSync(files.directory, { recursive: true });
 
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const fd = openSync(files.lock, "wx");
+  if (createHolder(files.lock)) {
+    return undefined;
+  }
 
-      writeFileSync(fd, `${JSON.stringify({ pid: process.pid, host: hostname() })}\n`);
-      closeSync(fd);
+  if (isStale(files.lock)) {
+    // Only the run that holds the takeover file deletes a stale lock, and it checks the lock again first. Another run
+    // may have replaced the lock since the check above.
+    if (createHolder(takeover)) {
+      try {
+        if (isStale(files.lock)) {
+          rmSync(files.lock, { force: true });
+        }
 
-      return undefined;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
-        throw error;
+        if (createHolder(files.lock)) {
+          return undefined;
+        }
+      } finally {
+        rmSync(takeover, { force: true });
       }
+    } else {
+      blocking = takeover;
     }
-
-    let holder: { pid?: number; host?: string } = {};
-
-    try {
-      holder = JSON.parse(readFileSync(files.lock, "utf8")) as typeof holder;
-    } catch {
-      // An unreadable lock is treated as held.
-    }
-
-    const stale = holder.host === hostname() && typeof holder.pid === "number" && !processAlive(holder.pid);
-
-    if (!stale) {
-      break;
-    }
-
-    rmSync(files.lock, { force: true });
   }
 
   return {
     code: "APPLY_LOCKED",
     severity: "error",
-    message: `Another Configra run holds the lock for this project. Wait for it to finish, or delete ${files.lock} if no run is active.`,
+    message: `Another Configra run holds the lock for this project. Wait for it to finish, or delete ${blocking} if no run is active.`,
   };
 }
 
