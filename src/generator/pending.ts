@@ -5,12 +5,13 @@
  */
 
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
 import type { JsonValue } from "../contracts.js";
 import { normalizeProjectPath, textHash, type Snapshot } from "../platform/filesystem.js";
 import { parseJson } from "../platform/json.js";
-import { stateEntry, type OwnershipState, type StateEntry } from "../schemas/state.js";
+import { stateEntry, statePackages, type OwnershipState, type StateEntry } from "../schemas/state.js";
 import { documentFormat } from "./documents.js";
 import { fromPointer, getAt, jsonEqual, splitLines } from "./edits.js";
 import type { FileWrite } from "./plan/context.js";
@@ -23,6 +24,10 @@ const pendingRunSchema = Type.Object({
     Type.String(),
     Type.Object({ hash: Type.Union([Type.String(), Type.Null()]), entry: Type.Optional(stateEntry) }),
   ),
+
+  /** The Composer packages the run's own composer.json changes leave to install, and the nested packages'. */
+  pendingComposer: Type.Optional(Type.Array(Type.String())),
+  packages: Type.Optional(statePackages),
 });
 
 const markerSchema = Type.Object({ version: Type.Literal(1), runs: Type.Array(pendingRunSchema) });
@@ -36,8 +41,12 @@ export type PendingRun = Static<typeof pendingRunSchema>;
  * Describes a run from its writes and the ownership state they lead to.
  */
 export function pendingRun(writes: readonly FileWrite[], state: OwnershipState): PendingRun {
+  const { configraVersion, pendingComposer, packages } = state;
+
   return {
-    configraVersion: state.configraVersion,
+    configraVersion,
+    ...(pendingComposer ? { pendingComposer } : {}),
+    ...(packages ? { packages } : {}),
     writes: Object.fromEntries(
       writes.map(({ path, content }) => {
         const entry = state.files[path];
@@ -77,7 +86,9 @@ export function readPendingRuns(marker: string): PendingRun[] | undefined {
 
     // The planner may delete what these paths name, so none may lead outside the project.
     const safe = parsed.runs.every((run) =>
-      Object.keys(run.writes).every((path) => normalizeProjectPath(path) === path && path !== "."),
+      Object.keys({ ...run.writes, ...run.packages }).every(
+        (path) => normalizeProjectPath(path) === path && path !== ".",
+      ),
     );
 
     return safe ? parsed.runs : [];
@@ -89,7 +100,8 @@ export function readPendingRuns(marker: string): PendingRun[] | undefined {
 /**
  * Returns the ownership state with what the unfinished runs changed on disk: the content they added is owned,
  * and the content they removed no longer is. Content they hadn't written yet, or that has been edited since,
- * keeps the ownership it had.
+ * keeps the ownership it had. The Composer packages a run was going to leave for the next install count once its
+ * composer.json changes are there, because the next plan no longer sees those as changes.
  */
 export function withPendingRuns(
   state: OwnershipState | undefined,
@@ -97,16 +109,39 @@ export function withPendingRuns(
   snapshot: Snapshot,
 ): OwnershipState | undefined {
   const files = { ...state?.files };
+  const packages = { ...state?.packages };
+  let composer = state?.pendingComposer ?? [];
 
-  for (const [path, { hash, entry }] of runs.flatMap((run) => Object.entries(run.writes))) {
-    const content = snapshot.read(path);
-    const written = (content === undefined ? null : textHash(content)) === hash;
-    const owned = written ? entry : partlyWritten(path, content, files[path], entry);
+  for (const run of runs) {
+    const landed = new Set<string>();
 
-    if (owned) {
-      files[path] = owned;
-    } else {
-      delete files[path];
+    for (const [path, { hash, entry }] of Object.entries(run.writes)) {
+      const content = snapshot.read(path);
+      const written = (content === undefined ? null : textHash(content)) === hash;
+      const owned = written ? entry : partlyWritten(path, content, files[path], entry);
+
+      if (written || !isDeepStrictEqual(owned, files[path])) {
+        landed.add(path);
+      }
+
+      if (owned) {
+        files[path] = owned;
+      } else {
+        delete files[path];
+      }
+    }
+
+    if (landed.has("composer.json")) {
+      composer = union(composer, run.pendingComposer);
+    }
+
+    for (const [directory, { pendingComposer }] of Object.entries(run.packages ?? {})) {
+      if ([...landed].some((path) => path.startsWith(`${directory}/`))) {
+        const added = landed.has(`${directory}/composer.json`) ? pendingComposer : [];
+        const names = union(packages[directory]?.pendingComposer ?? [], added);
+
+        packages[directory] = names.length > 0 ? { pendingComposer: names } : {};
+      }
     }
   }
 
@@ -114,7 +149,20 @@ export function withPendingRuns(
     return undefined;
   }
 
-  return { version: 1, configraVersion: runs.at(-1)?.configraVersion ?? "", ...state, files };
+  return {
+    version: 1,
+    configraVersion: state?.configraVersion ?? runs.at(-1)?.configraVersion ?? "",
+    files,
+    ...(composer.length > 0 ? { pendingComposer: composer } : {}),
+    ...(Object.keys(packages).length > 0 ? { packages } : {}),
+  };
+}
+
+/**
+ * Returns both lists' names, each once.
+ */
+function union(first: readonly string[], second: readonly string[] = []): string[] {
+  return [...new Set([...first, ...second])];
 }
 
 /**

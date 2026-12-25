@@ -35,6 +35,16 @@ const settingsEntry = Type.Object(
 /** What Configra owns in one file. */
 export const stateEntry = Type.Union([fileEntry, entryFileEntry, linesEntry, fieldsEntry, settingsEntry]);
 
+/** The nested packages that have their own tooling, by directory. */
+export const statePackages = Type.Record(
+  Type.String(),
+  Type.Object({ pendingComposer: Type.Optional(Type.Array(Type.String())) }, { additionalProperties: false }),
+  {
+    description:
+      "The nested packages that have their own tooling, by directory, each with its own pending Composer packages.",
+  },
+);
+
 export const stateSchema = Type.Object(
   {
     version: Type.Literal(1),
@@ -46,16 +56,7 @@ export const stateSchema = Type.Object(
           "Composer packages whose composer.json declarations changed since the last successful Composer install, which the next install reconciles in composer.lock.",
       }),
     ),
-    packages: Type.Optional(
-      Type.Record(
-        Type.String(),
-        Type.Object({ pendingComposer: Type.Optional(Type.Array(Type.String())) }, { additionalProperties: false }),
-        {
-          description:
-            "The nested packages that have their own tooling, by directory, each with its own pending Composer packages.",
-        },
-      ),
-    ),
+    packages: Type.Optional(statePackages),
   },
   {
     additionalProperties: false,
