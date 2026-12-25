@@ -396,7 +396,7 @@ describe("commitlint", () => {
     expect(read(root, ".configra/commitlint.mjs")).toContain('"header-max-length": [2, "always", 72],');
     expect(read(root, "commitlint.config.js")).toContain('import configra from "./.configra/commitlint.mjs";');
     expect(lefthook).toContain(
-      "commit-msg:\n  commands:\n    commit-message:\n      run: npx --no -- commitlint --edit {1}\n",
+      'commit-msg:\n  commands:\n    commit-message:\n      run: npx --no -- commitlint --edit "{1}"\n',
     );
     expect(lefthook).not.toContain("commit-msg.mjs");
     expect(() => read(root, ".configra/scripts/commit-msg.mjs")).toThrow();

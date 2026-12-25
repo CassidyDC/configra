@@ -379,4 +379,33 @@ describe("activated hooks in a generated project", () => {
       "fixup! docs: add a readme",
     ]);
   });
+
+  it("checks commit messages in a linked worktree whose path has a space", { timeout: 120_000 }, async () => {
+    const root = tempProject(
+      { "package.json": '{\n  "name": "hooks-app",\n  "private": true,\n  "type": "module"\n}\n' },
+      "hooks app",
+    );
+
+    gitRepository(root);
+    symlinkSync(repoModules, join(root, "node_modules"), "junction");
+
+    const runner: ProcessRunner = { run: fakeRunner.run, stream: systemRunner.stream };
+    const flags = ["--tools", "gitignore,lefthook", "--commit-messages", "plain", "--install-hooks"];
+    const activated = await runJson(["init", ...flags], root, runner);
+
+    expect(activated.code, JSON.stringify(activated.document.diagnostics)).toBe(0);
+    git(root, "add", "--", ...Object.keys(snapshotTree(root)));
+    git(root, "commit", "-q", "-m", "Set up the tooling");
+
+    // Git passes the hook an absolute path there, and a relative one in the main worktree.
+    const linked = join(root, "..", "linked tree");
+
+    git(root, "worktree", "add", "-q", "-b", "linked", linked);
+    symlinkSync(repoModules, join(linked, "node_modules"), "junction");
+    expect(tryGit(linked, "commit", "-q", "--allow-empty", "-m", "add a change").status).not.toBe(0);
+
+    const commit = tryGit(linked, "commit", "-q", "--allow-empty", "-m", "Add a change");
+
+    expect(commit.status, commit.stderr + commit.stdout).toBe(0);
+  });
 });

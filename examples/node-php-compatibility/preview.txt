@@ -100,7 +100,7 @@ Git hooks
   pre-commit  php-compatibility node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist -- {staged_files}
   pre-commit  actionlint        actionlint -- {staged_files}
   pre-push    phpstan           node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
-  commit-msg  commit-message    node .configra/scripts/commit-msg.mjs --mode plain {1}
+  commit-msg  commit-message    node .configra/scripts/commit-msg.mjs --mode plain "{1}"
 
 Prerequisites
   node        ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra

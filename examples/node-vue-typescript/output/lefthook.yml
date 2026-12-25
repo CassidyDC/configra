@@ -42,4 +42,4 @@ pre-push:
 commit-msg:
   commands:
     commit-message:
-      run: npx --no -- commitlint --edit {1}
+      run: npx --no -- commitlint --edit "{1}"

@@ -119,9 +119,9 @@ describe("tool renderers", () => {
     const hooks = (selections: Selections) => content(render("lefthook", settingsFor(selections)), "lefthook.yml");
 
     expect(paths(script)).toContain(".configra/scripts/commit-msg.mjs");
-    expect(hooks(script)).toContain("run: node .configra/scripts/commit-msg.mjs --mode conventional {1}");
+    expect(hooks(script)).toContain('run: node .configra/scripts/commit-msg.mjs --mode conventional "{1}"');
     expect(paths(all)).not.toContain(".configra/scripts/commit-msg.mjs");
-    expect(hooks(all)).toContain("run: npx --no -- commitlint --edit {1}");
+    expect(hooks(all)).toContain('run: npx --no -- commitlint --edit "{1}"');
     expect(paths({ ...script, commitMessages: "off" })).not.toContain(".configra/scripts/commit-msg.mjs");
     expect(hooks({ ...script, commitMessages: "off" })).not.toContain("commit-msg:");
   });

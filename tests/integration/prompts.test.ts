@@ -253,7 +253,7 @@ describe("setup wizard", () => {
       tools: ["editorconfig", "prettier", "eslint", "lefthook", "commitlint"],
       commitMessages: "conventional",
     });
-    expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain("run: npx --no -- commitlint --edit {1}");
+    expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain('run: npx --no -- commitlint --edit "{1}"');
   });
 
   it("asks when agents commit only when AGENTS.md is selected, and proposes its guide for an existing file", async () => {

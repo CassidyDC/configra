@@ -8,6 +8,7 @@ import {
   exclusionGlobs,
   npmDependency,
   quoteArg,
+  renderCommand,
   scopeGlobs,
   scriptAsset,
 } from "./shared.js";
@@ -190,12 +191,13 @@ export function hookSummary(
 }
 
 /**
- * Returns the command the `commit-msg` hook runs: commitlint when it's selected, or the generated script.
+ * Returns the command the `commit-msg` hook runs: commitlint when it's selected, or the generated script. Lefthook
+ * puts the message file's path in place of `{1}` as it is, so the quotes keep a path with a space together.
  */
 function commitMessageRun(settings: ResolvedSettings): string {
   return settings.tools.includes("commitlint")
-    ? ["npx", "--no", "--", commitlintCommand.executable, ...commitlintCommand.args].join(" ")
-    : `node ${commitMessageScript} --mode ${settings.selections.commitMessages} {1}`;
+    ? `npx --no -- ${renderCommand(commitlintCommand)}`
+    : `node ${commitMessageScript} --mode ${settings.selections.commitMessages} "{1}"`;
 }
 
 /**
