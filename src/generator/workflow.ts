@@ -1105,6 +1105,20 @@ export function planWorkflow(
     });
   }
 
+  // Configra would write such a file back with other characters. Replacing a whole file is safe.
+  for (const { path, ownership } of plan.changes) {
+    const edits = ownership === "lines" || ownership === "fields" || ownership === "settings";
+
+    if (edits && snapshot.entry(path).undecodable) {
+      plan.diagnostics.push({
+        code: "PLAN_PATH_UNREADABLE",
+        severity: "error",
+        path,
+        message: `${path} isn't UTF-8 text, so Configra can't edit it without changing your content. Convert it to UTF-8, then run Configra again.`,
+      });
+    }
+  }
+
   const { $schema: _schema, ...savedSelections } = plan.config;
 
   report.selections = savedSelections;

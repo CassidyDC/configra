@@ -4,6 +4,7 @@
  * don't need temporary directories.
  */
 
+import { isUtf8 } from "node:buffer";
 import { lstatSync, readdirSync, readFileSync, statSync, type Stats } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 
@@ -14,6 +15,9 @@ export interface SnapshotEntry {
   kind: "file" | "directory" | "symlink" | "missing" | "unreadable";
   content?: string;
   mode?: number;
+
+  /** Whether the file isn't UTF-8 text, so writing its decoded content back would change it. */
+  undecodable?: boolean;
 
   /** Why an unreadable file couldn't be read, such as a permission error. */
   error?: string;
@@ -90,7 +94,17 @@ function diskEntry(absolute: string): SnapshotEntry {
   }
 
   try {
-    return { kind: "file", content: readFileSync(absolute, "utf8"), mode: stats.mode & 0o777 };
+    const bytes = readFileSync(absolute);
+
+    // UTF-16 text without a byte-order mark can pass as UTF-8, but it holds null bytes.
+    const undecodable = !isUtf8(bytes) || bytes.includes(0);
+
+    return {
+      kind: "file",
+      content: bytes.toString("utf8"),
+      mode: stats.mode & 0o777,
+      ...(undecodable ? { undecodable } : {}),
+    };
   } catch (error) {
     return { kind: "unreadable", error: (error as NodeJS.ErrnoException).code ?? (error as Error).message };
   }
