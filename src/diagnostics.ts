@@ -39,6 +39,7 @@ export const diagnosticCatalog = {
   SELECTION_UNSUPPORTED_STANDARDS: "The selected standards can't be combined.",
   SELECTION_STANDARD_UNUSED: "A standard is set for a language that isn't selected.",
   SELECTION_TOOL_NEEDS_LANGUAGE: "A selected tool needs a language that isn't selected.",
+  SELECTION_LANGUAGE_WITHOUT_TOOLS: "An added language's default tools aren't in the saved tool list.",
   SELECTION_UI_NEEDS_LANGUAGE: "A UI framework needs JavaScript or TypeScript.",
   SELECTION_UI_STANDARD_UNSUPPORTED: "A UI framework isn't set up for the selected JavaScript standard.",
   SELECTION_UI_PRESET_UNSUPPORTED: "A UI framework doesn't work with the project preset.",

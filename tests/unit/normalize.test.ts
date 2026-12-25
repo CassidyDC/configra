@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { defaultTools, normalizeSelections } from "../../src/generator/normalize.js";
+import type { LanguageId } from "../../src/contracts.js";
+import { defaultTools, normalizeSelections, type SelectionInput } from "../../src/generator/normalize.js";
+import type { SavedConfig } from "../../src/schemas/config.js";
 
 describe("normalizeSelections", () => {
   it("fills preset defaults", () => {
@@ -26,6 +28,44 @@ describe("normalizeSelections", () => {
     expect(selections?.languages).toEqual(["typescript"]);
     expect(selections?.ui).toEqual(["react"]);
     expect(selections?.commitMessages).toBe("conventional");
+  });
+
+  it("names the default tools of an added language that the saved tool list leaves out", () => {
+    const saved: SavedConfig = {
+      version: 1,
+      project: "node",
+      languages: ["javascript"],
+      tools: ["prettier", "eslint", "lefthook"],
+    };
+    const added = (input: SelectionInput) => {
+      const { selections, diagnostics } = normalizeSelections(input, saved, "node");
+
+      return { tools: selections?.tools, warnings: diagnostics };
+    };
+    const languages: LanguageId[] = ["javascript", "css", "php"];
+
+    expect(added({ languages })).toEqual({
+      tools: saved.tools,
+      warnings: [
+        {
+          code: "SELECTION_LANGUAGE_WITHOUT_TOOLS",
+          severity: "warning",
+          message:
+            "The saved tool list stays as it is when a language is added, so css and php don't get their default tools. Pass --add-tools stylelint,php-lint,phpcs,phpstan to set them up.",
+        },
+      ],
+    });
+
+    // Passing the tools answers the warning, and so does leaving some out on purpose.
+    expect(added({ languages, addTools: ["stylelint", "php-lint", "phpcs", "phpstan"] }).warnings).toEqual([]);
+    expect(
+      added({ languages, addTools: ["stylelint", "php-lint", "phpcs"], removeTools: ["phpstan"] }).warnings,
+    ).toEqual([]);
+    expect(added({ languages, tools: ["prettier"] }).warnings).toEqual([]);
+
+    // ESLint checks TypeScript too, and a language that's already saved adds nothing.
+    expect(added({ languages: ["javascript", "typescript"] }).warnings).toEqual([]);
+    expect(normalizeSelections({ languages }, { ...saved, languages }, "node").diagnostics).toEqual([]);
   });
 
   it("turns commit-message checks off by default when Lefthook isn't selected", () => {

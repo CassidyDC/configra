@@ -57,6 +57,8 @@ Runs with selection flags or a saved config skip the wizard. In a terminal, they
 
 `--languages` takes `javascript`, `typescript`, `css`, `scss`, `php`, `python`, `go`, `rust`, and `swift`, and `--ui` takes `react` and `vue`. JavaScript and TypeScript share one ESLint installation, and CSS and SCSS share one Stylelint installation, so each pair uses the same coding standard.
 
+A setup keeps its saved tool list when `--languages` adds a language. When the list leaves out one of the new language's default tools, Configra warns with `SELECTION_LANGUAGE_WITHOUT_TOOLS` and names the tools to pass to `--add-tools`.
+
 - **SCSS.** Prettier formats `.scss` files with the rest of the project. Linting them is the opt-in `stylelint-scss` tool.
 - **Vue.** ESLint checks `.vue` components with the essential rules of `eslint-plugin-vue` and reads JavaScript and TypeScript script blocks, and Prettier formats the components. Stylelint doesn't read the `<style>` blocks inside them. Vue is set up for the community JavaScript standard only, because the WordPress ESLint rules are written for React.
 
@@ -446,6 +448,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `SELECTION_UNSUPPORTED_STANDARDS`         | The selected standards can't be combined.                                                                         |
 | `SELECTION_STANDARD_UNUSED`               | A standard is set for a language that isn't selected.                                                             |
 | `SELECTION_TOOL_NEEDS_LANGUAGE`           | A selected tool needs a language that isn't selected.                                                             |
+| `SELECTION_LANGUAGE_WITHOUT_TOOLS`        | An added language's default tools aren't in the saved tool list.                                                  |
 | `SELECTION_UI_NEEDS_LANGUAGE`             | A UI framework needs JavaScript or TypeScript.                                                                    |
 | `SELECTION_UI_STANDARD_UNSUPPORTED`       | A UI framework isn't set up for the selected JavaScript standard.                                                 |
 | `SELECTION_UI_PRESET_UNSUPPORTED`         | A UI framework doesn't work with the project preset.                                                              |
