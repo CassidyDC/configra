@@ -549,10 +549,6 @@ The opt-in PHP compatibility check uses the release of [PHPCompatibility](https:
 - The community PHP standard uses PHP_CodeSniffer 4, which only the PHPCompatibility 10 pre-releases support, so Configra declares `phpcompatibility/php-compatibility` as `^10.0.0-alpha3`. Composer accepts the pre-release for that package alone, and the range moves to the stable release once it's published.
 - The WordPress PHP standard uses PHP_CodeSniffer 3, which the WordPress Coding Standards require. Its `phpcompatibility/phpcompatibility-wp` 2 builds on PHPCompatibility 9, whose checks know PHP up to 7.4, so it reports what a minimum version below 7.4 can't run and what later versions removed, but not the features PHP 8 added. PHPStan's target version covers part of that gap.
 
-### Stylelint 17 for WordPress CSS
-
-The WordPress CSS standard uses Stylelint 17, while the community CSS standard uses Stylelint 18. The latest [`@wordpress/stylelint-config`](https://www.npmjs.com/package/@wordpress/stylelint-config), 27.2.0, requires Stylelint 17, and npm refuses to install it with Stylelint 18. Configra moves WordPress CSS to Stylelint 18 once a release supports it, which [Gutenberg PR #87149](https://github.com/WordPress/gutenberg/pull/87149) is working toward.
-
 ## Development
 
 ```sh

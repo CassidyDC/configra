@@ -94,9 +94,10 @@ Fix [defects 17 to 24](#smaller-defects). They go in now because the gates have 
 | `@wordpress/scripts`          | `^37.3.0`  | `^38.0.1` |
 | `@wordpress/eslint-plugin`    | `^28.2.0`  | `^30.0.1` |
 
-- [ ] Read the release notes of `@wordpress/scripts` 38 and `@wordpress/eslint-plugin` 29 and 30 for breaking changes that affect the generated configs. `@wordpress/scripts` 37 depends on Stylelint 17 and 38 on Stylelint 18, so the two can't be split.
-- [ ] Run `npm run generate:ranges` and `npm run examples:update`, and update the tests that name the old ranges, in `tests/integration/launch-additions.test.ts` and `tests/integration/updates.test.ts`.
-- [ ] Remove the README's "Stylelint 17 for WordPress CSS" section, and correct any other text that says the two standards use different versions.
+- [x] Read the release notes of `@wordpress/scripts` 38 and `@wordpress/eslint-plugin` 29 and 30 for breaking changes that affect the generated configs. `@wordpress/scripts` 37 depends on Stylelint 17 and 38 on Stylelint 18, so the two can't be split.
+  - 2026-12-25: nothing in the generated configs has to change. They don't use the stylistic presets, whose rules were renamed. `@wordpress/stylelint-config`'s own rules are the same, and the five new ones come from `stylelint-config-recommended` 19. ESLint gains `i18n-plural-placeholder` as an error and two warnings, and `valid-sprintf` reports more. The Webpack config of `@wordpress/scripts` changed only for a custom blocks manifest path.
+- [x] Run `npm run generate:ranges` and `npm run examples:update`, and update the tests that name the old ranges, in `tests/integration/launch-additions.test.ts` and `tests/integration/updates.test.ts`.
+- [x] Remove the README's "Stylelint 17 for WordPress CSS" section, and correct any other text that says the two standards use different versions.
 - [ ] Update the README's ESLint 10 known issue if the install changes. `@wordpress/eslint-plugin` 30.0.1 still depends on the same three plugins, so the expected `npm ls` report should stay as it is.
 
 **Verify:** in the VMs, a clean WordPress install passes npm's normal peer checks for Stylelint, the default config reports the same problems as before apart from the rules that version 28 added, and the `scss` config loads and reports a broken `.scss` file. The `wp-scripts` build cases pass.

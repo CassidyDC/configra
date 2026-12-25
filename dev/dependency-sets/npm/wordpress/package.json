@@ -4,15 +4,15 @@
   "description": "Tested npm ranges for the WordPress standard. Generate src/components/dependency-ranges.ts with npm run generate:ranges.",
   "devDependencies": {
     "@wordpress/build": "^0.29.0",
-    "@wordpress/eslint-plugin": "^28.2.0",
+    "@wordpress/eslint-plugin": "^30.0.1",
     "@wordpress/prettier-config": "^5.2.0",
-    "@wordpress/scripts": "^37.3.0",
-    "@wordpress/stylelint-config": "^27.2.0",
+    "@wordpress/scripts": "^38.0.1",
+    "@wordpress/stylelint-config": "^28.0.1",
     "eslint": "^10.15.0",
     "lefthook": "^2.2.2",
     "markdownlint-cli2": "^0.24.2",
     "prettier": "^3.10.1",
-    "stylelint": "^17.16.0",
+    "stylelint": "^18.1.0",
     "stylelint-scss": "^7.5.0",
     "typescript": "~6.0.3"
   }

@@ -63,9 +63,9 @@ Changes
             + devDependencies.@wordpress/prettier-config ^5.2.0
             + devDependencies.markdownlint-cli2 ^0.24.2
             + devDependencies.eslint ^10.15.0
-            + devDependencies.@wordpress/eslint-plugin ^28.2.0
-            + devDependencies.stylelint ^17.16.0
-            + devDependencies.@wordpress/stylelint-config ^27.2.0
+            + devDependencies.@wordpress/eslint-plugin ^30.0.1
+            + devDependencies.stylelint ^18.1.0
+            + devDependencies.@wordpress/stylelint-config ^28.0.1
             + devDependencies.stylelint-scss ^7.5.0
             + devDependencies.lefthook ^2.2.2
   create  prettier.config.mjs                                            Project Prettier entry file that loads .configra/prettier.mjs
@@ -130,9 +130,9 @@ Changes
             + devDependencies.@wordpress/prettier-config ^5.2.0
             + devDependencies.markdownlint-cli2 ^0.24.2
             + devDependencies.eslint ^10.15.0
-            + devDependencies.@wordpress/eslint-plugin ^28.2.0
-            + devDependencies.stylelint ^17.16.0
-            + devDependencies.@wordpress/stylelint-config ^27.2.0
+            + devDependencies.@wordpress/eslint-plugin ^30.0.1
+            + devDependencies.stylelint ^18.1.0
+            + devDependencies.@wordpress/stylelint-config ^28.0.1
             + devDependencies.stylelint-scss ^7.5.0
   create  wp-content/plugins/acme-shop/phpcs.xml.dist                    Project PHP_CodeSniffer entry file that references .configra/phpcs.xml
   create  wp-content/plugins/acme-shop/phpstan.neon.dist                 Project PHPStan entry file that includes .configra/phpstan.neon
@@ -198,9 +198,9 @@ Changes
             + devDependencies.@wordpress/prettier-config ^5.2.0
             + devDependencies.markdownlint-cli2 ^0.24.2
             + devDependencies.eslint ^10.15.0
-            + devDependencies.@wordpress/eslint-plugin ^28.2.0
-            + devDependencies.stylelint ^17.16.0
-            + devDependencies.@wordpress/stylelint-config ^27.2.0
+            + devDependencies.@wordpress/eslint-plugin ^30.0.1
+            + devDependencies.stylelint ^18.1.0
+            + devDependencies.@wordpress/stylelint-config ^28.0.1
             + devDependencies.stylelint-scss ^7.5.0
   create  wp-content/themes/acme-theme/phpcs.xml.dist                    Project PHP_CodeSniffer entry file that references .configra/phpcs.xml
   create  wp-content/themes/acme-theme/phpstan.neon.dist                 Project PHPStan entry file that includes .configra/phpstan.neon

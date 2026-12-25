@@ -326,17 +326,17 @@
         {
           "kind": "set-field",
           "target": "/devDependencies/@wordpress~1eslint-plugin",
-          "value": "^28.2.0"
+          "value": "^30.0.1"
         },
         {
           "kind": "set-field",
           "target": "/devDependencies/stylelint",
-          "value": "^17.16.0"
+          "value": "^18.1.0"
         },
         {
           "kind": "set-field",
           "target": "/devDependencies/@wordpress~1stylelint-config",
-          "value": "^27.2.0"
+          "value": "^28.0.1"
         },
         {
           "kind": "set-field",
@@ -346,7 +346,7 @@
         {
           "kind": "set-field",
           "target": "/devDependencies/@wordpress~1scripts",
-          "value": "^37.3.0"
+          "value": "^38.0.1"
         },
         {
           "kind": "set-field",
@@ -411,11 +411,11 @@
         "prettier": "^3.10.1",
         "@wordpress/prettier-config": "^5.2.0",
         "eslint": "^10.15.0",
-        "@wordpress/eslint-plugin": "^28.2.0",
-        "stylelint": "^17.16.0",
-        "@wordpress/stylelint-config": "^27.2.0",
+        "@wordpress/eslint-plugin": "^30.0.1",
+        "stylelint": "^18.1.0",
+        "@wordpress/stylelint-config": "^28.0.1",
         "stylelint-scss": "^7.5.0",
-        "@wordpress/scripts": "^37.3.0",
+        "@wordpress/scripts": "^38.0.1",
         "webpack-merge": "^6.0.1",
         "vite": "^8.4.4"
       },

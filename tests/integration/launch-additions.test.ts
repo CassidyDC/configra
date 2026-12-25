@@ -223,8 +223,8 @@ describe("SCSS", () => {
 
     expect(Object.keys(manifest.scripts)).not.toContain("lint:css");
     expect(manifest.devDependencies).toMatchObject({
-      stylelint: "^17.16.0",
-      "@wordpress/stylelint-config": "^27.2.0",
+      stylelint: "^18.1.0",
+      "@wordpress/stylelint-config": "^28.0.1",
       "stylelint-scss": "^7.5.0",
     });
     expect(config).not.toMatch(/^ {2}extends:/m);
