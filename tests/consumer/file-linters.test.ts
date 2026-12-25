@@ -5,7 +5,7 @@
  */
 
 import spawn from "cross-spawn";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { tempProject, writeFiles } from "../helpers.js";
@@ -163,6 +163,9 @@ describe("Tombi consumer install", () => {
     expectRejected(root, "config/app.toml", bad, "app.toml");
     expectRejected(root, "config/(eu)/[id].toml", bad, "[id].toml");
     expectRejected(root, "config/{eu}/[a]/-[b].toml", "a = \n", "-[b].toml");
+
+    // Tombi can't format a file that it can't parse.
+    rmSync(join(root, "config/{eu}"), { recursive: true });
     expectPass(root, "npm", "run", "format");
     expect(readFileSync(join(root, "config/app.toml"), "utf8")).toBe("[b]\nc = [1, 2]\n");
     expect(readFileSync(join(root, "vendor/bad.toml"), "utf8")).toBe("a=1\n");

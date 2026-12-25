@@ -6,7 +6,7 @@
  * Mac itself. The script clones each base image under a name that starts with `configra-test-`, copies
  * the working tree into the clone through a read-only share, installs Node.js, PHP, Composer, Python, uv, Go,
  * Rust, Git, and the programs the opt-in linters need, runs `npm run test:smoke` and `npm run test:consumer`, and
- * deletes the clone by its exact name. It never starts, changes, or deletes a VM it didn't create.
+ * deletes the clone by its exact name. It runs one VM at a time, and never starts, changes, or deletes a VM it didn't create.
  *
  * Usage: `npm run test:vm` for both VMs, or `npm run test:vm -- macos` or `-- ubuntu` for one. `-- ubuntu-minimum`
  * runs Ubuntu with the lowest supported npm, PHP, Composer, Python, and uv, 11.0.0, 7.4, 2.7.0, 3.11, and
@@ -390,10 +390,8 @@ if (spawnSync("tart", ["--version"]).status !== 0) {
 }
 
 // Apple's virtualization framework runs at most two macOS guests at once.
-const macGuests = selected.filter((target) => target.os.startsWith("macos")).length;
-
-if (macGuests > 0 && runningMacGuests() + macGuests > 2) {
-  console.error("macOS runs at most two macOS VMs at once, and this run would start more. Stop one and try again.");
+if (selected.some((target) => target.os.startsWith("macos")) && runningMacGuests() >= 2) {
+  console.error("macOS runs at most two macOS VMs at once, and two are running. Stop one and try again.");
   process.exit(1);
 }
 
@@ -405,10 +403,15 @@ mkdirSync(logDirectory, { recursive: true });
 try {
   packWorkingTree(share);
 
-  const results = await Promise.all(selected.map((target) => runTarget(target, share, logDirectory)));
+  const results: Array<{ os: string; passed: boolean }> = [];
 
-  console.log(selected.map((target, index) => `${target.os}: ${results[index] ? "passed" : "failed"}`).join("\n"));
-  process.exitCode = results.every(Boolean) ? 0 : 1;
+  // One VM at a time: with two on a 16 GB Mac, the tests ran up to four times as long and Tart lost the Ubuntu VM.
+  for (const target of selected) {
+    results.push({ os: target.os, passed: await runTarget(target, share, logDirectory) });
+  }
+
+  console.log(results.map(({ os, passed }) => `${os}: ${passed ? "passed" : "failed"}`).join("\n"));
+  process.exitCode = results.every(({ passed }) => passed) ? 0 : 1;
 } finally {
   rmSync(share, { recursive: true, force: true });
 }
