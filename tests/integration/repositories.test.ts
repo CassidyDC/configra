@@ -105,9 +105,14 @@ describe("nested Git repositories", () => {
     expect(result.code, JSON.stringify(result.document.diagnostics)).toBe(0);
     expect(savedConfig(root).repositories).toEqual([`${shop}/library`]);
 
-    for (const path of [".prettierignore", ".configra/eslint.mjs", ".configra/phpcs.xml", ".configra/phpstan.neon"]) {
+    for (const path of [".prettierignore", ".configra/eslint.mjs", ".configra/phpstan.neon"]) {
       expect(readFileSync(join(root, path), "utf8"), path).toContain(`${shop}/library/`);
     }
+
+    // PHP_CodeSniffer counts a relative pattern from the one directory its ruleset names.
+    expect(readFileSync(join(root, ".configra/phpcs.xml"), "utf8")).toContain(
+      '<exclude-pattern type="relative">^library/*</exclude-pattern>',
+    );
 
     expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain(`"${shop}/library/**"`);
     expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);

@@ -6,11 +6,11 @@
       "kind": "file"
     },
     ".configra/phpcs.xml": {
-      "hash": "2054e22488a28ce10ebc46c8d4e67b98ed29a5a34ddfa4dfc81f3d86c1e6fb01",
+      "hash": "bcf5e91f2d1e9084e4fdb4cb00e78d20d11c4314ca0adddeb95dfe2c616d0fb4",
       "kind": "file"
     },
     ".configra/phpstan.neon": {
-      "hash": "3898fa32d41961f1e3e358c259e165d980d82e128c7841bee150532c30e666ab",
+      "hash": "c54d87b82e5f1995000c1ad8f0de19115689d854bb1e79c6a7e25d2ca2ae4025",
       "kind": "file"
     },
     ".configra/prettier.mjs": {
@@ -21,12 +21,16 @@
       "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
       "kind": "file"
     },
+    ".configra/scripts/files.mjs": {
+      "hash": "0d0a8d3db942fcfd35f324eb8b4c0767c6a5eed7aaea742f6420ba8782778c89",
+      "kind": "file"
+    },
     ".configra/scripts/php-lint.mjs": {
       "hash": "6eac2d966638f386010160b9e78ce23bcdc0bbd621e83423bbdbe90269d3ce13",
       "kind": "file"
     },
     ".configra/scripts/php-tool.mjs": {
-      "hash": "5848c5942dc8461d4745a69b753ba581c9d72d8ee6f945c287113947ba050b54",
+      "hash": "acfbacf9b30d63894e625c4e5cd19fae278a5cdab9a339c72f0c2acacbd0d4ce",
       "kind": "file"
     },
     ".editorconfig": {

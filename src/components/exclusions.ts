@@ -131,6 +131,16 @@ export function tsconfigExcludes(entries: readonly string[]): string[] {
 }
 
 /**
+ * Returns whether an exclusion is a file-name glob for files with other extensions, such as `*.min.js` for a
+ * tool that reads only PHP files.
+ */
+function namesOtherFiles(entry: string, extensions: readonly string[]): boolean {
+  const extension = /^[^/]*\.([\p{L}\p{N}]+)$/u.exec(entry)?.[1];
+
+  return extension !== undefined && !extensions.includes(extension);
+}
+
+/**
  * Translates exclusions to one regular expression mypy matches against project-relative paths. A file-name
  * glob for another language's files is left out.
  */
@@ -140,17 +150,70 @@ export function pathPattern(entries: readonly string[]): string {
   const names = entries.filter((entry) => /^[^/].*\/$/.test(entry)).map((entry) => glob(entry.slice(0, -1)));
   const paths = entries.filter((entry) => entry.startsWith("/")).map((entry) => `^${escape(entry.slice(1))}`);
   const files = entries
-    .filter((entry) => !entry.endsWith("/") && !/\.(?!pyi?$)[\p{L}\p{N}]+$/u.test(entry))
+    .filter((entry) => !entry.endsWith("/") && !namesOtherFiles(entry, ["py", "pyi"]))
     .map((entry) => `(^|/)${glob(entry)}$`);
 
   return [...(names.length > 0 ? [`(^|/)(${names.join("|")})/`] : []), ...paths, ...files].join("|");
 }
 
 /**
- * Translates exclusions to the `*` patterns PHP_CodeSniffer and PHPStan match against absolute paths.
- * Those tools can't anchor a pattern to the project root, so a directory path matches at any depth. Every
- * pattern holds a `*`, so PHPStan reads it as a pattern instead of a path that must exist.
+ * Leaves out the exclusions that can't name a PHP file.
  */
-export function phpPatterns(entries: readonly string[]): string[] {
-  return entries.map((entry) => (entry.endsWith("/") ? `*/${entry.replace(/^\//, "")}*` : `*/${entry}`));
+function phpEntries(entries: readonly string[]): string[] {
+  return entries.filter((entry) => !namesOtherFiles(entry, ["php"]));
+}
+
+/**
+ * One `<exclude-pattern>` of a PHP_CodeSniffer ruleset: a regular expression in which `*` stands for `.*`.
+ */
+export interface PhpcsPattern {
+  /** A relative pattern matches the path below the checked directory, and any other the absolute path. */
+  relative: boolean;
+  pattern: string;
+}
+
+/**
+ * Translates exclusions to PHP_CodeSniffer patterns for a ruleset that checks the given paths. A pattern for the
+ * absolute path would also match the directories above the project, so a checkout below `build/` would skip
+ * every file. A relative pattern counts from each checked directory, so when a ruleset names several, a directory
+ * path stays absolute. It names its directory from the project root, which no checkout sits below in practice.
+ * A file-name glob for another language's files is left out.
+ */
+export function phpcsPatterns(entries: readonly string[], paths: readonly string[]): PhpcsPattern[] {
+  const escape = (text: string) => text.replaceAll(".", String.raw`\.`);
+
+  // PHP_CodeSniffer replaces every `*`, so a quantifier has to be written another way.
+  const glob = (text: string) => escape(text).replaceAll("*", "[^/]{0,}");
+  const directories = paths.filter((path) => !path.endsWith(".php"));
+  const only = directories.length === 1 ? directories[0] : undefined;
+  const base = only === "." ? "/" : `/${only}/`;
+
+  return phpEntries(entries).map((entry) => {
+    if (!entry.startsWith("/")) {
+      return { relative: true, pattern: entry.endsWith("/") ? `^(*/)?${glob(entry)}*` : `^(*/)?${glob(entry)}$` };
+    }
+
+    return only !== undefined && entry.startsWith(base)
+      ? { relative: true, pattern: `^${escape(entry.slice(base.length))}*` }
+      : { relative: false, pattern: `*${escape(entry)}*` };
+  });
+}
+
+/**
+ * Translates exclusions to the patterns PHPStan matches, in which `*` also matches `/`. PHPStan resolves a
+ * pattern that starts with `../` from the config in `.configra/`, so none matches a directory above the project.
+ * Every pattern holds a `*`, so PHPStan reads it as a pattern instead of a path that must exist. A file-name glob
+ * for another language's files is left out.
+ */
+export function phpstanPatterns(entries: readonly string[]): string[] {
+  return phpEntries(entries).flatMap((entry) => {
+    if (entry.startsWith("/")) {
+      return [`..${entry}*`];
+    }
+
+    const pattern = entry.endsWith("/") ? `${entry}*` : entry;
+
+    // A name that starts with `*` already matches at any depth.
+    return pattern.startsWith("*") ? [`../${pattern}`] : [`../${pattern}`, `../*/${pattern}`];
+  });
 }

@@ -9,7 +9,7 @@ import type {
   ToolId,
 } from "../../contracts.js";
 import { presetIds } from "../../ids.js";
-import { ignoreGlobs, phpPatterns } from "../exclusions.js";
+import { ignoreGlobs } from "../exclusions.js";
 
 /**
  * The presets a tool that checks the whole project works with. A WordPress site checks only its selected
@@ -50,6 +50,19 @@ export function scriptAsset(asset: URL, path: string): string {
 const filesScript = configraFile("scripts/files");
 
 /**
+ * Returns the generated module that finds the files for the other helpers.
+ */
+export function filesModule(tool: ToolId): FileContribution {
+  return {
+    tool,
+    path: filesScript,
+    ownership: "file",
+    content: scriptAsset(new URL("./assets/files.mjs", import.meta.url), filesScript),
+    reason: "Finds the files that the other generated helpers check",
+  };
+}
+
+/**
  * Returns a generated helper that runs a tool on the project's files, with the exclusions filled in, and the
  * module it finds the files with.
  */
@@ -63,13 +76,7 @@ export function fileHelper(
   const entries = settings.exclusions.map((entry) => JSON.stringify(entry)).join(", ");
 
   return [
-    {
-      tool,
-      path: filesScript,
-      ownership: "file",
-      content: scriptAsset(new URL("./assets/files.mjs", import.meta.url), filesScript),
-      reason: "Finds the files that the other generated helpers check",
-    },
+    filesModule(tool),
     {
       tool,
       path,
@@ -117,13 +124,6 @@ export function composerDependency(tool: ToolId, name: string, range: string): M
     reason: `Development dependency for ${tool}`,
     kind: "dependency",
   };
-}
-
-/**
- * Converts the exclusions to the `*` patterns PHP tools match.
- */
-export function phpExclusionPatterns(settings: ResolvedSettings): string[] {
-  return phpPatterns(settings.exclusions);
 }
 
 /**

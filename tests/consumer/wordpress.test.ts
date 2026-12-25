@@ -98,7 +98,8 @@ const skip = (!hasPhp || !hasComposer) && process.env.CONFIGRA_EXPECT_PROGRAMS !
 
 describe.skipIf(skip)("WordPress site consumer installs", () => {
   it("installs npm and Composer tools and runs every check on the selected directories only", async () => {
-    const root = tempProject(site);
+    // No check may count the directories above the project, such as this one that every check excludes inside it.
+    const root = tempProject(site, "build/project");
 
     const document = await configra(
       root,
@@ -470,7 +471,7 @@ const nestedSite: Record<string, string> = siteWith({
 
 describe.skipIf(skip)("nested WordPress site consumer installs", () => {
   it("installs each package's tools in its own directory and runs its checks from the root and the package", async () => {
-    const root = tempProject(nestedSite);
+    const root = tempProject(nestedSite, "build/project");
     const selections = join(root, "..", "selections.json");
     const loader = "wp-content/mu-plugins/loader.php";
 

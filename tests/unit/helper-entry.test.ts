@@ -12,7 +12,7 @@ import * as commitMsg from "../../src/components/tools/assets/commit-msg.mjs";
 import * as cargo from "../../src/components/tools/assets/cargo.mjs";
 import * as files from "../../src/components/tools/assets/files.mjs";
 import * as phpLint from "../../src/components/tools/php/assets/php-lint.mjs";
-import * as phpTool from "../../src/components/tools/php/assets/php-tool.mjs";
+import * as phpTool from "../../src/components/tools/assets/php-tool.mjs";
 import * as pythonTool from "../../src/components/tools/python/assets/python-tool.mjs";
 import { minimums } from "../../src/constants.js";
 import { tempProject } from "../helpers.js";
@@ -66,7 +66,7 @@ describe("helper scripts started through a symbolic link", () => {
 
   it("runs php-tool.mjs", () => {
     const root = tempProject();
-    const result = runLinked(phpAssets, "php-tool.mjs", ["phpcs"], root);
+    const result = runLinked(assets, "php-tool.mjs", ["phpcs"], root);
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("phpcs isn't installed");

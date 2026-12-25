@@ -11,11 +11,15 @@ parameters:
 		- ..
 	excludePaths:
 		analyse:
-			- '*/node_modules/*'
-			- '*/vendor/*'
-			- '*/build/*'
-			- '*/dist/*'
-			- '*/.configra/*'
-			- '*/.cache/*'
-			- '*/*.min.js'
-			- '*/*.min.css'
+			- '../node_modules/*'
+			- '../*/node_modules/*'
+			- '../vendor/*'
+			- '../*/vendor/*'
+			- '../build/*'
+			- '../*/build/*'
+			- '../dist/*'
+			- '../*/dist/*'
+			- '../.configra/*'
+			- '../*/.configra/*'
+			- '../.cache/*'
+			- '../*/.cache/*'

@@ -8,7 +8,7 @@ import spawn from "cross-spawn";
 import { readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { tempProject } from "../helpers.js";
+import { tempProject, writeFiles } from "../helpers.js";
 import { configra, exec, expectFailures, expectPass, expectScriptsPass } from "./commands.js";
 
 const phpVersion = spawn.sync("php", ["-r", "echo PHP_VERSION_ID;"], { encoding: "utf8" });
@@ -21,17 +21,38 @@ const skipPhp = !hasPhp && process.env.CONFIGRA_EXPECT_PROGRAMS !== "1";
 const skipLaravel = skipPhp || (hasPhp && Number(phpVersion.stdout) < 80300);
 
 describe.skipIf(skipPhp)("PHP preset consumer install", () => {
-  it("checks a standalone package with the community standard", async () => {
-    const root = tempProject({
-      "composer.json": `${JSON.stringify({ name: "acme/billing", require: { php: ">=7.4" } }, null, 4)}\n`,
+  it("checks a standalone package with the community standard, in a checkout below an excluded name", async () => {
+    const root = tempProject(
+      {
+        "composer.json": `${JSON.stringify({ name: "acme/billing", require: { php: ">=7.4" } }, null, 4)}\n`,
+        "../selections.json": JSON.stringify({
+          version: 1,
+          project: "php",
+          tools: ["editorconfig", "gitignore", "prettier", "php-lint", "phpcs", "phpstan"],
+          exclusions: { add: ["docs/api/"] },
+        }),
+      },
+      "build/vendor/billing",
+    );
+
+    await configra(root, "init", "--config", "../selections.json", "--install");
+
+    // A new package has no PHP files yet, which PHP_CodeSniffer 4 and PHPStan both count as a failure.
+    expectScriptsPass(root);
+
+    const style = "<?php\n\nnamespace Acme\\Billing;\n\nclass style {}\n";
+
+    writeFiles(root, {
       "src/Invoice.php":
         "<?php\n\ndeclare(strict_types=1);\n\nnamespace Acme\\Billing;\n\nfinal class Invoice\n{\n    public function total(int $amount): int\n    {\n        return $amount * 2;\n    }\n}\n",
+      "build/Generated.php": style,
+      "src/dist/Generated.php": style,
+      "docs/api/Generated.php": style,
     });
-
-    await configra(root, "init", "--project", "php", "--install");
     expectScriptsPass(root);
 
     expectFailures(root, [
+      ["lint:phpcs", "src/docs/api/style.php", style, "style.php"],
       ["lint:php-syntax", "src/Broken.php", "<?php\n\nfunction {\n", "Broken.php"],
       ["lint:phpcs", "src/Style.php", "<?php\n\nnamespace Acme\\Billing;\n\nclass style {}\n", "Style.php"],
       [

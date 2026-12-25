@@ -936,6 +936,13 @@
       "details": []
     },
     {
+      "path": "services/billing/.configra/scripts/files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Finds the files that the other generated helpers check",
+      "details": []
+    },
+    {
       "path": "services/billing/.configra/scripts/php-lint.mjs",
       "action": "create",
       "ownership": "file",

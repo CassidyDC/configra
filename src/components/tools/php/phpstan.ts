@@ -5,9 +5,10 @@
 
 import { configPath } from "../../../constants.js";
 import type { ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
-import { composerDependency, emptyContribution, indentUnit, phpExclusionPatterns } from "../shared.js";
+import { composerDependency, emptyContribution, indentUnit } from "../shared.js";
+import { phpstanPatterns } from "../../exclusions.js";
 import type { ToolDefinition } from "../types.js";
-import { fromConfigra, idleWithoutPackages, phpStandard, phpToolFile, phpToolScript } from "./shared.js";
+import { fromConfigra, idleWithoutPackages, phpStandard, phpToolFiles, phpToolScript } from "./shared.js";
 
 /**
  * Converts a version such as `8.1` to PHPStan's version ID, such as 80100.
@@ -63,7 +64,7 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
     `${unit}excludePaths:`,
     `${unit.repeat(2)}analyse:`,
     ...list(
-      phpExclusionPatterns(settings).map((pattern) => `'${pattern}'`),
+      phpstanPatterns(settings.exclusions).map((pattern) => `'${pattern}'`),
       3,
     ),
   );
@@ -71,7 +72,7 @@ function renderPhpstanConfig(settings: ResolvedSettings): string {
   // The other plugins and themes of a site hold installed npm packages, which have no symbols to scan.
   // `(?)` marks a path PHPStan skips when it doesn't exist on the machine that runs it.
   const unscanned = [
-    ...(settings.scanSiblings && settings.scanParents.length > 0 ? ["'*/node_modules/*'"] : []),
+    ...(settings.scanSiblings ? settings.scanParents.map((path) => `'${fromConfigra(path)}/*/node_modules/*'`) : []),
     ...settings.scanExcluded.map((path) => `'${fromConfigra(path)} (?)'`),
   ];
 
@@ -215,7 +216,7 @@ export const phpstanTool: ToolDefinition = {
         reason: "Project PHPStan entry file that includes .configra/phpstan.neon",
         reference: ".configra/phpstan.neon",
       },
-      { ...phpToolFile(), tool: "phpstan" },
+      ...phpToolFiles("phpstan", settings),
     );
 
     if (settings.scanParents.length > 0) {

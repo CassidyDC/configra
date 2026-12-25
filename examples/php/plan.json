@@ -49,6 +49,13 @@
       "details": []
     },
     {
+      "path": ".configra/scripts/files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Finds the files that the other generated helpers check",
+      "details": []
+    },
+    {
       "path": ".configra/scripts/php-lint.mjs",
       "action": "create",
       "ownership": "file",

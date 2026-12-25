@@ -12,13 +12,19 @@ parameters:
 		- ..
 	excludePaths:
 		analyse:
-			- '*/node_modules/*'
-			- '*/vendor/*'
-			- '*/build/*'
-			- '*/dist/*'
-			- '*/.configra/*'
-			- '*/.cache/*'
-			- '*/*.min.js'
-			- '*/*.min.css'
+			- '../node_modules/*'
+			- '../*/node_modules/*'
+			- '../vendor/*'
+			- '../*/vendor/*'
+			- '../build/*'
+			- '../*/build/*'
+			- '../dist/*'
+			- '../*/dist/*'
+			- '../.configra/*'
+			- '../*/.configra/*'
+			- '../.cache/*'
+			- '../*/.cache/*'
 		analyseAndScan:
-			- '*/node_modules/*'
+			- '../../../mu-plugins/*/node_modules/*'
+			- '../../../plugins/*/node_modules/*'
+			- '../../*/node_modules/*'

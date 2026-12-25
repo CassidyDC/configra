@@ -355,6 +355,13 @@
       "details": []
     },
     {
+      "path": "wp-content/plugins/example/.configra/scripts/files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Finds the files that the other generated helpers check",
+      "details": []
+    },
+    {
       "path": "wp-content/plugins/example/.configra/scripts/php-lint.mjs",
       "action": "create",
       "ownership": "file",
@@ -699,6 +706,13 @@
       "action": "create",
       "ownership": "file",
       "reason": "Prettier options derived from the formatting settings",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/example/.configra/scripts/files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Finds the files that the other generated helpers check",
       "details": []
     },
     {

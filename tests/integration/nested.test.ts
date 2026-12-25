@@ -356,7 +356,9 @@ describe("nested WordPress sites", () => {
     expect(neon).toContain(
       "includes:\n\t- ../vendor/szepeviktor/phpstan-wordpress/extension.neon\n\t- phpstan-scan.php\n",
     );
-    expect(neon).toContain("analyseAndScan:\n\t\t\t- '*/node_modules/*'\n");
+    expect(neon).toContain(
+      "analyseAndScan:\n\t\t\t- '../../../mu-plugins/*/node_modules/*'\n\t\t\t- '../../*/node_modules/*'\n",
+    );
     expect(scan).toContain("array( '../../mu-plugins', '..', '../../themes' )");
     expect(scan).toContain("if ( realpath( $entry ) === $self ) {");
     expect(read(root, `${brand}/.configra/phpstan-scan.php`)).toContain(
