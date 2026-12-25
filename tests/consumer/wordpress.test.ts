@@ -651,6 +651,15 @@ const standalone: Array<{ preset: string; name: string; files: Record<string, st
     preset: "wordpress-theme",
     name: "brand",
     files: {
+      // The installer loads the WordPress extension too, and PHPStan fails when it's loaded twice.
+      "composer.json": `${JSON.stringify(
+        {
+          "require-dev": { "phpstan/extension-installer": "^1.4" },
+          config: { "allow-plugins": { "phpstan/extension-installer": true } },
+        },
+        null,
+        "\t",
+      )}\n`,
       "style.css": "/*\nTheme Name: Brand\nRequires PHP: 7.4\nText Domain: brand\n*/\n\nbody {\n\tcolor: #000;\n}\n",
       "functions.php": [
         "<?php",

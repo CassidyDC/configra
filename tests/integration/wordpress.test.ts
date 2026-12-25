@@ -47,9 +47,7 @@ describe("WordPress site checks", () => {
     expect(phpcs).toContain("<file>../wp-content/themes/brand</file>");
     expect(phpcs).not.toContain("other");
     expect(phpstan).toMatch(/paths:\n\t\t- \.\.\/wp-content\/plugins\/shop\n\t\t- \.\.\/wp-content\/themes\/brand\n/);
-    expect(phpstan).toContain(
-      "includes:\n\t- ../vendor/szepeviktor/phpstan-wordpress/extension.neon\n\t- phpstan-scan.php\n",
-    );
+    expect(phpstan).toContain("includes:\n\t- phpstan-extensions.php\n\t- phpstan-scan.php\n");
     expect(phpstan).not.toContain("plugins/other");
     expect(read(root, ".configra/phpstan-scan.php")).toContain(
       "array( 'wp-content/mu-plugins', 'wp-content/plugins', 'wp-content/themes' )",
@@ -423,8 +421,8 @@ describe("custom Composer directories", () => {
     expect(code, JSON.stringify(document.diagnostics)).toBe(0);
     expect(read(root, ".gitignore").split("\n")).toContain("/lib/composer/");
     expect(read(root, ".gitignore").split("\n")).not.toContain("/vendor/");
-    expect(read(root, ".configra/phpstan.neon")).toContain(
-      "../lib/composer/szepeviktor/phpstan-wordpress/extension.neon",
+    expect(read(root, ".configra/phpstan-extensions.php")).toContain(
+      "'/../lib/composer/szepeviktor/phpstan-wordpress/extension.neon'",
     );
     expect(probes).toContain(`${join("tools", "bin", "phpcs")} -i`);
   });

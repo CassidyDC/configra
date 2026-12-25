@@ -5,8 +5,12 @@
       "hash": "11f73cc45064d27d8734c7823b906f88ca994cce43765dd6c7b77d48c85eee2d",
       "kind": "file"
     },
+    ".configra/phpstan-extensions.php": {
+      "hash": "b806768c2aa50e63800d67f1005ed5d0677b6909d7ecc2a34aeea6a8e85bb160",
+      "kind": "file"
+    },
     ".configra/phpstan.neon": {
-      "hash": "93932bb775b6ce71cccca797035ef50d212d9712ab029e6c91855dd606a84115",
+      "hash": "31f00b3ab7e876fb1cc2c3cfdaaceba20ae1b03463da161769d777ea148c5e0b",
       "kind": "file"
     },
     ".configra/pint.json": {

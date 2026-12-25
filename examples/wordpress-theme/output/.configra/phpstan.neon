@@ -1,7 +1,7 @@
 # Managed by Configra. Put your changes in phpstan.neon.dist.
 
 includes:
-	- ../vendor/szepeviktor/phpstan-wordpress/extension.neon
+	- phpstan-extensions.php
 
 parameters:
 	level: 5

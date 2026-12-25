@@ -35,6 +35,13 @@
       "details": []
     },
     {
+      "path": ".configra/phpstan-extensions.php",
+      "action": "create",
+      "ownership": "file",
+      "reason": "The PHPStan extensions that phpstan/extension-installer doesn't load",
+      "details": []
+    },
+    {
       "path": ".configra/phpstan.neon",
       "action": "create",
       "ownership": "file",

@@ -3,6 +3,7 @@
  * directory of a nested layout gets them.
  */
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,6 +21,8 @@ const application = {
   "package.json": json({ private: true, type: "module", scripts: { build: "vite build" } }),
   "vite.config.js": "import { defineConfig } from 'vite';\n\nexport default defineConfig({});\n",
 };
+
+const hasPhp = spawnSync("php", ["-v"]).status === 0;
 
 /**
  * Reads a project file.
@@ -122,12 +125,35 @@ describe("the Laravel preset", () => {
     expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
   });
 
+  it.skipIf(!hasPhp)("leaves an extension that phpstan/extension-installer loads to it", async () => {
+    const root = tempProject(application);
+
+    await succeed(root, "init", "--project", "laravel", "--add-tools", "phpstan");
+
+    const includes = (setup: string) => {
+      const code = `${setup} echo json_encode(require '.configra/phpstan-extensions.php');`;
+      const result = spawnSync("php", ["-r", code], { cwd: root, encoding: "utf8" });
+
+      return (JSON.parse(result.stdout) as { includes: string[] }).includes;
+    };
+    const installer = (names: string) =>
+      `eval('namespace PHPStan\\ExtensionInstaller; final class GeneratedConfig { const EXTENSIONS = [${names}]; }');`;
+    const larastan = [expect.stringMatching(/\/\.\.\/vendor\/larastan\/larastan\/extension\.neon$/)];
+
+    expect(includes("")).toEqual(larastan);
+    expect(includes(installer('"larastan/larastan" => []'))).toEqual([]);
+
+    // The project can tell the installer to ignore an extension.
+    expect(includes(installer('"phpstan/phpstan-strict-rules" => []'))).toEqual(larastan);
+  });
+
   it("loads Larastan with PHPStan, and runs the workflow on a PHP its tools support", async () => {
     const root = tempProject(application);
 
     await succeed(root, "init", "--project", "laravel", "--add-tools", "phpstan,github-actions,vscode");
 
-    expect(read(root, ".configra/phpstan.neon")).toContain("- ../vendor/larastan/larastan/extension.neon");
+    expect(read(root, ".configra/phpstan.neon")).toContain("- phpstan-extensions.php");
+    expect(read(root, ".configra/phpstan-extensions.php")).toContain("'/../vendor/larastan/larastan/extension.neon'");
     expect(JSON.parse(read(root, "composer.json"))).toMatchObject({
       "require-dev": { "larastan/larastan": expect.any(String) as string },
     });

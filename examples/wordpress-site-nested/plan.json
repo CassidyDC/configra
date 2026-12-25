@@ -341,6 +341,13 @@
       "details": []
     },
     {
+      "path": "wp-content/plugins/example/.configra/phpstan-extensions.php",
+      "action": "create",
+      "ownership": "file",
+      "reason": "The PHPStan extensions that phpstan/extension-installer doesn't load",
+      "details": []
+    },
+    {
       "path": "wp-content/plugins/example/.configra/phpstan-scan.php",
       "action": "create",
       "ownership": "file",
@@ -692,6 +699,13 @@
       "action": "create",
       "ownership": "file",
       "reason": "PHP_CodeSniffer rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/example/.configra/phpstan-extensions.php",
+      "action": "create",
+      "ownership": "file",
+      "reason": "The PHPStan extensions that phpstan/extension-installer doesn't load",
       "details": []
     },
     {
