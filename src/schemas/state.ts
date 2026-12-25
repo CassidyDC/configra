@@ -32,11 +32,14 @@ const settingsEntry = Type.Object(
   { additionalProperties: false },
 );
 
+/** What Configra owns in one file. */
+export const stateEntry = Type.Union([fileEntry, entryFileEntry, linesEntry, fieldsEntry, settingsEntry]);
+
 export const stateSchema = Type.Object(
   {
     version: Type.Literal(1),
     configraVersion: Type.String(),
-    files: Type.Record(Type.String(), Type.Union([fileEntry, entryFileEntry, linesEntry, fieldsEntry, settingsEntry])),
+    files: Type.Record(Type.String(), stateEntry),
     pendingComposer: Type.Optional(
       Type.Array(Type.String(), {
         description:

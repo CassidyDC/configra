@@ -54,4 +54,4 @@ Commands
   npx --no -- lefthook install  in .  (pass --install-hooks to run)
 
 Diagnostics
-  warning APPLY_PENDING_RUN: An earlier Configra run stopped before it finished. The next run that writes files adopts the files it wrote that match this plan and reports the rest as conflicts.
+  warning APPLY_PENDING_RUN: An earlier Configra run stopped before it finished. The next run that writes files picks up what it wrote and leaves your own content alone.

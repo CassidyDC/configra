@@ -7,15 +7,7 @@ import type { ChangeDetail, Contribution, JsonValue, SettingContribution } from 
 import { requirementName } from "../../platform/package-managers/python.js";
 import { documentFormat, requirementsKey } from "../documents.js";
 import { fromPointer, getAt, jsonEqual, toPointer } from "../edits.js";
-import {
-  addConflict,
-  isPending,
-  resultOf,
-  savedRetain,
-  startPlanning,
-  unwritable,
-  type PlanContext,
-} from "./context.js";
+import { addConflict, resultOf, savedRetain, startPlanning, unwritable, type PlanContext } from "./context.js";
 import { emptyDependencies } from "./dependencies.js";
 import type { ManifestPlan } from "./manifest.js";
 
@@ -263,7 +255,7 @@ export function planSettings(
     }
 
     if (setting.item !== undefined || jsonEqual(value, setting.value)) {
-      if (isOwned || isPending(context, path)) {
+      if (isOwned) {
         own(setting);
       }
 

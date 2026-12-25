@@ -46,12 +46,6 @@ export interface PlanInput {
   decisions?: Record<string, ConflictAction>;
 
   /**
-   * Paths listed in a leftover pending-run marker. Content at these paths that matches the plan is taken
-   * into ownership, because the interrupted run wrote it.
-   */
-  pending?: ReadonlySet<string>;
-
-  /**
    * Set for a nested package. The project saves its selections and its state, so the plan writes neither,
    * and its paths are relative to the package.
    */
@@ -200,13 +194,6 @@ export function decide(context: PlanContext, id: string): ConflictAction | undef
  */
 export function savedRetain(context: PlanContext, id: string): boolean {
   return context.selections.decisions[id] === "retain";
-}
-
-/**
- * Returns whether an interrupted run listed the path in its pending-run marker.
- */
-export function isPending(context: PlanContext, path: string): boolean {
-  return context.input.pending?.has(path) ?? false;
 }
 
 /**
