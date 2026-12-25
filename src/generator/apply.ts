@@ -423,12 +423,13 @@ export function orderWrites(writes: readonly FileWrite[]): FileWrite[] {
 
 /**
  * Applies the plan's writes, which lead to the given ownership state. Files written before a failure stay in
- * place, and the marker stays behind so the next run knows what this one wrote.
+ * place, and the marker stays behind so the next run knows what this one wrote. Writes that change no ownership,
+ * such as the saved selections alone, have no state, and leave the marker of an earlier run as it is.
  */
 export function applyWrites(
   snapshot: Snapshot,
   writes: readonly FileWrite[],
-  state: OwnershipState,
+  state: OwnershipState | undefined,
   files: RunFiles,
   hooks: ApplyHooks = {},
 ): ApplyResult {
@@ -482,7 +483,7 @@ export function applyWrites(
 
     removeLeftovers([...leftovers, files.marker]);
 
-    if (ordered.length > 0) {
+    if (state && ordered.length > 0) {
       // An earlier run that didn't finish stays recorded until this one does.
       const runs = [...(readPendingRuns(files.marker) ?? []), pendingRun(ordered, state)];
 
@@ -514,7 +515,9 @@ export function applyWrites(
       written.push(write.path);
     }
 
-    rmSync(files.marker, { force: true });
+    if (state) {
+      rmSync(files.marker, { force: true });
+    }
 
     return { ok: true, written, diagnostics: [] };
   } catch (error) {
