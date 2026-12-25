@@ -31,7 +31,7 @@ jobs:
           command -v shellcheck || brew install shellcheck
       - name: Install shfmt
         run: |
-          go install mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
+          GOTOOLCHAIN=auto go install mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Install sqlfluff
         run: |

@@ -7,7 +7,7 @@
 import spawn from "cross-spawn";
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
 import type { OutputDocument } from "../../src/cli/output/document.js";
@@ -68,7 +68,8 @@ function workflowCommands(text: string): Array<{ command: string[]; directory: s
   const commands: Array<{ command: string[]; directory: string }> = [];
 
   for (const line of text.split(/\r?\n/)) {
-    const command = /^\s+(?:- )?run: ([^|].*)$/.exec(line)?.[1] ?? /^\s+(go install .*)$/.exec(line)?.[1];
+    const command =
+      /^\s+(?:- )?run: ([^|].*)$/.exec(line)?.[1] ?? /^\s+(GOTOOLCHAIN=auto go install .*)$/.exec(line)?.[1];
     const directory = /^\s+working-directory: (.+)$/.exec(line)?.[1];
 
     if (command !== undefined) {
@@ -79,6 +80,29 @@ function workflowCommands(text: string): Array<{ command: string[]; directory: s
   }
 
   return commands;
+}
+
+/**
+ * Returns the environment that actions/setup-go leaves for a go.mod with an older version than the programs
+ * the workflow installs need: that Go first on the path, told not to fetch a newer one.
+ */
+function olderGo(root: string): NodeJS.ProcessEnv {
+  const { GOROOT: _root, ...environment } = process.env;
+  const result = spawn.sync("go", ["env", "GOROOT"], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...environment, GOTOOLCHAIN: "go1.24.0" },
+  });
+
+  expect(result.status, result.stderr).toBe(0);
+
+  const path = [join(result.stdout.trim(), "bin"), environment.PATH ?? environment.Path].join(delimiter);
+  const older = { ...environment, PATH: path, Path: path, GOTOOLCHAIN: "local" };
+  const version = spawn.sync("go", ["version"], { cwd: root, encoding: "utf8", env: older });
+
+  expect(version.stdout).toContain("go1.24.0");
+
+  return older;
 }
 
 describe.skipIf(skip)("repository integration consumer installs", () => {
@@ -109,7 +133,7 @@ describe.skipIf(skip)("repository integration consumer installs", () => {
 
     const document = await configra(
       root,
-      ...["init", "--config", selections, "--add-tools", "github-actions,actionlint,agents-md", "--install"],
+      ...["init", "--config", selections, "--add-tools", "github-actions,actionlint,shfmt,agents-md", "--install"],
     );
 
     expect(document.exitCode, JSON.stringify([document.diagnostics, document.phases])).toBe(0);
@@ -127,12 +151,26 @@ describe.skipIf(skip)("repository integration consumer installs", () => {
       "npm ci",
       "npm ci",
       "composer install",
-      "go install",
+      "GOTOOLCHAIN=auto go",
+      "GOTOOLCHAIN=auto go",
       "npm run",
       "npm run",
     ]);
 
+    const older = olderGo(clone);
+
     for (const { command, directory } of commands) {
+      if (command[0] === "GOTOOLCHAIN=auto") {
+        const result = spawn.sync("go", command.slice(2), {
+          cwd: join(clone, directory),
+          encoding: "utf8",
+          env: { ...older, GOTOOLCHAIN: "auto" },
+        });
+
+        expect(result.status, `${command.join(" ")}: ${result.stdout}${result.stderr}`).toBe(0);
+        continue;
+      }
+
       const [name, ...args] = command as [string, ...string[]];
       const result = exec(join(clone, directory), name, ...args);
 
