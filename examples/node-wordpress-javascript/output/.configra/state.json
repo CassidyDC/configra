@@ -74,7 +74,7 @@
     },
     "package.json": {
       "fields": {
-        "/devDependencies/@wordpress~1eslint-plugin": "^28.2.0",
+        "/devDependencies/@wordpress~1eslint-plugin": "^30.0.1",
         "/devDependencies/@wordpress~1prettier-config": "^5.2.0",
         "/devDependencies/eslint": "^10.15.0",
         "/devDependencies/lefthook": "^2.2.2",

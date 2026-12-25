@@ -90,13 +90,13 @@
     },
     "package.json": {
       "fields": {
-        "/devDependencies/@wordpress~1eslint-plugin": "^28.2.0",
+        "/devDependencies/@wordpress~1eslint-plugin": "^30.0.1",
         "/devDependencies/@wordpress~1prettier-config": "^5.2.0",
-        "/devDependencies/@wordpress~1scripts": "^37.3.0",
-        "/devDependencies/@wordpress~1stylelint-config": "^27.2.0",
+        "/devDependencies/@wordpress~1scripts": "^38.0.1",
+        "/devDependencies/@wordpress~1stylelint-config": "^28.0.1",
         "/devDependencies/eslint": "^10.15.0",
         "/devDependencies/prettier": "^3.10.1",
-        "/devDependencies/stylelint": "^17.16.0",
+        "/devDependencies/stylelint": "^18.1.0",
         "/devDependencies/stylelint-scss": "^7.5.0",
         "/devDependencies/vite": "^8.4.4",
         "/devDependencies/webpack-merge": "^6.0.1",
