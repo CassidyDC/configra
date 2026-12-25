@@ -10,11 +10,10 @@ Recorded on 2026-12-25.
 
 - Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and only its step 12, the launch gates, is open.
 - Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
-- `npm run check` passes with 790 tests.
-- The commits after `22b4f53` aren't pushed. At `22b4f53`, the consumer workflow passed in every cell, and CI passed on Linux and Windows. GitHub never assigned a runner to the three macOS cells.
-- The release candidate `c12df25` never passed its gates. Its VM run on 2026-12-16 stopped after about 16 minutes, when the session that ran it ended.
-- `c12df25` can't be the candidate anymore, because the fixes below change shipped files. Step 7 names a new one.
-- Devella's stage 6 passed against Configra `7ef77c0` at Devella's commit `d1e3c72`. It has to pass again on the new candidate.
+- `npm run check` passes with 930 tests.
+- Defects 1 to 48 are fixed, and WordPress CSS uses Stylelint 18.
+- **The release candidate is `2dcd906`**, which replaces `c12df25`. `npm run check` and `npm run test:vm` for `ubuntu`, `macos`, and `ubuntu-minimum` passed on it on 2026-12-25. Its `macos-quickstart` run, its CI and consumer workflows, and Devella's gates are still open.
+- Devella's stage 6 passed against Configra `7ef77c0` at Devella's commit `d1e3c72`. It has to pass again on `2dcd906`.
 
 ## Progress
 
@@ -22,10 +21,10 @@ Check a step when its verification passes, and add the date. The first unchecked
 
 - [x] 1. Adopt this plan (2026-12-25)
 - [x] 2. Protect the project's files
-- [ ] 3. Stop checks that pass without checking
-- [ ] 4. Fix setups that break
-- [ ] 5. Fix the smaller defects
-- [ ] 6. Move WordPress CSS to Stylelint 18
+- [x] 3. Stop checks that pass without checking (2026-12-25)
+- [x] 4. Fix setups that break (2026-12-25)
+- [x] 5. Fix the smaller defects (2026-12-25)
+- [x] 6. Move WordPress CSS to Stylelint 18 (2026-12-25)
 - [ ] 7. Pass the launch gates
 - [ ] 8. Merge into `main` (owner)
 - [ ] 9. Publish `0.1.0` (owner)
@@ -98,16 +97,19 @@ Fix [defects 17 to 24](#smaller-defects). They go in now because the gates have 
   - 2026-12-25: nothing in the generated configs has to change. They don't use the stylistic presets, whose rules were renamed. `@wordpress/stylelint-config`'s own rules are the same, and the five new ones come from `stylelint-config-recommended` 19. ESLint gains `i18n-plural-placeholder` as an error and two warnings, and `valid-sprintf` reports more. The Webpack config of `@wordpress/scripts` changed only for a custom blocks manifest path.
 - [x] Run `npm run generate:ranges` and `npm run examples:update`, and update the tests that name the old ranges, in `tests/integration/launch-additions.test.ts` and `tests/integration/updates.test.ts`.
 - [x] Remove the README's "Stylelint 17 for WordPress CSS" section, and correct any other text that says the two standards use different versions.
-- [ ] Update the README's ESLint 10 known issue if the install changes. `@wordpress/eslint-plugin` 30.0.1 still depends on the same three plugins, so the expected `npm ls` report should stay as it is.
+- [x] Update the README's ESLint 10 known issue if the install changes. `@wordpress/eslint-plugin` 30.0.1 still depends on the same three plugins, so the expected `npm ls` report should stay as it is.
+  - 2026-12-25: the report is the same in the VMs, so the README didn't change.
 
 **Verify:** in the VMs, a clean WordPress install passes npm's normal peer checks for Stylelint, the default config reports the same problems as before apart from the rules that version 28 added, and the `scss` config loads and reports a broken `.scss` file. The `wp-scripts` build cases pass.
+
+These passed in the VMs on 2026-12-25, with one difference: the reported problems were compared by reading the source of both published configs, not by linting the same files with both versions.
 
 ### 7. Pass the launch gates
 
 Do these in order, from a clean checkout, so every result belongs to one candidate commit.
 
-- [ ] **Run the recurring checks that are due**, so a range change lands before the candidate is named.
-- [ ] **Bring the quickstart up to date.** If the wizard's questions changed, update the README quickstart, `dev/scripts/quickstart.sh`, and `dev/scripts/quickstart-wizard.exp` to match.
+- [x] **Run the recurring checks that are due**, so a range change lands before the candidate is named. Done on 2026-12-25, and no range changed.
+- [x] **Bring the quickstart up to date.** If the wizard's questions changed, update the README quickstart, `dev/scripts/quickstart.sh`, and `dev/scripts/quickstart-wizard.exp` to match. Checked on 2026-12-25: the questions haven't changed since `c12df25`.
 - [ ] **Name the candidate** under [Current state](#current-state), push it, and tell Devella's agent the commit.
 - [ ] **Run Configra's gates on the candidate:** the archived plan's [test and release gates](../archive/rebuild-plan.md#test-and-release-gates), which are `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, and the CI and consumer workflows on PR #1 with every cell passing.
 - [ ] **Get Devella's stage 6 result.** Devella captures its fixtures from the candidate, runs stage 6 with `--configra-commit <candidate>`, and names the Devella commit where it passed.
