@@ -284,13 +284,15 @@ function withInheritedPython(
 
 /**
  * Builds the graph of a nested layout from the project's selections. A package's saved conflict decisions
- * are the project's decisions for paths inside it. `planned` names the packages an earlier run set up.
+ * are the project's decisions for paths inside it. `planned` names the packages an earlier run set up, and
+ * `original` is the project without what an unfinished run created, which tells the presets.
  */
 export function buildGraph(
   root: Selections,
   snapshot: Snapshot,
   repositories: readonly string[],
   planned: ReadonlySet<string> = new Set(),
+  original: Snapshot = snapshot,
 ): PackageGraph {
   const diagnostics: Diagnostic[] = [];
   const packages: PackageNode[] = [];
@@ -307,7 +309,7 @@ export function buildGraph(
     const isFrontend = wails?.frontend === relative;
     const detected = isFrontend && !planned.has(path) ? frontendSelections(directory) : undefined;
     const overrides = { ...detected, ...root.overrides[path] };
-    const found = overrides.project ?? detectPreset(snapshot, path, parent.project);
+    const found = overrides.project ?? detectPreset(original, path, parent.project);
 
     // A frontend whose files don't name a preset still runs in the app's browser window.
     const project =
