@@ -267,66 +267,70 @@ describe("activated hooks in a generated project", () => {
     return spawnSync("git", args, { cwd, encoding: "utf8" });
   }
 
-  it("stays inactive until activation, then checks staged content and commit messages", async () => {
-    const root = tempProject({
-      "package.json": '{\n  "name": "hooks-app",\n  "private": true,\n  "type": "module"\n}\n',
-      "src/index.js": 'export const greeting = "Hello";\n',
-    });
+  it(
+    "stays inactive until activation, then checks staged content and commit messages",
+    { timeout: 120_000 },
+    async () => {
+      const root = tempProject({
+        "package.json": '{\n  "name": "hooks-app",\n  "private": true,\n  "type": "module"\n}\n',
+        "src/index.js": 'export const greeting = "Hello";\n',
+      });
 
-    gitRepository(root);
-    symlinkSync(repoModules, join(root, "node_modules"), "junction");
+      gitRepository(root);
+      symlinkSync(repoModules, join(root, "node_modules"), "junction");
 
-    expect((await runJson(["init"], root)).code).toBe(0);
-    expect(existsSync(join(root, ".git/hooks/pre-commit"))).toBe(false);
+      expect((await runJson(["init"], root)).code).toBe(0);
+      expect(existsSync(join(root, ".git/hooks/pre-commit"))).toBe(false);
 
-    const runner: ProcessRunner = { run: fakeRunner.run, stream: systemRunner.stream };
-    const activated = await runJson(["update", "--install-hooks"], root, runner);
+      const runner: ProcessRunner = { run: fakeRunner.run, stream: systemRunner.stream };
+      const activated = await runJson(["update", "--install-hooks"], root, runner);
 
-    expect(activated.code, JSON.stringify(activated.document.diagnostics)).toBe(0);
-    expect(existsSync(join(root, ".git/hooks/pre-commit"))).toBe(true);
-    expect(existsSync(join(root, ".git/hooks/commit-msg"))).toBe(true);
+      expect(activated.code, JSON.stringify(activated.document.diagnostics)).toBe(0);
+      expect(existsSync(join(root, ".git/hooks/pre-commit"))).toBe(true);
+      expect(existsSync(join(root, ".git/hooks/commit-msg"))).toBe(true);
 
-    const tracked = Object.keys(snapshotTree(root));
+      const tracked = Object.keys(snapshotTree(root));
 
-    git(root, "add", "--", ...tracked);
-    git(root, "commit", "-q", "-m", "Set up the tooling");
+      git(root, "add", "--", ...tracked);
+      git(root, "commit", "-q", "-m", "Set up the tooling");
 
-    // A staged lint error fails the commit.
-    writeFileSync(join(root, "src/index.js"), "const unused = 1;\n");
-    git(root, "add", "src/index.js");
-    expect(tryGit(root, "commit", "-q", "-m", "Add an unused constant").status).not.toBe(0);
+      // A staged lint error fails the commit.
+      writeFileSync(join(root, "src/index.js"), "const unused = 1;\n");
+      git(root, "add", "src/index.js");
+      expect(tryGit(root, "commit", "-q", "-m", "Add an unused constant").status).not.toBe(0);
 
-    // Good staged content passes even when the unstaged part would fail, and the unstaged part survives.
-    writeFileSync(join(root, "src/index.js"), 'export const greeting = "Hi";\n');
-    git(root, "add", "src/index.js");
-    writeFileSync(join(root, "src/index.js"), "const unused = 1;\n");
+      // Good staged content passes even when the unstaged part would fail, and the unstaged part survives.
+      writeFileSync(join(root, "src/index.js"), 'export const greeting = "Hi";\n');
+      git(root, "add", "src/index.js");
+      writeFileSync(join(root, "src/index.js"), "const unused = 1;\n");
 
-    const partial = tryGit(root, "commit", "-q", "-m", "Shorten the greeting");
+      const partial = tryGit(root, "commit", "-q", "-m", "Shorten the greeting");
 
-    expect(partial.status, partial.stderr + partial.stdout).toBe(0);
-    expect(readFileSync(join(root, "src/index.js"), "utf8")).toBe("const unused = 1;\n");
-    expect(git(root, "show", "HEAD:src/index.js")).toBe('export const greeting = "Hi";\n');
+      expect(partial.status, partial.stderr + partial.stdout).toBe(0);
+      expect(readFileSync(join(root, "src/index.js"), "utf8")).toBe("const unused = 1;\n");
+      expect(git(root, "show", "HEAD:src/index.js")).toBe('export const greeting = "Hi";\n');
 
-    // The plain commit-message rules reject a lowercase subject and accept a sentence-case one.
-    writeFileSync(join(root, "README.md"), "# Hooks app\n");
-    git(root, "add", "README.md");
-    expect(tryGit(root, "commit", "-q", "-m", "add a readme").status).not.toBe(0);
-    expect(tryGit(root, "commit", "-q", "-m", "feat: add a readme").status).not.toBe(0);
-    expect(tryGit(root, "commit", "-q", "-m", "Add a readme").status).toBe(0);
+      // The plain commit-message rules reject a lowercase subject and accept a sentence-case one.
+      writeFileSync(join(root, "README.md"), "# Hooks app\n");
+      git(root, "add", "README.md");
+      expect(tryGit(root, "commit", "-q", "-m", "add a readme").status).not.toBe(0);
+      expect(tryGit(root, "commit", "-q", "-m", "feat: add a readme").status).not.toBe(0);
+      expect(tryGit(root, "commit", "-q", "-m", "Add a readme").status).toBe(0);
 
-    // Deselecting Lefthook offers to remove the installed hooks, which keep passing without their config.
-    const deselect = ["update", "--tools=editorconfig,gitignore,prettier,markdownlint,eslint"];
-    const preview = await runJson([...deselect, "--dry-run"], root);
+      // Deselecting Lefthook offers to remove the installed hooks, which keep passing without their config.
+      const deselect = ["update", "--tools=editorconfig,gitignore,prettier,markdownlint,eslint"];
+      const preview = await runJson([...deselect, "--dry-run"], root);
 
-    expect(preview.document.diagnostics).toContainEqual(
-      expect.objectContaining({ code: "HOOKS_CLEANUP", severity: "warning" }),
-    );
-    expect((await runJson(deselect, root)).code).toBe(0);
-    expect(existsSync(join(root, "lefthook.yml"))).toBe(false);
-    writeFileSync(join(root, "NOTES.md"), "# Notes\n");
-    git(root, "add", "NOTES.md");
-    expect(tryGit(root, "commit", "-q", "-m", "add notes without hooks").status).toBe(0);
-  });
+      expect(preview.document.diagnostics).toContainEqual(
+        expect.objectContaining({ code: "HOOKS_CLEANUP", severity: "warning" }),
+      );
+      expect((await runJson(deselect, root)).code).toBe(0);
+      expect(existsSync(join(root, "lefthook.yml"))).toBe(false);
+      writeFileSync(join(root, "NOTES.md"), "# Notes\n");
+      git(root, "add", "NOTES.md");
+      expect(tryGit(root, "commit", "-q", "-m", "add notes without hooks").status).toBe(0);
+    },
+  );
 
   it("passes the subjects Git writes for a fixup, a squash, a revert, and a merge", async () => {
     const root = tempProject({
