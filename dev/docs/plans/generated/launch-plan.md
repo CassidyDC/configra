@@ -242,8 +242,11 @@ Record each answer here with its date. Until the owner answers, work continues o
 ## Decisions
 
 - **New plan.** Decided on 2026-12-25, at the owner's request. This plan replaces the release plan's step 12 and its milestones M and N, and adds the review's defects.
-- **Fixes before the candidate.** Decided on 2026-12-25. All 24 defects are planned for `0.1.0`, because the gates have to run again either way and a fix after the release would need another one.
+- **Fixes before the candidate.** Decided on 2026-12-25. All 24 defects, and the two found while fixing them, are planned for `0.1.0`, because the gates have to run again either way and a fix after the release would need another one.
 - **Exclusions in the PHP tools.** Decided on 2026-12-25. This replaces the part of the rebuild plan's "Exclusion forms" decision that says PHP_CodeSniffer and PHPStan can't anchor a pattern to the root. Both accept patterns that leave out the directories above the project, within the limit that defect 6 records.
 - **WordPress package versions.** Decided on 2026-12-25. Only the four packages in step 6 move before `0.1.0`. Newer releases of the other shipped packages, such as `markdownlint-cli2` 0.25 and `@wordpress/build` 0.30, wait for Dependabot's first run after the merge.
 - **Programs in a dry run.** Decided on 2026-12-25. A dry run starts only programs on `PATH`. The versions in a virtual environment come from its `pyvenv.cfg` and its packages, because its interpreter sits in the project.
+- **Packages outside the project.** Decided on 2026-12-25. A package below a symbolic link or another Git repository is refused in both layouts, as a package that is one already was, even though a single layout writes nothing there.
+- **Files that keep LF.** Decided on 2026-12-25. With the `crlf` setting, `.gitattributes` and `.editorconfig` keep LF for the file types whose selected tool accepts nothing else: Go, PHP with Pint, shell scripts, and Swift.
+- **Added languages.** Decided on 2026-12-25. The saved tool list still wins when `--languages` adds a language, because the project may have left a tool out on purpose. `SELECTION_LANGUAGE_WITHOUT_TOOLS` names the default tools that are missing.
 - **npm setup after the merge.** Decided on 2026-12-25. The `npm` environment moves from the merge steps to the publishing steps, because only the release workflow uses it.
