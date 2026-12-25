@@ -48,9 +48,7 @@ export function planEntry(base: PlanContext, file: FileContribution, adoptedEntr
   const standalone = file.reference === undefined;
 
   if (previous?.kind === "entry" || standalone || current.includes(file.reference ?? "")) {
-    if (previous?.kind === "entry" || standalone) {
-      context.files[file.path] = { kind: "entry" };
-    }
+    context.files[file.path] = { kind: "entry" };
 
     if (file.reference !== undefined && !current.includes(file.reference)) {
       context.diagnostics.push({
