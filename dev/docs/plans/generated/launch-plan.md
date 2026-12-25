@@ -219,6 +219,22 @@ Found on 2026-12-25 by three independent reviews and a second check. Each one wa
   - The `STATE_INVALID` message says that deleting `state.json` lets Configra rebuild it, but the rebuilt state owns only `lefthook-project.yml`.
   - The README says Configra creates `vite-assets.php` once, but a deleted one is created again.
 
+### Found by the review of the fixes
+
+An independent review of the fixes for defects 6 to 26, on 2026-12-25, found these. Defects 27 to 36 came in with the fixes, and 37 is partly older. Fix them before step 7.
+
+- [x] **27. Selecting `api` and `packages/api` together drops one of them.** Fixed on 2026-12-25. With the workspace pattern `packages/*`, `packages/api` gets the name `api`, and the directory `api` then resolves to it. `init` sets up one of the two and says nothing, and a later `update` deletes the other's tooling.
+- [x] **28. A site that goes back to the single layout can't update.** Fixed on 2026-12-25. The nested layout saves a plugin that becomes a workspace under its name. After `update --layout single`, the user deletes the plugin's leftover `package.json`, as the note says, and `update` then stops with `SELECTION_PACKAGE_NOT_FOUND`.
+- [ ] **29. A site whose `wp-content` is its own repository is refused.** The check from defect 21 also covers the single layout, which writes nothing in the selected directories and worked before.
+- [ ] **30. An exclusion without a wildcard stops PHPStan.** A saved `_ide_helper.php` becomes the pattern `../_ide_helper.php`, which PHPStan reads as a path that must exist.
+- [ ] **31. The LF rules don't apply when the CRLF rule is already in `.gitattributes`.** New lines go to the top of the file, and Git uses the last match, so `* text=auto eol=crlf` below them wins.
+- [ ] **32. The wizard stops before it asks which plugins to check.** `init --interactive --project wordpress-site --add-tools phpstan` exits with `SELECTION_TOOL_NOTHING_TO_CHECK`.
+- [ ] **33. With the `crlf` setting, PHP_CodeSniffer and Pint ask for opposite line endings.** `.configra/phpcs.xml` still requires CRLF for the files that defect 16 keeps at LF for Pint.
+- [ ] **34. PHPStan fails when the only PHP files are dot files.** `php-tool.mjs` counts `.php-cs-fixer.dist.php` as a file to check, and PHPStan skips it.
+- [ ] **35. The staged Markdown check covers files that `lint:md` ignores.** A path that starts with `:` skips `markdownlint-cli2`'s `.gitignore` filter, so a file added with `git add --force` can block a commit.
+- [ ] **36. A comment can make Configra adopt a file that doesn't load its rules.** Any mention of `./.configra/eslint.mjs` counts as loading it.
+- [ ] **37. Repeating an interrupted run can fail or change a package's preset.** The `package.json` that the first run wrote makes the directory a workspace, so its path is refused, and makes a PHP package look like a Node.js one.
+
 ## Recurring checks
 
 Run these on schedule and at the start of step 7. A check reads registry metadata and release notes, and anything it has to install runs through `npm run test:vm`. Before step 8, land a range change on `refactor` in a commit of its own and restart step 7 if a candidate was already named. After the merge, leave it for the next release unless `0.1.0` can't ship without it.

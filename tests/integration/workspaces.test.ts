@@ -315,6 +315,56 @@ describe("npm workspaces in the nested layout", () => {
     expect(document.discovery?.packages).toEqual([api.path, "packages/shared", web.path]);
   });
 
+  it("refuses a directory with the name a selected workspace is about to get", async () => {
+    const files = {
+      "package.json": '{ "name": "acme", "private": true, "workspaces": ["packages/*"] }\n',
+      "api/composer.json": '{ "name": "acme/api" }\n',
+      "packages/api/composer.json": '{ "name": "acme/packages-api" }\n',
+    };
+    const flags = ["--package", "api", "--package", "packages/api"];
+    const fresh = await runJson(["init", "--project", "node", "--layout", "nested", ...flags], tempProject(files));
+
+    expect(fresh.code).toBe(1);
+    expect(fresh.document.diagnostics).toEqual([
+      expect.objectContaining({ code: "SELECTION_WORKSPACE_DUPLICATE", path: "packages/api" }),
+    ]);
+
+    // Adding the second package to an existing setup keeps the first one's tooling.
+    const root = tempProject(files);
+
+    expect((await runJson(["init", "--project", "node", "--layout", "nested", "--package", "api"], root)).code).toBe(0);
+    expect(codes((await runJson(["update", ...flags], root)).document)).toEqual(["SELECTION_WORKSPACE_DUPLICATE"]);
+    expect(existsSync(join(root, "api/.configra/phpcs.xml"))).toBe(true);
+
+    // A name of its own tells the workspace apart.
+    writeFileSync(join(root, "packages/api/package.json"), '{ "name": "@acme/api" }\n');
+
+    const named = await runJson(["update", "--package", "api", "--package", "@acme/api"], root);
+
+    expect(named.code, JSON.stringify(named.document.diagnostics)).toBe(0);
+    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual(["@acme/api", "api"]);
+  });
+
+  it("finds a plugin by its saved name after the single layout's cleanup removes its package.json", async () => {
+    const plugin = "wp-content/plugins/shop";
+    const root = tempProject({
+      ...siteWith({ [`${plugin}/shop.php`]: pluginFile("Shop") }),
+      "package.json": '{ "name": "acme", "private": true, "workspaces": ["wp-content/plugins/*"] }\n',
+    });
+    const nested = ["init", "--project", "wordpress-site", "--layout", "nested", "--package", plugin];
+
+    expect((await runJson(nested, root)).code).toBe(0);
+    expect((await runJson(["update", "--layout", "single"], root)).code).toBe(0);
+    rmSync(join(root, plugin, "package.json"));
+
+    const { code, document } = await runJson(["update"], root);
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(document.selections?.packages).toEqual(["shop"]);
+    expect(read(root, ".configra/phpcs.xml")).toContain(plugin);
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).document.changes).toEqual([]);
+  });
+
   it("saves the text domain and prefix the wizard asks for under the workspace's name", async () => {
     const root = tempProject({
       ...siteWith({ "wp-content/plugins/shop/shop.php": pluginFile("Shop") }),

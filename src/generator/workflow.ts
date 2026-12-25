@@ -274,12 +274,25 @@ function resolveWorkspaces(
     selections.packages.includes(entry) &&
     !snapshot.exists(entry) &&
     !registered.some((workspace) => workspace.name === entry);
-  const upcoming = nested
-    ? unregisteredWorkspaces(snapshot).filter(({ name, path }) => spelled.has(path) || isName(name))
-    : [];
+  // The single layout adds no `package.json`, but it keeps the name that the nested layout saved.
+  const upcoming = unregisteredWorkspaces(snapshot).filter(
+    ({ name, path }) => (nested && spelled.has(path)) || isName(name),
+  );
   const diagnostics: Diagnostic[] = nested ? duplicateWorkspaces([...registered, ...upcoming]) : [];
   const paths = new Map([...registered, ...upcoming].map((workspace) => [workspace.name, workspace.path]));
   const workspaces = Object.fromEntries(upcoming.map((workspace) => [workspace.path, workspace.name]));
+
+  // A selected directory whose path is the name another one is about to get can't be told apart from it.
+  for (const { name, path } of upcoming) {
+    if (name !== path && !isName(name) && selections.packages.includes(name)) {
+      diagnostics.push({
+        code: "SELECTION_WORKSPACE_DUPLICATE",
+        severity: "error",
+        path,
+        message: `${path} gets the npm workspace name ${JSON.stringify(name)}, which is also the path of another selected directory, so Configra can't tell them apart. Give ${path} a package.json with a name of its own, and select it by that name.`,
+      });
+    }
+  }
 
   for (const entry of selections.packages) {
     const path = paths.get(entry);
