@@ -259,6 +259,25 @@ export function normalizeSelections(
     diagnostics,
   ).filter((id) => !removedTools.includes(id));
 
+  // The saved tool list wins over a new language's defaults, so say which tools would check it.
+  if (input.languages !== undefined && input.tools === undefined && saved?.tools !== undefined) {
+    const known = saved.languages ?? preset.languages;
+    const missing = (language: LanguageId) =>
+      defaultTools([language], project).filter(
+        (id) => tools[id].languages.includes(language) && !toolList.includes(id) && !removedTools.includes(id),
+      );
+    const unchecked = languages.filter((language) => !known.includes(language) && missing(language).length > 0);
+    const suggested = toolIds.filter((id) => unchecked.some((language) => missing(language).includes(id)));
+
+    if (unchecked.length > 0) {
+      diagnostics.push({
+        code: "SELECTION_LANGUAGE_WITHOUT_TOOLS",
+        severity: "warning",
+        message: `The saved tool list stays as it is when a language is added, so ${new Intl.ListFormat("en").format(unchecked)} ${unchecked.length > 1 ? "don't get their" : "doesn't get its"} default tools. Pass --add-tools ${suggested.join(",")} to set them up.`,
+      });
+    }
+  }
+
   // commitlint checks Conventional Commits, so selecting it for a new setup selects that mode. Otherwise the
   // checks run through Lefthook, so they're off by default without it.
   const commitDefault = toolList.includes("commitlint")
