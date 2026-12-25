@@ -150,6 +150,22 @@ export const diskReader: ProjectReader = {
 };
 
 /**
+ * Reads what another reader does, except the given files, which it reports as missing. Paths are absolute.
+ */
+export function withoutFiles(reader: ProjectReader, hidden: ReadonlySet<string>): ProjectReader {
+  const entry = (absolute: string): SnapshotEntry =>
+    hidden.has(absolute) ? { kind: "missing" } : reader.entry(absolute);
+
+  return {
+    entry,
+    list: (absolute) => reader.list(absolute).filter(({ name }) => !hidden.has(join(absolute, name))),
+    readFile: (absolute) => (hidden.has(absolute) ? undefined : reader.readFile(absolute)),
+    isDirectory: (absolute) => reader.isDirectory(absolute),
+    findUp: (start, name) => walkUp(start, (directory) => entry(join(directory, name)).kind !== "missing"),
+  };
+}
+
+/**
  * Serves a fixed set of files from memory. Keys are absolute or relative to `root`, and a key ending in
  * `/` is an empty directory. Every directory above a key exists too.
  */

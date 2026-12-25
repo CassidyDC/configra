@@ -510,7 +510,7 @@ export function applyWrites(
 
     if (state && ordered.length > 0) {
       // An earlier run that didn't finish stays recorded until this one does.
-      const runs = [...(readPendingRuns(files.marker) ?? []), pendingRun(ordered, state)];
+      const runs = [...(readPendingRuns(files.marker) ?? []), pendingRun(ordered, state, snapshot)];
 
       writeAtomically(files.marker, serializePendingRuns(runs), undefined);
     }

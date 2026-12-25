@@ -5,12 +5,14 @@
  */
 
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
 import type { JsonValue } from "../contracts.js";
-import { normalizeProjectPath, textHash, type Snapshot } from "../platform/filesystem.js";
+import { normalizeProjectPath, Snapshot, textHash } from "../platform/filesystem.js";
 import { parseJson } from "../platform/json.js";
+import { withoutFiles } from "../platform/project.js";
 import { stateEntry, statePackages, type OwnershipState, type StateEntry } from "../schemas/state.js";
 import { documentFormat } from "./documents.js";
 import { fromPointer, getAt, jsonEqual, splitLines } from "./edits.js";
@@ -19,10 +21,17 @@ import type { FileWrite } from "./plan/context.js";
 const pendingRunSchema = Type.Object({
   configraVersion: Type.String(),
 
-  /** Each file the run writes: the hash of its new content, or null for a deletion, and what Configra owns in it. */
+  /**
+   * Each file the run writes: the hash of its new content, or null for a deletion, what Configra owns in it, and
+   * whether the run creates it.
+   */
   writes: Type.Record(
     Type.String(),
-    Type.Object({ hash: Type.Union([Type.String(), Type.Null()]), entry: Type.Optional(stateEntry) }),
+    Type.Object({
+      hash: Type.Union([Type.String(), Type.Null()]),
+      entry: Type.Optional(stateEntry),
+      created: Type.Optional(Type.Literal(true)),
+    }),
   ),
 
   /** The Composer packages the run's own composer.json changes leave to install, and the nested packages'. */
@@ -38,9 +47,9 @@ const markerSchema = Type.Object({ version: Type.Literal(1), runs: Type.Array(pe
 export type PendingRun = Static<typeof pendingRunSchema>;
 
 /**
- * Describes a run from its writes and the ownership state they lead to.
+ * Describes a run from its writes, the ownership state they lead to, and the project before the first write.
  */
-export function pendingRun(writes: readonly FileWrite[], state: OwnershipState): PendingRun {
+export function pendingRun(writes: readonly FileWrite[], state: OwnershipState, snapshot: Snapshot): PendingRun {
   const { configraVersion, pendingComposer, packages } = state;
 
   return {
@@ -51,7 +60,14 @@ export function pendingRun(writes: readonly FileWrite[], state: OwnershipState):
       writes.map(({ path, content }) => {
         const entry = state.files[path];
 
-        return [path, { hash: content === null ? null : textHash(content), ...(entry ? { entry } : {}) }];
+        return [
+          path,
+          {
+            hash: content === null ? null : textHash(content),
+            ...(entry ? { entry } : {}),
+            ...(content === null || snapshot.exists(path) ? {} : { created: true as const }),
+          },
+        ];
       }),
     ),
   };
@@ -95,6 +111,26 @@ export function readPendingRuns(marker: string): PendingRun[] | undefined {
   } catch {
     return [];
   }
+}
+
+/**
+ * Returns the project without the files that the unfinished runs created, so a repeated run detects the same
+ * workspaces and presets as the first one. A created file that has been edited since counts as the project's.
+ */
+export function beforePendingRuns(runs: readonly PendingRun[], snapshot: Snapshot): Snapshot {
+  const created = runs.flatMap(({ writes }) => Object.keys(writes).filter((path) => writes[path]?.created));
+  const unchanged = created.filter((path) => {
+    const content = snapshot.read(path);
+
+    return content !== undefined && runs.some(({ writes }) => writes[path]?.hash === textHash(content));
+  });
+
+  return unchanged.length === 0
+    ? snapshot
+    : new Snapshot(
+        snapshot.root,
+        withoutFiles(snapshot.reader, new Set(unchanged.map((path) => join(snapshot.root, path)))),
+      );
 }
 
 /**

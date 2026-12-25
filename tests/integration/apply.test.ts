@@ -422,6 +422,63 @@ describe("interrupted and concurrent runs", () => {
     await expectUpToDate(root);
   });
 
+  it.each<[string, string[], Record<string, string>]>([
+    [
+      "npm workspaces selected by path",
+      ["--project", "node", "--package", "packages/api", "--package", "packages/web"],
+      {
+        "package.json": '{ "name": "app", "private": true, "workspaces": ["packages/*"] }\n',
+        "packages/api/composer.json": '{ "name": "acme/api" }\n',
+        "packages/web/index.js": "export {};\n",
+      },
+    ],
+    [
+      "packages whose manifests name their preset",
+      ["--project", "node", "--package", "api", "--package", "jobs"],
+      {
+        "package.json": '{ "name": "app", "private": true }\n',
+        "api/composer.json": '{ "name": "acme/api" }\n',
+        "jobs/go.mod": "module example.com/jobs\n",
+      },
+    ],
+    [
+      "a package that takes the project's preset",
+      ["--project", "go", "--package", "cmd"],
+      { "go.mod": "module example.com/app\n", "cmd/main.go": "package main\n" },
+    ],
+  ])(
+    "sets up the same project when it repeats an interrupted run: %s",
+    async (_, flags, files) => {
+      const argv = ["init", "--layout", "nested", ...flags];
+      const contents = (root: string) => Object.fromEntries(listTree(root).map((path) => [path, read(root, path)]));
+      const reference = tempProject(files, "reference");
+      const completed = await runJson(argv, reference);
+
+      expect(completed.code, JSON.stringify(completed.document.diagnostics)).toBe(0);
+
+      for (const { path: failing } of completed.document.changes) {
+        const root = tempProject(files);
+        const failed = await runWithHooks(argv, root, {
+          beforeWrite: (path) => {
+            if (path === failing) {
+              throw new Error("injected failure");
+            }
+          },
+        });
+
+        expect(failed.code, failing).toBe(1);
+
+        // The saved selections come second to last, and from then on `update` finishes the run.
+        const saved = existsSync(join(root, ".configra/config.json"));
+        const repeated = await runJson(saved ? ["update"] : argv, root);
+
+        expect(repeated.code, `${failing}: ${JSON.stringify(repeated.document.diagnostics)}`).toBe(0);
+        expect(contents(root), failing).toEqual(contents(reference));
+      }
+    },
+    120_000,
+  );
+
   it("still installs the Composer packages an interrupted run declared or removed", async () => {
     const files = {
       "composer.json": '{\n    "require": {\n        "php": ">=8.2"\n    }\n}\n',

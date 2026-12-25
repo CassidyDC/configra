@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  beforePendingRuns,
   pendingRun,
   readPendingRuns,
   serializePendingRuns,
@@ -23,7 +24,7 @@ const stateOf = (files: Record<string, StateEntry>): OwnershipState => ({
  * Returns a run that was going to write one file, with what Configra would own in it.
  */
 function runOf(path: string, content: string | null, entry?: StateEntry): PendingRun {
-  return pendingRun([{ path, content }], stateOf(entry ? { [path]: entry } : {}));
+  return pendingRun([{ path, content }], stateOf(entry ? { [path]: entry } : {}), memorySnapshot({}));
 }
 
 /**
@@ -139,6 +140,7 @@ describe("ownership after an unfinished run", () => {
         content: manifest,
       })),
       planned,
+      memorySnapshot({}),
     );
 
     const after = (disk: Record<string, string>) => {
@@ -166,6 +168,27 @@ describe("ownership after an unfinished run", () => {
   it("records no state when nothing was recorded and nothing was written", () => {
     expect(withPendingRuns(undefined, [runOf("a.mjs", "new\n", file("new\n"))], memorySnapshot({}))).toBeUndefined();
     expect(withPendingRuns(undefined, [], memorySnapshot({}))).toBeUndefined();
+  });
+});
+
+describe("the project before an unfinished run", () => {
+  it("leaves out the files the run created, unless they've been edited since", () => {
+    const start = memorySnapshot({ "app/go.mod": "module app\n", "app/own.json": "{}\n" });
+    const writes = ["app/package.json", "app/own.json", "app/edited.json"].map((path) => ({ path, content: "new\n" }));
+    const run = pendingRun(writes, stateOf({}), start);
+    const before = beforePendingRuns(
+      [run],
+      memorySnapshot({
+        "app/go.mod": "module app\n",
+        "app/package.json": "new\n",
+        "app/own.json": "new\n",
+        "app/edited.json": "mine\n",
+      }),
+    );
+
+    expect(before.list("app").map(({ name }) => name)).toEqual(["edited.json", "go.mod", "own.json"]);
+    expect(before.exists("app/package.json")).toBe(false);
+    expect(before.within("app").read("edited.json")).toBe("mine\n");
   });
 });
 

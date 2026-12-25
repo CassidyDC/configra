@@ -46,7 +46,7 @@ import { installWith } from "./install.js";
 import { plannedMinimumPhp, plannedTools, preflight } from "./preflight.js";
 import { namedPackagePaths, normalizeSelections } from "./normalize.js";
 import { composerInstallerPlugin, configPath, schemaUrlFor, statePath, uvSync } from "../constants.js";
-import { readPendingRuns, withPendingRuns } from "./pending.js";
+import { beforePendingRuns, readPendingRuns, withPendingRuns } from "./pending.js";
 import { buildGraph, type PackageGraph } from "./graph.js";
 import { emptyDependencies, mergeDependencies, sortDependencies } from "./plan/dependencies.js";
 import { createPlan, type PackagePlan, type Plan } from "./plan/index.js";
@@ -989,6 +989,8 @@ export function planWorkflow(
   const pending = readPendingRuns(files.marker);
   const pendingPaths = pending && new Set(pending.flatMap((run) => Object.keys(run.writes)));
 
+  const original = beforePendingRuns(pending ?? [], snapshot);
+
   if (pending) {
     state = withPendingRuns(state, pending, snapshot);
   }
@@ -1033,7 +1035,7 @@ export function planWorkflow(
 
   if (saved?.overrides !== undefined || saved?.wordpress?.packages !== undefined) {
     const selected = args.packages ?? saved.packages ?? [];
-    const workspaces = [...registeredWorkspaces(snapshot), ...unregisteredWorkspaces(snapshot)];
+    const workspaces = [...registeredWorkspaces(original), ...unregisteredWorkspaces(original)];
     const { overrides, wordpress } = saved;
 
     saved = {
@@ -1074,7 +1076,7 @@ export function planWorkflow(
   }
 
   const resolved = resolveWorkspaces(
-    snapshot,
+    original,
     withSuggestedPackages(command, normalized.selections, args, saved, snapshot),
   );
 
@@ -1128,7 +1130,7 @@ export function planWorkflow(
 
   const graph: PackageGraph =
     detected.selections.layout === "nested"
-      ? buildGraph(detected.selections, snapshot, detected.selections.repositories, recordedPackages)
+      ? buildGraph(detected.selections, snapshot, detected.selections.repositories, recordedPackages, original)
       : { packages: [], children: [], diagnostics: [] };
 
   if (graph.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
