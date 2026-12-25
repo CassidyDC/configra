@@ -73,6 +73,15 @@ describe("exclusion entries", () => {
     ]);
   });
 
+  it("writes a name without a wildcard as a pattern for PHPStan, which requires any other path to exist", () => {
+    expect(phpstanPatterns(["_ide_helper.php", "été.php"])).toEqual([
+      "../[_]ide_helper.php",
+      "../*/_ide_helper.php",
+      "../é[t]é.php",
+      "../*/été.php",
+    ]);
+  });
+
   it("counts a directory path from the only directory a ruleset names, and matches the full path for several", () => {
     const entry = "/plugins/shop/docs/";
 
