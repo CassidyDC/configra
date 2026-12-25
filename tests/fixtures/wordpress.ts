@@ -58,7 +58,7 @@ export const devellaPackages = {
  * `wp-content/`, `wp-config.php`, and `index.php` at the root, the site's own plugin and theme starters
  * beside a third-party plugin, the marked `.gitignore` block Devella maintains, and its root files in their
  * formatted state. The starters, the `.gitignore` block, and the manifests follow Devella's templates at its
- * commit `7e1bb6f`, in the function-prefix naming style. `indent` is the indentation the site's Prettier
+ * commit `c6d3541`, in the function-prefix naming style. `indent` is the indentation the site's Prettier
  * config formats JSON with, a tab for the WordPress config.
  */
 export function devellaSite(indent = "\t"): Record<string, string> {
@@ -184,9 +184,7 @@ export function devellaSite(indent = "\t"): Record<string, string> {
       "",
     ].join("\n"),
     "composer.json": json({
-      name: "cassidydc/devella",
       description: "Local WordPress development server with DDEV.",
-      license: "MIT",
       require: { php: ">=8.4" },
       "require-dev": { "roots/wordpress": "^6.9" },
       extra: { "wordpress-install-dir": "wordpress" },
