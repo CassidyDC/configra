@@ -3,7 +3,7 @@
 //
 // Runs an npm tool that reads its arguments as globs on exactly the files it's given, so it doesn't skip a path such
 // as `app/(shop)/[id]/notes.md`. Used by the `pre-commit` hook:
-//   node .configra/scripts/staged-files.mjs <cspell|markdownlint-cli2> [options...] -- <files...>
+//   node .configra/scripts/staged-files.mjs <cspell|markdownlint-cli2|tombi> [options...] -- <files...>
 // Uses only Node.js built-ins, so it runs without Configra.
 
 import { spawnSync } from "node:child_process";
@@ -14,6 +14,9 @@ import { dirname, join } from "node:path";
 const literal = {
   cspell: (file) => `--file=${file}`,
   "markdownlint-cli2": (file) => `:${file}`,
+
+  // Tombi reads only a path with one of these four characters as a glob, and has no form for an exact path.
+  tombi: (file) => (/[*?[\]]/.test(file) ? file.replaceAll(/^-|[\\!*?[\]{}]/g, "\\$&") : file.replace(/^-/, "./-")),
 };
 
 /**
@@ -22,7 +25,9 @@ const literal = {
 export function literalArguments(tool, args) {
   const separator = args.indexOf("--");
 
-  return separator === -1 ? args : [...args.slice(0, separator), ...args.slice(separator + 1).map(literal[tool])];
+  return separator === -1
+    ? args
+    : [...args.slice(0, separator), ...args.slice(separator + 1).map((file) => literal[tool](file))];
 }
 
 /**
@@ -50,7 +55,7 @@ export function findCommand(tool, start = process.cwd()) {
  */
 export function runTool(tool, args) {
   if (!Object.hasOwn(literal, tool)) {
-    process.stderr.write(`This helper runs ${Object.keys(literal).join(" and ")}, not ${tool}.\n`);
+    process.stderr.write(`This helper runs ${Object.keys(literal).join(", ")}, not ${tool}.\n`);
 
     return 1;
   }

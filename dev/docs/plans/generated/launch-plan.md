@@ -67,7 +67,7 @@ These defects change or lose something the user wrote, or run a program the user
 
 ### 3. Stop checks that pass without checking
 
-A check that skips files and exits with 0 is worse than one that fails. Fix [defects 6 and 7](#checks-that-pass-without-checking).
+A check that skips files and exits with 0 is worse than one that fails. Fix [defects 6, 7, and 26](#checks-that-pass-without-checking).
 
 **Verify:** a consumer case installs the PHP tools in a checkout below a directory named `build`, breaks one file, and expects each PHP check to fail. A staged-file test does the same for a Markdown file below `app/(marketing)/`.
 
@@ -177,6 +177,8 @@ Found on 2026-12-25 by three independent reviews and a second check. Each one wa
   - **Also:** `src/components/tools/php/assets/php-tool.mjs` turns PHPStan's "No files found to analyse" into a pass. Let it pass only when the project has no PHP files to check.
 - [x] **7. The staged Markdown check skips some file names.** Fixed on 2026-12-25. `markdownlint-cli2` reads its arguments as globs, so a staged `app/(marketing)/NOTES.md` is reported as `Linting: 0 files` and passes. The reviewer saw the same for names that start with `#` or `!`. CSpell appears to have the same problem, from reading its source.
   - **Fix:** pass each staged file as a literal path. `markdownlint-cli2` reads an argument that starts with `:` as one, which Lefthook can't add to `{staged_files}`, so the command probably needs a generated helper.
+- [x] **26. The staged TOML checks skip some file names.** Fixed on 2026-12-25. Found by the consumer test for defect 7, on macOS. Tombi reads a path that has `*`, `?`, `[`, or `]` as a glob, so a staged `config/[id].toml` is reported as `No files linted` and passes.
+  - **Fix:** run Tombi through the helper from defect 7. Tombi has no form for an exact path, so the helper escapes the characters its globs use.
 
 ### Setups that break
 

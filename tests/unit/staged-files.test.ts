@@ -16,6 +16,9 @@ describe("staged-files.mjs", () => {
       "--file=-a.md",
       "--file=[id].md",
     ]);
+    expect(
+      literalArguments("tombi", ["lint", "--", "config/{eu}/app.toml", "-a.toml", "(eu)/[id]/{b}.toml", "-[a].toml"]),
+    ).toEqual(["lint", "config/{eu}/app.toml", "./-a.toml", "(eu)/\\[id\\]/\\{b\\}.toml", "\\-\\[a\\].toml"]);
   });
 
   it("finds the command in the nearest node_modules", () => {

@@ -54,11 +54,11 @@ pre-commit:
     tombi:
       glob:
         - "**/*.toml"
-      run: npx --no -- tombi lint -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs tombi lint -- {staged_files}
     tombi-format:
       glob:
         - "**/*.toml"
-      run: npx --no -- tombi format --check -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs tombi format --check -- {staged_files}
     cspell:
       glob:
         - "**/*.{md,mdx,js,mjs,cjs,sh,bash,sql,ps1,psm1,psd1}"
