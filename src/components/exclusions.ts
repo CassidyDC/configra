@@ -202,8 +202,8 @@ export function phpcsPatterns(entries: readonly string[], paths: readonly string
 /**
  * Translates exclusions to the patterns PHPStan matches, in which `*` also matches `/`. PHPStan resolves a
  * pattern that starts with `../` from the config in `.configra/`, so none matches a directory above the project.
- * Every pattern holds a `*`, so PHPStan reads it as a pattern instead of a path that must exist. A file-name glob
- * for another language's files is left out.
+ * PHPStan requires a path without a wildcard to exist, so a plain file name gets one of its characters in brackets.
+ * A file-name glob for another language's files is left out.
  */
 export function phpstanPatterns(entries: readonly string[]): string[] {
   return phpEntries(entries).flatMap((entry) => {
@@ -214,6 +214,11 @@ export function phpstanPatterns(entries: readonly string[]): string[] {
     const pattern = entry.endsWith("/") ? `${entry}*` : entry;
 
     // A name that starts with `*` already matches at any depth.
-    return pattern.startsWith("*") ? [`../${pattern}`] : [`../${pattern}`, `../*/${pattern}`];
+    if (pattern.startsWith("*")) {
+      return [`../${pattern}`];
+    }
+
+    // PHP compares bytes, so the character in brackets has to be an ASCII one.
+    return [`../${pattern.includes("*") ? pattern : pattern.replace(/[\w.-]/, "[$&]")}`, `../*/${pattern}`];
   });
 }
