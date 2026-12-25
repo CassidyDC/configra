@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/main.js";
 import { siteWith } from "../fixtures/wordpress.js";
-import { fakeRunner, parseDocument, runJson, tempProject } from "../helpers.js";
+import { fakeRunner, parseDocument, runJson, tempProject, writeFiles } from "../helpers.js";
 
 const isWindows = process.platform === "win32";
 
@@ -223,5 +223,25 @@ describe("package paths", () => {
 
     expect(existsSync(join(root, ".configra"))).toBe(false);
     expect(existsSync(join(outside, "api/.configra"))).toBe(false);
+  });
+
+  it("checks a plugin in the single layout when the content directory is a link or a repository of its own", async () => {
+    const shop = { "plugins/shop/shop.php": "<?php\n/*\nPlugin Name: Shop\n*/\n" };
+    const linked = tempProject(siteWith());
+    const repository = tempProject(siteWith({ "wp-content/.git/HEAD": "" }));
+
+    symlinkSync(tempProject(shop, "content"), join(linked, "wp-content"), "junction");
+    writeFiles(join(repository, "wp-content"), shop);
+
+    for (const root of [linked, repository]) {
+      const { code, document } = await runJson(
+        ["init", "--project", "wordpress-site", "--package", "wp-content/plugins/shop"],
+        root,
+      );
+
+      expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+      expect(existsSync(join(root, "wp-content/plugins/shop/package.json"))).toBe(false);
+      expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+    }
   });
 });
