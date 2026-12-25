@@ -364,6 +364,45 @@ describe("conflicts with existing content", () => {
     expect(contentOf(plan, ".gitattributes")).toBe("* text=auto eol=crlf\r\n");
   });
 
+  it("keeps LF for the files whose tools accept nothing else, with the crlf setting", () => {
+    const root = tempProject({
+      "jobs/cron/go.mod": "module example.com/cron\n",
+      "my app/run.sh": "echo hi\n",
+      ".configra/config.json": JSON.stringify({
+        version: 1,
+        project: "go",
+        layout: "nested",
+        packages: ["jobs/cron", "my app"],
+        formatting: { endOfLine: "crlf" },
+        overrides: { "my app": { project: "node", tools: ["editorconfig", "shfmt"] } },
+      }),
+    });
+    const plan = planFor(["update", "--dry-run"], root);
+
+    expect(contentOf(plan, ".gitattributes").split("\r\n")).toEqual([
+      "* text=auto eol=crlf",
+      "*.go text eol=lf",
+      "jobs/cron/**/*.go text eol=lf",
+      '"my app/**/*.bash" text eol=lf',
+      '"my app/**/*.sh" text eol=lf',
+      "",
+    ]);
+    expect(contentOf(plan, ".editorconfig")).toContain("[*.go]\r\nend_of_line = lf\r\n");
+    applyWrites(root, plan);
+    expect(spawnSync("git", ["init", "--quiet"], { cwd: root }).status).toBe(0);
+
+    const paths = ["main.go", "jobs/cron/a/b.go", "my app/run.sh", "run.sh", "README.md"];
+    const { stdout } = spawnSync("git", ["check-attr", "eol", "--", ...paths], { cwd: root, encoding: "utf8" });
+
+    expect(stdout.trim().split("\n")).toEqual([
+      "main.go: eol: lf",
+      "jobs/cron/a/b.go: eol: lf",
+      "my app/run.sh: eol: lf",
+      "run.sh: eol: crlf",
+      "README.md: eol: crlf",
+    ]);
+  });
+
   it.each([
     ["* text eol=lf", "* text eol=lf"],
     ["* -text", "* -text"],

@@ -1,5 +1,6 @@
 import { configPath } from "../../constants.js";
 import type { ResolvedSettings } from "../../contracts.js";
+import { lfOnlyExtensions } from "./gitattributes.js";
 import { emptyContribution } from "./shared.js";
 import type { ToolDefinition } from "./types.js";
 
@@ -79,6 +80,12 @@ function renderEditorConfig(settings: ResolvedSettings): string {
       "insert_final_newline = unset",
       "trim_trailing_whitespace = unset",
     );
+  }
+
+  const lfOnly = lfOnlyExtensions(settings);
+
+  if (lfOnly.length > 0) {
+    lines.push("", lfOnly.length === 1 ? `[*.${lfOnly[0]}]` : `[*.{${lfOnly.join(",")}}]`, "end_of_line = lf");
   }
 
   return `${lines.join("\n")}\n`;

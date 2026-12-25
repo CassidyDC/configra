@@ -6,7 +6,7 @@
  */
 
 import spawn from "cross-spawn";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { tempProject, writeFiles } from "../helpers.js";
@@ -87,6 +87,25 @@ describe.skipIf(skipGo)("Go preset consumer install", () => {
 
     expect(accepted.status, accepted.output).toBe(0);
     await configra(root, "update", "--dry-run", "--exit-code");
+  });
+
+  it("passes in a CRLF checkout, where Go files keep LF", async () => {
+    const root = tempProject({ "go.mod": goModule, "main.go": "package main\n\nfunc main() {}\n" });
+    const selections = join(root, "..", "selections.json");
+
+    writeFileSync(selections, JSON.stringify({ version: 1, project: "go", formatting: { endOfLine: "crlf" } }));
+    initGit(root);
+    await configra(root, "init", "--config", selections, "--install");
+    expectPass(root, "npm", "run", "format");
+    expectPass(root, "git", "add", "--all");
+    expectPass(root, "git", "commit", "-m", "Set up the checks");
+
+    // Git writes every file again with the line endings the generated .gitattributes sets.
+    expectPass(root, "git", "rm", "-r", "-q", "--cached", ".");
+    expectPass(root, "git", "reset", "-q", "--hard");
+    expect(readFileSync(join(root, "package.json"), "utf8")).toContain("\r\n");
+    expect(readFileSync(join(root, "main.go"), "utf8")).not.toContain("\r");
+    expectScriptsPass(root);
   });
 });
 

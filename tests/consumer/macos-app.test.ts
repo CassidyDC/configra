@@ -52,6 +52,9 @@ describe.skipIf(!hasSwiftFormat)("macOS app preset consumer install", () => {
     expectFailures(root, [
       ["format:check", "App/Widget.swift", badFormat, "DoNotUseSemicolons"],
       ["format:check", "App/Broken.swift", "struct {\n", "Broken.swift"],
+
+      // swift-format accepts only LF, which is why .gitattributes keeps it with the CRLF setting.
+      ["format:check", "App/Crlf.swift", "struct Crlf {\r\n    let size: Int = 1\r\n}\r\n", "Crlf.swift"],
     ]);
 
     expectPass(root, "git", "add", "--all");
