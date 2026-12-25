@@ -7,6 +7,7 @@ import type { Contribution, Diagnostic, FileContribution, JsonValue } from "../.
 import { tools } from "../../components/registry.js";
 import { getAt, toPointer } from "../edits.js";
 import { addConflict, resultOf, startPlanning, type PlanContext, type PlanResult } from "./context.js";
+import { loadsReference } from "./entries.js";
 import { parseJson } from "../../platform/json.js";
 
 /**
@@ -105,7 +106,7 @@ export function planCompeting(
     // An entry file that already loads Configra's file is the project's, even when Configra has no record of it,
     // as after the tool was removed and added back.
     const loadsConfigra = files.some(
-      (file) => file.tool === competing.tool && file.reference !== undefined && current.includes(file.reference),
+      (file) => file.tool === competing.tool && file.reference !== undefined && loadsReference(current, file.reference),
     );
 
     if (context.previous[competing.path]?.kind === "entry" || loadsConfigra) {

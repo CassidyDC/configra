@@ -15,6 +15,16 @@ import {
   type PlanResult,
 } from "./context.js";
 
+/** A comment in a JavaScript, XML, YAML, NEON, or TOML file. One inside a string follows a quote or a colon. */
+const comments = /(?<=^|[\s;,(){}[\]>])(?:\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?:\/\/|#).*)/gm;
+
+/**
+ * Returns whether an entry file loads Configra's file, and doesn't only name it in a comment.
+ */
+export function loadsReference(content: string, reference: string): boolean {
+  return content.replaceAll(comments, "").includes(reference);
+}
+
 /**
  * Plans one entry file. A tool whose existing entry file the plan adopted under another name gets none.
  */
@@ -45,12 +55,12 @@ export function planEntry(base: PlanContext, file: FileContribution, adoptedEntr
 
   // An entry file that loads nothing, such as lefthook-project.yml, which lefthook.yml extends, is the
   // project's whatever it holds, so an existing one is adopted.
-  const standalone = file.reference === undefined;
+  const loads = file.reference === undefined || loadsReference(current, file.reference);
 
-  if (previous?.kind === "entry" || standalone || current.includes(file.reference ?? "")) {
+  if (previous?.kind === "entry" || loads) {
     context.files[file.path] = { kind: "entry" };
 
-    if (file.reference !== undefined && !current.includes(file.reference)) {
+    if (file.reference !== undefined && !loads) {
       context.diagnostics.push({
         code: "ENTRY_MISSING_REFERENCE",
         severity: "warning",
