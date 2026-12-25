@@ -10,10 +10,11 @@ Recorded on 2026-12-25.
 
 - Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and only its step 12, the launch gates, is open.
 - Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
-- `npm run check` passes with 930 tests.
-- Defects 1 to 48 are fixed, and WordPress CSS uses Stylelint 18.
-- **The release candidate is `2dcd906`**, which replaces `c12df25`. `npm run check` and `npm run test:vm` for `ubuntu`, `macos`, and `ubuntu-minimum` passed on it on 2026-12-25. Its `macos-quickstart` run, its CI and consumer workflows, and Devella's gates are still open.
-- Devella's stage 6 passed against Configra `7ef77c0` at Devella's commit `d1e3c72`. It has to pass again on `2dcd906`.
+- `npm run check` passes with 931 tests.
+- Defects 1 to 49 are fixed, and WordPress CSS uses Stylelint 18.
+- **The release candidate is `ee7083e`.** Its VM runs, its CI and consumer workflows, and Devella's gates are still open.
+- The candidate before it, `2dcd906`, passed every VM run on 2026-12-25, including `macos-quickstart`, but failed CI on Windows with defect 49. It replaced `c12df25`.
+- Devella's stage 6 passed against Configra `7ef77c0` at Devella's commit `d1e3c72`. It has to pass again on `ee7083e`.
 
 ## Progress
 
