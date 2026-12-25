@@ -9,5 +9,7 @@ dist/
 .next/
 next-env.d.ts
 package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
 composer.lock
 lefthook.yml

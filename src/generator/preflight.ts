@@ -13,7 +13,7 @@ import { enclosingWorkspaceRoot, installedBinary } from "../platform/package-man
 import { findEnvironment } from "../platform/package-managers/python.js";
 import type { ProcessRunner } from "../platform/process.js";
 import { diskReader } from "../platform/project.js";
-import { checkPrerequisites } from "./discover.js";
+import { checkPrerequisites, unsupportedPackageManagers } from "./discover.js";
 import { generatedHooks } from "./activate-hooks.js";
 import type { Plan } from "./plan/index.js";
 import { parseJson } from "../platform/json.js";
@@ -24,13 +24,6 @@ import { parseJson } from "../platform/json.js";
 export interface PhaseRequest {
   install: boolean;
   installHooks: boolean;
-}
-
-/**
- * Returns the JavaScript package managers other than npm that the project uses.
- */
-export function unsupportedPackageManagers(packageManagers: readonly string[]): string[] {
-  return packageManagers.filter((manager) => manager !== "npm");
 }
 
 /**

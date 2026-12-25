@@ -29,3 +29,6 @@ lefthook.yml
 coverage/
 
 /tests/scenarios/
+
+npm-shrinkwrap.json
+pnpm-lock.yaml

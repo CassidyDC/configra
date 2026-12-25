@@ -87,6 +87,8 @@
         "/bootstrap/cache/",
         "_ide_helper*.php",
         "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
         "composer.lock",
         "lefthook.yml",
         ".github/workflows/quality.yml"

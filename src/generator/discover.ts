@@ -270,7 +270,7 @@ export function wordpressCandidates(snapshot: Snapshot, base: string): string[] 
 /**
  * Detects the JavaScript package managers whose lockfiles or `packageManager` field the project uses.
  */
-function detectPackageManagers(snapshot: Snapshot): string[] {
+export function detectPackageManagers(snapshot: Snapshot): string[] {
   const managers = new Set<string>();
 
   const lockfiles: Array<[string, string]> = [
@@ -296,6 +296,13 @@ function detectPackageManagers(snapshot: Snapshot): string[] {
   }
 
   return [...managers].sort();
+}
+
+/**
+ * Returns the JavaScript package managers other than npm that the project uses.
+ */
+export function unsupportedPackageManagers(packageManagers: readonly string[]): string[] {
+  return packageManagers.filter((manager) => manager !== "npm");
 }
 
 const scans = new WeakMap<Snapshot, Scan>();

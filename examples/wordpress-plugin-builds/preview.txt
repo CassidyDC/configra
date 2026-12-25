@@ -41,6 +41,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
             + .github/workflows/quality.yml
   create  AGENTS.md                       Guide to the project's layout, commands, and commit policy

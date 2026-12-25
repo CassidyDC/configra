@@ -264,6 +264,21 @@ describe("GitHub Actions", () => {
     expect(steps(root)).toEqual(["run: npm ci --ignore-scripts", "run: npm run lint", "run: npm run format:check"]);
   });
 
+  it("warns when the project has no lockfile that npm ci can install from", async () => {
+    const add = ["init", "--add-tools", "github-actions"];
+    const code = "PLAN_WORKFLOW_PACKAGE_MANAGER";
+    const pnpm = await succeed(tempProject({ "pnpm-lock.yaml": "lockfileVersion: '9.0'\n" }), ...add);
+
+    expect(pnpm.diagnostics).toContainEqual(expect.objectContaining({ code, severity: "warning", path: workflow }));
+
+    const both = await succeed(tempProject({ "yarn.lock": "", "package-lock.json": "{}\n" }), ...add);
+
+    expect(both.diagnostics).not.toContainEqual(expect.objectContaining({ code }));
+    expect((await succeed(tempProject({ "yarn.lock": "" }), "init")).diagnostics).not.toContainEqual(
+      expect.objectContaining({ code }),
+    );
+  });
+
   it("warns when GitHub won't run the workflow, or when there's nothing for it to run", async () => {
     const repository = tempProject({
       ".git/HEAD": "ref: refs/heads/main\n",

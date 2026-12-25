@@ -46,6 +46,8 @@ Changes
             + venv/
             + __pycache__/
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
             + lefthook.yml
             + .github/workflows/quality.yml

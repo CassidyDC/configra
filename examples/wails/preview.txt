@@ -44,6 +44,8 @@ Changes
             + /frontend/wailsjs/
             + /frontend/
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
             + lefthook.yml
             + .github/workflows/quality.yml
@@ -70,6 +72,8 @@ Changes
             + *.min.css
             + /wailsjs/
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  frontend/eslint.config.js                 Project ESLint entry file that loads .configra/eslint.mjs
   update  frontend/package.json                     Update 11 dependency declarations and 7 scripts

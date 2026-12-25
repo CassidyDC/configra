@@ -67,6 +67,8 @@
         "/frontend/wailsjs/",
         "/frontend/",
         "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
         "composer.lock",
         "lefthook.yml",
         ".github/workflows/quality.yml"
@@ -121,6 +123,8 @@
         "*.min.css",
         "/wailsjs/",
         "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
         "composer.lock"
       ]
     },

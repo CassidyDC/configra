@@ -177,6 +177,8 @@ export const prettierTool: ToolDefinition = {
       lines: [
         ...settings.exclusions,
         "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
         "composer.lock",
         ...(settings.tools.includes("lefthook") ? ["lefthook.yml"] : []),
         ...(settings.tools.includes("github-actions") ? [workflowFile] : []),

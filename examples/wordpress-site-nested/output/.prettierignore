@@ -9,5 +9,7 @@ dist/
 /wp-content/plugins/example/
 /wp-content/themes/example/
 package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
 composer.lock
 lefthook.yml

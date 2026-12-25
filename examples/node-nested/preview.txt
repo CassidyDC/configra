@@ -41,6 +41,8 @@ Changes
             + /packages/api/
             + /services/billing/
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
             + lefthook.yml
   create  apps/web/.configra/eslint.mjs                           ESLint rules for the community standard
@@ -64,6 +66,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  apps/web/eslint.config.js                               Project ESLint entry file that loads .configra/eslint.mjs
   update  apps/web/package.json                                   Update 11 dependency declarations and 7 scripts
@@ -127,6 +131,8 @@ Changes
             + *.min.css
             + /tools/gen/
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  packages/api/eslint.config.mjs                          Project ESLint entry file that loads .configra/eslint.mjs
   create  packages/api/package.json                               Add 5 dependency declarations and 7 scripts
@@ -165,6 +171,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  packages/api/tools/gen/eslint.config.mjs                Project ESLint entry file that loads .configra/eslint.mjs
   create  packages/api/tools/gen/package.json                     Add 5 dependency declarations and 6 scripts
@@ -210,6 +218,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  services/billing/composer.json                          Add 2 dependency declarations
             + require-dev.squizlabs/php_codesniffer ^4.0.4

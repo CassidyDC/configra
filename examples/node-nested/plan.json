@@ -165,6 +165,14 @@
         },
         {
           "kind": "add-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "pnpm-lock.yaml"
+        },
+        {
+          "kind": "add-line",
           "target": "composer.lock"
         },
         {
@@ -280,6 +288,14 @@
         {
           "kind": "add-line",
           "target": "package-lock.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "pnpm-lock.yaml"
         },
         {
           "kind": "add-line",
@@ -617,6 +633,14 @@
         },
         {
           "kind": "add-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "pnpm-lock.yaml"
+        },
+        {
+          "kind": "add-line",
           "target": "composer.lock"
         }
       ]
@@ -813,6 +837,14 @@
         {
           "kind": "add-line",
           "target": "package-lock.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "pnpm-lock.yaml"
         },
         {
           "kind": "add-line",
@@ -1054,6 +1086,14 @@
         {
           "kind": "add-line",
           "target": "package-lock.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "pnpm-lock.yaml"
         },
         {
           "kind": "add-line",
