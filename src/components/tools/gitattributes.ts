@@ -49,13 +49,14 @@ function quoted(pattern: string): string {
 }
 
 /**
- * Returns the lines that keep LF for those files, in the project or in a nested package's directory.
+ * Returns the lines that keep LF for those files, in the project or in a nested package's directory. They leave `text`
+ * to the rule for every file, so the project's own `-text` still wins wherever they go.
  */
 function lfOnlyRules(settings: ResolvedSettings, directory?: string): string[] {
   return ownLfOnlyExtensions(settings).map((extension) => {
     const pattern = directory === undefined ? `*.${extension}` : `${directory}/**/*.${extension}`;
 
-    return `${quoted(pattern)} text eol=lf`;
+    return `${quoted(pattern)} eol=lf`;
   });
 }
 
@@ -70,7 +71,7 @@ function packageRule(item: PackageChecks, packages: readonly PackageChecks[], pr
 
   return endOfLine === (around?.settings ?? project).formatting.endOfLine
     ? []
-    : [`${quoted(`${item.path}/**`)} text=auto eol=${endOfLine}`];
+    : [`${quoted(`${item.path}/**`)} eol=${endOfLine}`];
 }
 
 /**
