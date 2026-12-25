@@ -349,6 +349,20 @@ function withSuggestedPackages(
 }
 
 /**
+ * Returns what puts a path outside the project: a symbolic link, which Configra doesn't follow, or a Git repository
+ * of its own.
+ */
+function leavesProject(snapshot: Snapshot, path: string): "link" | "repository" | undefined {
+  const { kind } = snapshot.entry(path);
+
+  if (kind === "symlink") {
+    return "link";
+  }
+
+  return kind === "directory" && isGitBoundary(join(snapshot.root, path), snapshot.reader) ? "repository" : undefined;
+}
+
+/**
  * Validates selected plugin and theme paths against the project before resolving settings, and returns
  * them spelled the way the filesystem spells them.
  */
@@ -362,32 +376,39 @@ function validatePackages(
   ].sort();
 
   for (const path of packages) {
-    const entry = snapshot.entry(path);
+    const parts = path.split("/");
+    const outside = parts
+      .map((_, index) => parts.slice(0, index + 1).join("/"))
+      .find((parent) => leavesProject(snapshot, parent) !== undefined);
+
+    if (outside !== undefined) {
+      const linked = leavesProject(snapshot, outside) === "link";
+      const subject = outside === path ? `${path} is` : `${path} is in ${outside},`;
+
+      diagnostics.push({
+        code: linked ? "SELECTION_PACKAGE_SYMLINK" : "SELECTION_PACKAGE_OUTSIDE_PROJECT",
+        severity: "error",
+        path,
+        message: linked
+          ? `${subject} a symbolic link, and Configra doesn't follow links out of the project. Run Configra in the linked directory's own repository instead.`
+          : `${subject} its own Git repository, so it's outside this project. Run Configra there instead.`,
+      });
+
+      continue;
+    }
+
+    const { kind } = snapshot.entry(path);
 
     // Only a site checks a single file, such as a must-use plugin. A nested package is a directory.
     const site = projects[selections.project].usesPackages;
-    const isMuPluginFile = entry.kind === "file" && isPackageFile(path) && site;
+    const isMuPluginFile = kind === "file" && isPackageFile(path) && site;
 
-    if (entry.kind === "symlink") {
-      diagnostics.push({
-        code: "SELECTION_PACKAGE_SYMLINK",
-        severity: "error",
-        path,
-        message: `${path} is a symbolic link, and Configra doesn't follow links out of the project. Run Configra in the linked directory's own repository instead.`,
-      });
-    } else if (entry.kind !== "directory" && !isMuPluginFile) {
+    if (kind !== "directory" && !isMuPluginFile) {
       diagnostics.push({
         code: "SELECTION_PACKAGE_NOT_FOUND",
         severity: "error",
         path,
         message: `${path} isn't a directory${site ? " or a single-file must-use plugin" : ""} in the project.`,
-      });
-    } else if (entry.kind === "directory" && isGitBoundary(join(snapshot.root, path), snapshot.reader)) {
-      diagnostics.push({
-        code: "SELECTION_PACKAGE_OUTSIDE_PROJECT",
-        severity: "error",
-        path,
-        message: `${path} is its own Git repository, so it's outside this project. Run Configra there instead.`,
       });
     }
   }

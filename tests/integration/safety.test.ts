@@ -194,4 +194,34 @@ describe("package paths", () => {
       links: ["wp-content/plugins/linked"],
     });
   });
+
+  it("refuses a package below a symbolic link or another repository while planning", async () => {
+    const outside = tempProject({ "api/package.json": "{}\n" });
+    const root = tempProject({ "package.json": "{}\n", "vendored/.git/HEAD": "", "vendored/web/package.json": "{}\n" });
+
+    symlinkSync(outside, join(root, "linked"), "junction");
+
+    for (const [path, code, parent] of [
+      ["linked/api", "SELECTION_PACKAGE_SYMLINK", "linked"],
+      ["vendored/web", "SELECTION_PACKAGE_OUTSIDE_PROJECT", "vendored"],
+    ] as const) {
+      const args = ["init", "--project", "node", "--layout", "nested", "--package", path];
+
+      for (const flags of [["--dry-run"], []]) {
+        const { code: exitCode, document } = await runJson([...args, ...flags], root);
+
+        expect(exitCode).toBe(1);
+        expect(document.diagnostics).toEqual([
+          expect.objectContaining({
+            code,
+            path,
+            message: expect.stringContaining(`${path} is in ${parent}, `) as string,
+          }),
+        ]);
+      }
+    }
+
+    expect(existsSync(join(root, ".configra"))).toBe(false);
+    expect(existsSync(join(outside, "api/.configra"))).toBe(false);
+  });
 });
