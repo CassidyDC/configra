@@ -133,10 +133,10 @@ export function serializeJson(value: JsonValue, original?: string, newIndent = "
 }
 
 /**
- * Splits a line-based file into lines, ignoring the final newline.
+ * Splits a line-based file into lines, ignoring the final newline and a leading byte-order mark.
  */
 export function splitLines(text: string): string[] {
-  const lines = text.split(/\r?\n/);
+  const lines = (text.startsWith(byteOrderMark) ? text.slice(byteOrderMark.length) : text).split(/\r?\n/);
 
   if (lines.at(-1) === "") {
     lines.pop();
@@ -146,24 +146,50 @@ export function splitLines(text: string): string[] {
 }
 
 /**
- * Adds and removes lines in a line-based file, appending new lines in one group at the end.
+ * Where new lines go in a line-based file. In a file whose last matching line wins, lines at the start let the
+ * project's own lines override them.
  */
-export function editLines(original: string | undefined, add: readonly string[], remove: readonly string[]): string {
+export type LinePosition = "start" | "end";
+
+/**
+ * Adds and removes lines in a line-based file, adding new lines in one group at the end or the start.
+ */
+export function editLines(
+  original: string | undefined,
+  add: readonly string[],
+  remove: readonly string[],
+  position: LinePosition = "end",
+): string {
   const eol = original?.includes("\r\n") ? "\r\n" : "\n";
-  const lines = splitLines(original ?? "").filter((line) => !remove.includes(line));
+  const mark = original?.startsWith(byteOrderMark) ? byteOrderMark : "";
+  const current = splitLines(original ?? "");
+  const lines = current.filter((line) => !remove.includes(line));
   const additions = add.filter((line) => !lines.includes(line));
 
-  if (additions.length > 0 && lines.length > 0 && lines.at(-1)?.trim() !== "") {
-    lines.push("");
+  // The blank line that set off a removed first line goes with it.
+  if (remove.includes(current[0] ?? "")) {
+    while (lines[0]?.trim() === "") {
+      lines.shift();
+    }
   }
 
-  lines.push(...additions);
+  if (position === "start") {
+    const isApart = lines.length === 0 || lines[0]?.trim() === "";
+
+    lines.unshift(...additions, ...(additions.length === 0 || isApart ? [] : [""]));
+  } else {
+    if (additions.length > 0 && lines.length > 0 && lines.at(-1)?.trim() !== "") {
+      lines.push("");
+    }
+
+    lines.push(...additions);
+  }
 
   while (lines.length > 0 && lines.at(-1)?.trim() === "") {
     lines.pop();
   }
 
-  return lines.length === 0 ? "" : `${lines.join(eol)}${eol}`;
+  return lines.length === 0 ? "" : `${mark}${lines.join(eol)}${eol}`;
 }
 
 /**

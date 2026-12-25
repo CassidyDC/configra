@@ -43,4 +43,16 @@ describe("line edits", () => {
   it("preserves CRLF line endings", () => {
     expect(editLines("a\r\n", ["b"], [])).toBe("a\r\n\r\nb\r\n");
   });
+
+  it("puts lines first when they have to come before the project's own", () => {
+    expect(editLines("# mine\na\n", ["b"], [], "start")).toBe("b\n\n# mine\na\n");
+    expect(editLines("\uFEFFa\r\n", ["b"], [], "start")).toBe("\uFEFFb\r\n\r\na\r\n");
+    expect(editLines(undefined, ["b"], [], "start")).toBe("b\n");
+  });
+
+  it("leaves no blank line behind when it removes the first line", () => {
+    expect(editLines("b\n\n# mine\na\n", [], ["b"])).toBe("# mine\na\n");
+    expect(editLines("\uFEFFb\n\na\n", [], ["b"])).toBe("\uFEFFa\n");
+    expect(editLines("\na\nb\n", [], ["b"])).toBe("\na\n");
+  });
 });

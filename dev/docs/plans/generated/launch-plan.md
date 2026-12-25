@@ -158,7 +158,7 @@ Found on 2026-12-25 by three independent reviews and a second check. Each one wa
 
 ### Files and programs
 
-- [ ] **1. The `.gitattributes` rule overrides the project's own rules.** `editLines` in `src/generator/edits.ts` appends `* text=auto eol=lf`, and Git uses the last match for each attribute. An earlier `*.bat text eol=crlf`, `*.pdf binary`, or `/fixtures/** -text` stops applying, and the `git add --renormalize .` that Configra recommends then rewrites those files. `init` exits with 0 and reports no conflict.
+- [x] **1. The `.gitattributes` rule overrides the project's own rules.** Fixed on 2026-12-25. `editLines` in `src/generator/edits.ts` appends `* text=auto eol=lf`, and Git uses the last match for each attribute. An earlier `*.bat text eol=crlf`, `*.pdf binary`, or `/fixtures/** -text` stops applying, and the `git add --renormalize .` that Configra recommends then rewrites those files. `init` exits with 0 and reports no conflict.
   - **Fix:** put Configra's rule at the top of `.gitattributes`, so the project's rules win. Leave `.gitignore` and `.prettierignore` as they are. The lines Configra adds to `.gitignore` left a project's negated patterns working.
 - [ ] **2. Files that aren't UTF-8 are corrupted.** `src/platform/project.ts` decodes every file as UTF-8 and writes the result back. A UTF-16 `requirements-dev.txt`, which Windows PowerShell 5.1 creates, becomes unreadable, and a Latin-1 `.gitignore` loses its accented characters. `init` exits with 0.
   - **Fix:** decode strictly, and stop before any write with `PLAN_PATH_UNREADABLE` and a message that names the encoding problem. Keep the byte-order mark, which the edits preserve today. A file that Configra only looks at shouldn't stop the run.

@@ -71,6 +71,7 @@ export const gitattributesTool: ToolDefinition = {
       path: ".gitattributes",
       lines: [lineEndingRule(settings)],
       reason: `Check out text files with ${settings.formatting.endOfLine.toUpperCase()} line endings on every platform`,
+      position: "start",
       contradicts: (line) => contradiction(line, settings),
       notice: {
         code: "PLAN_LINE_ENDINGS_RENORMALIZE",
