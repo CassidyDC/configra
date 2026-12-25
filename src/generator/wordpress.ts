@@ -43,13 +43,22 @@ function packageName(snapshot: Snapshot, path: string): string {
 }
 
 /**
- * Normalizes a version such as `8.1`, `7.4.0`, or `>=8.0` to `major.minor`.
+ * Returns the lowest version a requirement such as `8.1`, `>=8.0`, or `^7.4|^8.0` allows, as `major.minor`, or
+ * undefined when it sets no lower limit.
  */
 function majorMinor(value: string): string | undefined {
-  const range = semver.validRange(value.trim()) ?? undefined;
-  const version = (range ? semver.minVersion(range) : null) ?? semver.coerce(value);
+  // Composer separates alternatives with one or two bars and joins conditions with commas, and its `>7.4`
+  // allows 7.4.1. An excluded version and a stability flag don't change the lowest version.
+  const constraint = value
+    .replaceAll(/(?:!=|<>)\s*[^\s,|]+/g, "")
+    .replaceAll(/@[a-z]+/gi, "")
+    .replaceAll(/>(?!=)/g, ">=")
+    .replaceAll(/\|+/g, "||")
+    .replaceAll(",", " ")
+    .trim();
+  const version = semver.validRange(constraint) === null ? semver.coerce(constraint) : semver.minVersion(constraint);
 
-  return version ? `${version.major}.${version.minor}` : undefined;
+  return version && version.major > 0 ? `${version.major}.${version.minor}` : undefined;
 }
 
 /**
