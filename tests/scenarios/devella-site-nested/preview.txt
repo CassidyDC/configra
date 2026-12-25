@@ -41,6 +41,8 @@ Changes
             + /wp-content/plugins/acme-shop/
             + /wp-content/themes/acme-theme/
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
             + lefthook.yml
   create  eslint.config.mjs                                              Project ESLint entry file that loads .configra/eslint.mjs
@@ -99,6 +101,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  wp-content/plugins/acme-shop/composer.json                     Add 5 dependency declarations
             + require-dev.squizlabs/php_codesniffer ^3.13.5
@@ -165,6 +169,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  wp-content/themes/acme-theme/composer.json                     Add 5 dependency declarations
             + require-dev.squizlabs/php_codesniffer ^3.13.5

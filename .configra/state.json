@@ -52,6 +52,8 @@
         "/tests/scenarios/",
         "coverage/",
         "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
         "composer.lock",
         "lefthook.yml"
       ]

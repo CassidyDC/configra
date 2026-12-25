@@ -8,4 +8,6 @@ dist/
 *.min.css
 /tools/gen/
 package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
 composer.lock

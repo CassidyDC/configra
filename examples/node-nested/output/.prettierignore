@@ -10,5 +10,7 @@ dist/
 /packages/api/
 /services/billing/
 package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
 composer.lock
 lefthook.yml

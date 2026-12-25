@@ -193,6 +193,15 @@ describe.concurrent("a generated project passes its own checks", () => {
     await generateAndCheck(caller, root, { version: 1, project: "node" });
   });
 
+  it("without formatting a package manager's lockfile", { timeout: 120_000 }, async () => {
+    const { caller, root } = cachedProject({
+      "npm-shrinkwrap.json": '{"name":"app","lockfileVersion":3,\n"packages":{}}\n',
+      "pnpm-lock.yaml": "lockfileVersion: '9.0'\n\n\nsettings:\n    autoInstallPeers:   true\n",
+    });
+
+    await generateAndCheck(caller, root, { version: 1, project: "node" });
+  });
+
   it("without a .gitignore", { timeout: 120_000 }, async () => {
     const { caller, root } = cachedProject({ "README.md": "# Project\n\nA sample project.\n" });
 

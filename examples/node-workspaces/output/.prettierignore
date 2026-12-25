@@ -9,5 +9,7 @@ dist/
 /packages/api/
 /packages/web/
 package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
 composer.lock
 lefthook.yml

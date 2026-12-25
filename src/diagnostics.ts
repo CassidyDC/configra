@@ -80,6 +80,8 @@ export const diagnosticCatalog = {
   PLAN_TOML_SETUP_FOUND: "The project sets up Taplo, or has Tombi settings that `tombi.toml` hides.",
   PLAN_VITE_WORDPRESS_VERSION: "The code supports a WordPress version without the script modules a Vite build needs.",
   PLAN_WORKFLOW_EMPTY: "The GitHub Actions workflow isn't generated, because no selected tool has a check to run.",
+  PLAN_WORKFLOW_PACKAGE_MANAGER:
+    "The generated workflow installs with npm, and the project uses another package manager without an npm lockfile.",
   PLAN_WORKFLOW_NOT_GIT_ROOT:
     "GitHub won't run the workflow, because the project isn't the root of its Git repository.",
   PLAN_COMPOSER_PLUGIN_DENIED: "`composer.json` denies the plugin that registers PHP_CodeSniffer standards.",

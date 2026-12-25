@@ -37,6 +37,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
             + lefthook.yml
   create  .vscode/extensions.json             Settings for the selected tools

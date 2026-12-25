@@ -40,6 +40,8 @@ Changes
             + /packages/api/
             + /packages/web/
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
             + lefthook.yml
   create  eslint.config.js                              Project ESLint entry file that loads .configra/eslint.mjs
@@ -79,6 +81,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  packages/api/eslint.config.js                 Project ESLint entry file that loads .configra/eslint.mjs
   update  packages/api/package.json                     Update 5 dependency declarations and 6 scripts
@@ -114,6 +118,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
   create  packages/web/eslint.config.js                 Project ESLint entry file that loads .configra/eslint.mjs
   update  packages/web/package.json                     Update 9 dependency declarations and 6 scripts

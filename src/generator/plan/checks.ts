@@ -13,12 +13,14 @@ import { scriptModulesVersion, supportsScriptModules, viteAssetsFile } from "../
 import { configPath, packageName, statePath } from "../../constants.js";
 import { composerDirectories } from "../../platform/package-managers/composer.js";
 import { findGitRoot } from "../../platform/git.js";
+import { detectPackageManagers, unsupportedPackageManagers } from "../discover.js";
 import type { PlanInput } from "./context.js";
 import { parseJson } from "../../platform/json.js";
 
 /**
- * Returns the diagnostics for a state file a newer release wrote, a workflow GitHub won't read, a PHP target
- * older than PHPStan supports, a WordPress version older than the Vite assets need, and Composer directories outside the project.
+ * Returns the diagnostics for a state file a newer release wrote, a workflow GitHub won't read or whose npm install
+ * can't work, a PHP target older than PHPStan supports, a WordPress version older than the Vite assets need, and
+ * Composer directories outside the project.
  */
 export function planChecks(input: PlanInput): Diagnostic[] {
   const { settings, snapshot } = input;
@@ -50,6 +52,18 @@ export function planChecks(input: PlanInput): Diagnostic[] {
       severity: "warning",
       path: workflowFile,
       message: `GitHub reads workflows only from the root of a repository, which is ${gitRoot}, so it won't run this one. Run Configra there with --cwd, or leave github-actions out of the tool list.`,
+    });
+  }
+
+  const managers = detectPackageManagers(snapshot);
+  const others = unsupportedPackageManagers(managers);
+
+  if (settings.tools.includes("github-actions") && others.length > 0 && !managers.includes("npm")) {
+    diagnostics.push({
+      code: "PLAN_WORKFLOW_PACKAGE_MANAGER",
+      severity: "warning",
+      path: workflowFile,
+      message: `This project uses ${others.join(" and ")}, and the generated workflow runs \`npm ci\`, which fails without a package-lock.json. Leave github-actions out of the tool list, and run the generated scripts from a workflow of your own.`,
     });
   }
 

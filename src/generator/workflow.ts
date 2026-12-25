@@ -37,11 +37,12 @@ import {
   registeredWorkspaces,
   suggestedPackages,
   unregisteredWorkspaces,
+  unsupportedPackageManagers,
   type PythonSetup,
 } from "./discover.js";
 import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
 import { installWith } from "./install.js";
-import { plannedMinimumPhp, plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
+import { plannedMinimumPhp, plannedTools, preflight } from "./preflight.js";
 import { normalizeSelections } from "./normalize.js";
 import { composerInstallerPlugin, configPath, schemaUrlFor, statePath, uvSync } from "../constants.js";
 import { readPendingRuns, withPendingRuns } from "./pending.js";

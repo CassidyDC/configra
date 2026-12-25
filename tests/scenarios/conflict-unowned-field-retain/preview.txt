@@ -36,6 +36,8 @@ Changes
             + *.min.js
             + *.min.css
             + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
             + composer.lock
             + lefthook.yml
   create  eslint.config.mjs                   Project ESLint entry file that loads .configra/eslint.mjs
