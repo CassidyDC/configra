@@ -3,7 +3,7 @@
 // Finds the files that the other helpers here pass to a program that can't skip excluded files itself. Uses only
 // Node.js built-ins, so it runs without Configra.
 
-import { readdirSync, statSync } from "node:fs";
+import { lstatSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 /** Command-line length to stay under. Windows limits a command line to 32,767 characters. */
@@ -35,16 +35,21 @@ export function isExcluded(path, entries) {
 
 /**
  * Lists the files under the given files and directories whose project-relative path passes `covers`, skipping
- * the excluded ones. A staged file that no longer exists is left out.
+ * the excluded ones. A staged file that no longer exists is left out, and so is a symbolic link, which can lead
+ * out of the project.
  */
 export function collectFiles(paths, entries, covers, root = process.cwd()) {
   const files = [];
 
   const visit = (absolute) => {
     const path = relative(root, absolute).split(sep).join("/") || ".";
-    const stats = statSync(absolute, { throwIfNoEntry: false });
+    const stats = path === "." ? statSync(absolute) : lstatSync(absolute, { throwIfNoEntry: false });
 
-    if (stats === undefined || (path !== "." && isExcluded(stats.isDirectory() ? `${path}/x` : path, entries))) {
+    if (stats === undefined || stats.isSymbolicLink()) {
+      return;
+    }
+
+    if (path !== "." && isExcluded(stats.isDirectory() ? `${path}/x` : path, entries)) {
       return;
     }
 

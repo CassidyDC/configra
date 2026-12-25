@@ -1,4 +1,4 @@
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -69,6 +69,18 @@ describe("php-lint helper", () => {
       "plugin/inc/b.php",
       "loader.php",
     ]);
+  });
+
+  it.skipIf(isWindows)("leaves out symbolic links, which can lead out of the project or around in a circle", () => {
+    const outside = tempProject({ "other.php": "<?php\n" }, "outside");
+    const root = tempProject({ "plugin/a.php": "<?php\n" });
+
+    symlinkSync(outside, join(root, "plugin/linked"));
+    symlinkSync(join(outside, "other.php"), join(root, "other.php"));
+    symlinkSync("..", join(root, "plugin/up"));
+
+    expect(collectFiles(["."], [], root)).toEqual(["plugin/a.php"]);
+    expect(collectFiles(["other.php", "plugin"], [], root)).toEqual(["plugin/a.php"]);
   });
 
   it("splits long file lists into batches under the command-line limit", () => {
