@@ -177,6 +177,17 @@ describe("php-tool helper", () => {
     expect(isEmptyRun("phpstan", ["analyse"], nothing.phpstan, settings, skipped)).toBe(false);
     expect(isEmptyRun("phpcs", [], nothing.phpcs, settings, skipped)).toBe(false);
 
+    // Both tools skip dot files, and PHPStan also skips dot directories below the paths it's given.
+    const dotFile = tempProject({ ".php-cs-fixer.dist.php": "<?php\n" });
+    const dotDirectory = tempProject({ ".tools/a.php": "<?php\n" });
+    const inside = { ...settings, paths: [".tools"] };
+
+    expect(isEmptyRun("phpstan", ["analyse"], nothing.phpstan, settings, dotFile)).toBe(true);
+    expect(isEmptyRun("phpcs", [], nothing.phpcs, settings, dotFile)).toBe(true);
+    expect(isEmptyRun("phpstan", ["analyse"], nothing.phpstan, settings, dotDirectory)).toBe(true);
+    expect(isEmptyRun("phpcs", [], nothing.phpcs, settings, dotDirectory)).toBe(false);
+    expect(isEmptyRun("phpstan", ["analyse"], nothing.phpstan, inside, dotDirectory)).toBe(false);
+
     // The hook passes staged files, which the project's own ruleset may exclude.
     expect(isEmptyRun("phpcs", ["--", "a.php"], nothing.phpcs, settings, skipped)).toBe(true);
     expect(isEmptyRun("phpcs", [], 'ERROR: the "X" coding standard is not installed.', settings, empty)).toBe(false);

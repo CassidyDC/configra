@@ -338,7 +338,7 @@
       "kind": "file"
     },
     "services/billing/.configra/scripts/php-tool.mjs": {
-      "hash": "acfbacf9b30d63894e625c4e5cd19fae278a5cdab9a339c72f0c2acacbd0d4ce",
+      "hash": "fbf68bc445a52d851c2d8bfa8cc1f8fb4f1e64ef1e1f90d4892f56014a4c1661",
       "kind": "file"
     },
     "services/billing/.editorconfig": {
