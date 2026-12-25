@@ -3,7 +3,7 @@
  * checked in its own directory, and installed from the project root, which holds the lockfile.
  */
 
-import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { workspacePackages, workspaceProject, workspaceSelections } from "../fixtures/nested.js";
@@ -14,6 +14,13 @@ import { recordStagedRun } from "../hooks.js";
 const { api, web, billing } = workspacePackages;
 const nested = ["init", "--project", "node", "--layout", "nested"];
 const npm = "npm install --ignore-scripts --no-audit --no-fund";
+
+/** A PHP-only directory that the root's workspace pattern covers and that has no package.json of its own. */
+const ledger = "packages/ledger";
+const ledgerFiles = {
+  [`${ledger}/composer.json`]: '{ "require": { "php": ">=8.3" } }\n',
+  [`${ledger}/src/Ledger.php`]: "<?php\n",
+};
 
 /**
  * Reads a project file.
@@ -201,6 +208,88 @@ describe("npm workspaces in the nested layout", () => {
       ".: npm",
       ".: activate-hooks",
     ]);
+  });
+
+  it("saves a directory by the name it gets once Configra adds its package.json", async () => {
+    const { root } = workspace(ledgerFiles);
+    const runner = directoryRunner(root);
+    const flags = ["--package", ledger, "--package", billing];
+    const { code, document } = await runJson([...nested, ...flags, "--install"], root, runner);
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+
+    const saved = readJson<{ packages: string[]; overrides: Record<string, unknown> }>(root, ".configra/config.json");
+
+    expect(saved.packages).toEqual(["ledger", billing]);
+    expect(saved.overrides).toMatchObject({ ledger: { project: "php" } });
+
+    // npm installs a workspace's packages from the root.
+    expect(runner.calls).not.toContain(`${ledger}: ${npm}`);
+    expect(runner.calls).toContain(`${ledger}: composer update --no-scripts --no-interaction --no-progress`);
+
+    const check = await runJson(["update", "--dry-run", "--exit-code"], root);
+
+    expect(check.code, JSON.stringify(check.document.diagnostics)).toBe(0);
+
+    // A deleted package.json doesn't make the saved name unknown.
+    rmSync(join(root, ledger, "package.json"));
+    expect((await runJson(["update", "--on-conflict", "replace"], root)).code).toBe(0);
+    expect(existsSync(join(root, ledger, "package.json"))).toBe(true);
+  });
+
+  it("finds the saved name before the directory has its package.json", async () => {
+    const { root } = workspace(ledgerFiles);
+    const run = await runTerminal(["init"], root, [accept, [ledger], accept, "save"]);
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(readJson<{ packages: string[] }>(root, ".configra/config.json").packages).toEqual(["ledger"]);
+    expect(existsSync(join(root, ledger, "package.json"))).toBe(false);
+
+    const { code, document } = await runJson(["update"], root);
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(existsSync(join(root, ledger, "package.json"))).toBe(true);
+    expect(existsSync(join(root, ledger, ".configra/phpcs.xml"))).toBe(true);
+  });
+
+  it("stops when a directory would get the name another workspace has", async () => {
+    const { root } = workspace({ ...ledgerFiles, "packages/shared/package.json": '{ "name": "ledger" }\n' });
+    const { code, document } = await runJson([...nested, "--package", ledger], root);
+
+    expect(code).toBe(1);
+    expect(codes(document)).toEqual(["SELECTION_WORKSPACE_DUPLICATE"]);
+  });
+
+  it("keeps a directory's settings when it becomes a workspace and its selection changes to the name", async () => {
+    const { root } = workspace({ ...ledgerFiles, "package.json": '{ "name": "acme", "private": true }\n' });
+    const config = join(root, "..", "selections.json");
+
+    writeFileSync(
+      config,
+      JSON.stringify({
+        ...{ version: 1, project: "node", layout: "nested", packages: [ledger] },
+        overrides: { [ledger]: { formatting: { lineWidth: 100 } } },
+      }),
+    );
+    expect((await runJson(["init", "--config", config], root)).code).toBe(0);
+
+    const before = read(root, `${ledger}/.configra/phpcs.xml`);
+    const manifest = readJson(root, "package.json");
+
+    writeFileSync(
+      join(root, "package.json"),
+      `${JSON.stringify({ ...manifest, workspaces: ["packages/*"] }, null, 2)}\n`,
+    );
+    expect(codes((await runJson(["update"], root)).document)).toEqual(["SELECTION_WORKSPACE_BY_PATH"]);
+
+    const { code, document } = await runJson(["update", "--package", "ledger"], root);
+
+    expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+    expect(codes(document)).not.toContain("SELECTION_OVERRIDE_UNUSED");
+    expect(readJson<{ overrides: unknown }>(root, ".configra/config.json").overrides).toEqual({
+      ledger: { formatting: { lineWidth: 100 }, project: "php" },
+    });
+    expect(read(root, `${ledger}/.configra/phpcs.xml`)).toBe(before);
   });
 
   it("reports the registered workspaces in a dry run", async () => {

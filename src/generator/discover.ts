@@ -102,6 +102,9 @@ interface Scan {
 
   /** The ones among them that hold a `package.json`. */
   npmManifests: string[];
+
+  /** Project-relative paths of every directory below the root that the scan read. */
+  directories: string[];
 }
 
 /**
@@ -113,6 +116,7 @@ function scanProject(root: string, reader: ProjectReader): Scan {
   const repositories: string[] = [];
   const manifests = new Set<string>();
   const npmManifests = new Set<string>();
+  const directories: string[] = [];
   const queue: Array<{ path: string; depth: number }> = [{ path: root, depth: 0 }];
   let seen = 0;
 
@@ -124,6 +128,10 @@ function scanProject(root: string, reader: ProjectReader): Scan {
     // A virtual environment can have any name, and so can a cache, such as the one Cargo builds into.
     if (entries.some((entry) => entry.name === "pyvenv.cfg" || entry.name === "CACHEDIR.TAG")) {
       continue;
+    }
+
+    if (current.depth > 0) {
+      directories.push(toProjectPath(root, current.path));
     }
 
     for (const entry of entries) {
@@ -192,6 +200,7 @@ function scanProject(root: string, reader: ProjectReader): Scan {
     repositories: repositories.sort(),
     manifests: [...manifests].filter((path) => unsupportedPathCharacter(path) === undefined).sort(),
     npmManifests: [...npmManifests].sort(),
+    directories,
   };
 }
 
@@ -312,6 +321,16 @@ function projectScan(snapshot: Snapshot): Scan {
 export function registeredWorkspaces(snapshot: Snapshot): Workspace[] {
   return matchWorkspaces(readJson(snapshot, "package.json"), projectScan(snapshot).npmManifests, (path) =>
     snapshot.exists(`${path}/package.json`) ? (readJson(snapshot, `${path}/package.json`) ?? {}) : undefined,
+  );
+}
+
+/**
+ * Lists the directories that the project's workspace patterns cover and that hold no `package.json`. Each one
+ * becomes a workspace once the nested layout adds a `package.json` to it.
+ */
+export function unregisteredWorkspaces(snapshot: Snapshot): Workspace[] {
+  return matchWorkspaces(readJson(snapshot, "package.json"), projectScan(snapshot).directories, (path) =>
+    snapshot.isDirectory(path) && !snapshot.exists(`${path}/package.json`) ? {} : undefined,
   );
 }
 
