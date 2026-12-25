@@ -2,7 +2,7 @@
  * Failures the planner doesn't expect still produce a document in the requested format.
  */
 
-import { chmodSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runCli, runJson, tempProject } from "../helpers.js";
@@ -34,6 +34,44 @@ describe("unexpected input", () => {
     } finally {
       chmodSync(join(root, ".editorconfig"), 0o644);
     }
+  });
+
+  it.each([
+    [
+      "UTF-16",
+      "requirements-dev.txt",
+      Buffer.from("\uFEFFdjango\r\n", "utf16le"),
+      ["--project", "python", "--python-installer", "pip"],
+    ],
+    ["UTF-16 without a mark", ".gitignore", Buffer.from("dist/\n", "utf16le"), ["--project", "node"]],
+    ["Latin-1", ".gitignore", Buffer.from("café/\n", "latin1"), ["--project", "node"]],
+  ])("stops before it edits a file in %s", async (_name, path, content, flags) => {
+    const root = tempProject({ "app.py": "print(1)\n" });
+
+    writeFileSync(join(root, path), content);
+
+    for (const mode of ["--dry-run", "--yes"]) {
+      const { code, document } = await runJson(["init", ...flags, mode], root);
+
+      expect(code).toBe(1);
+      expect(document.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([
+        expect.objectContaining({ code: "PLAN_PATH_UNREADABLE", path, message: expect.stringContaining("UTF-8") }),
+      ]);
+    }
+
+    expect(readFileSync(join(root, path)).equals(content)).toBe(true);
+  });
+
+  it("reads a file it doesn't edit in any encoding", async () => {
+    const root = tempProject();
+    const header = Buffer.from("<?php\n/*\n * Plugin Name: Café\n * Requires PHP: 8.1\n */\n", "latin1");
+
+    writeFileSync(join(root, "cafe.php"), header);
+
+    const { code, document } = await runJson(["init", "--project", "wordpress-plugin", "--dry-run"], root);
+
+    expect(code).toBe(0);
+    expect(document.selections?.php?.targetVersion).toBe("8.1");
   });
 
   it.each([

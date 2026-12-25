@@ -474,7 +474,7 @@ Every diagnostic in the JSON document has a stable `code`, a `severity` of `erro
 | `PLAN_MANIFEST_INVALID`                   | `package.json` or `composer.json` isn't a JSON object.                                                            |
 | `PLAN_SETTINGS_INVALID`                   | A shared settings file, such as `.vscode/settings.json`, can't take Configra's settings.                          |
 | `PLAN_PATH_NOT_A_FILE`                    | A path Configra writes is a directory or another non-file.                                                        |
-| `PLAN_PATH_UNREADABLE`                    | A path Configra reads can't be read.                                                                              |
+| `PLAN_PATH_UNREADABLE`                    | A path Configra reads can't be read, or a file it edits isn't UTF-8 text.                                         |
 | `PLAN_RETAINED_CONFIG_INCOMPATIBLE`       | A retained competing config would replace Configra's.                                                             |
 | `PLAN_ENGINES_BELOW_MINIMUM`              | `engines.node` allows a Node.js version the generated checks don't support.                                       |
 | `PLAN_PYTHON_INSTALLER_UNSELECTED`        | Configra can't tell how the project installs its Python packages, so it doesn't declare the Python tools.         |
