@@ -18,11 +18,11 @@
       "kind": "file"
     },
     ".configra/phpstan-scan.php": {
-      "hash": "5afd8d0dcfd3fe35d6c2ac90785113ed71e3538b64fb976ad03483e7739df042",
+      "hash": "3ab65ebbf79c11c50740633098702b97cbeaca20dbaf3547490cbabadb336b3a",
       "kind": "file"
     },
     ".configra/phpstan.neon": {
-      "hash": "c51570d25180b91cd76512b955f7da58aca0990eb4265bc46657ab03502f899f",
+      "hash": "2879aa7c4228d1c13287010b6ef929541d0ce6257190dd7e800e1ec291675e48",
       "kind": "file"
     },
     ".configra/prettier.mjs": {

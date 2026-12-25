@@ -73,7 +73,7 @@ A check that skips files and exits with 0 is worse than one that fails. Fix [def
 
 ### 4. Fix setups that break
 
-Each of these is an ordinary project where Configra's setup fails or the next command does. Fix [defects 8 to 16](#setups-that-break).
+Each of these is an ordinary project where Configra's setup fails or the next command does. Fix [defects 8 to 16 and 25](#setups-that-break).
 
 **Verify:** for each project shape, `init` succeeds, `update --dry-run --exit-code` then exits with 0, and the generated checks pass on clean files and fail on broken ones.
 
@@ -198,6 +198,8 @@ Found on 2026-12-25 by three independent reviews and a second check. Each one wa
   - **Fix:** keep the pending packages in the marker, with defect 3.
 - [ ] **16. Go can't pass its format check with the `crlf` setting.** The `.gitattributes` rule checks `.go` files out with CRLF, and gofmt accepts only LF. Only the reviewer reproduced this.
   - **Fix:** add `*.go text eol=lf` when Go is selected, and check whether shfmt needs the same for shell scripts.
+- [x] **25. PHPStan fails after a scanned plugin or theme is deleted.** Fixed on 2026-12-25. Found while fixing defect 9. PHPStan caches the resolved configuration by the content of the config files, and `.configra/phpstan-scan.php` lists whichever directories exist. After a run, a deleted directory stops the next one with `Path … does not exist`, and an added one isn't scanned. It was reproduced with PHPStan 2.1.42, and only a changed environment or a cleared cache helps.
+  - **Fix:** have the scan file set PHPStan's `tmpDir` too, with a directory for each set of scanned paths.
 
 ### Smaller defects
 

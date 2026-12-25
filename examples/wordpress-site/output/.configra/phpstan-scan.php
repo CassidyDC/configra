@@ -11,4 +11,11 @@ foreach ( array( 'wp-content/mu-plugins', 'wp-content/plugins', 'wp-content/them
 	}
 }
 
-return array( 'parameters' => array( 'scanDirectories' => $directories ) );
+return array(
+	'parameters' => array(
+		'scanDirectories' => $directories,
+
+		// PHPStan caches this list, so each set of directories needs its own cache.
+		'tmpDir'          => __DIR__ . '/../.cache/phpstan/' . md5( implode( ':', $directories ) ),
+	),
+);

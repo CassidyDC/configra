@@ -7,7 +7,6 @@ includes:
 parameters:
 	level: 5
 	phpVersion: 80100
-	tmpDir: ../.cache/phpstan
 	paths:
 		- ../wp-content/plugins/example
 		- ../wp-content/themes/example

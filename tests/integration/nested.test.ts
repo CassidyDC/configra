@@ -3,7 +3,8 @@
  * that inherits the site's settings, with the root running every package's checks and routing staged files.
  */
 
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fullSite, pluginFile } from "../fixtures/wordpress.js";
@@ -362,7 +363,37 @@ describe("nested WordPress sites", () => {
     expect(read(root, `${brand}/.configra/phpstan-scan.php`)).toContain(
       "array( '../../mu-plugins', '../../plugins', '..' )",
     );
+
+    // Only the scan file knows which cache fits the plugins and themes it finds.
+    expect(neon).not.toContain("tmpDir");
+    expect(scan).toContain("'/../.cache/phpstan/' . md5(");
   });
+
+  it.skipIf(spawnSync("php", ["-v"]).status !== 0)(
+    "gives PHPStan another cache when the site gains or loses a plugin",
+    async () => {
+      const root = tempProject(fullSite());
+
+      expect((await runJson([...nested, ...packages], root)).code).toBe(0);
+
+      const scan = () => {
+        const code = "echo json_encode((require '.configra/phpstan-scan.php')['parameters']);";
+        const result = spawnSync("php", ["-r", code], { cwd: join(root, shop), encoding: "utf8" });
+
+        return JSON.parse(result.stdout) as { scanDirectories: string[]; tmpDir: string };
+      };
+      const before = scan();
+
+      mkdirSync(join(root, "wp-content/plugins/late"));
+
+      const after = scan();
+
+      expect(after.scanDirectories).toHaveLength(before.scanDirectories.length + 1);
+      expect(after.tmpDir).not.toBe(before.tmpDir);
+      rmSync(join(root, "wp-content/plugins/late"), { recursive: true });
+      expect(scan()).toEqual(before);
+    },
+  );
 });
 
 describe("nested layout hooks", () => {
