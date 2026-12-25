@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { workspacePackages, workspaceProject, workspaceSelections } from "../fixtures/nested.js";
 import { pluginFile, siteWith } from "../fixtures/wordpress.js";
-import { accept, directoryRunner, runJson, runTerminal, tempProject } from "../helpers.js";
+import { accept, directoryRunner, runJson, runTerminal, tempProject, type Answer } from "../helpers.js";
 import { recordStagedRun } from "../hooks.js";
 
 const { api, web, billing } = workspacePackages;
@@ -313,6 +313,21 @@ describe("npm workspaces in the nested layout", () => {
       { name: web.name, path: web.path },
     ]);
     expect(document.discovery?.packages).toEqual([api.path, "packages/shared", web.path]);
+  });
+
+  it("saves the text domain and prefix the wizard asks for under the workspace's name", async () => {
+    const root = tempProject({
+      ...siteWith({ "wp-content/plugins/shop/shop.php": pluginFile("Shop") }),
+      "package.json": '{ "name": "acme", "private": true, "workspaces": ["wp-content/plugins/*"] }\n',
+      "wp-content/plugins/shop/package.json": '{ "name": "@acme/shop" }\n',
+    });
+    const names: Answer[] = [false, "shop-text", "acme_shop"];
+    const run = await runTerminal(["init"], root, [accept, ["@acme/shop"], "nested", accept, ...names, "save"]);
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(readJson<{ wordpress: unknown }>(root, ".configra/config.json").wordpress).toMatchObject({
+      packages: { "@acme/shop": { textDomain: "shop-text", prefix: "acme_shop" } },
+    });
   });
 
   it("offers each workspace by its name in the wizard", async () => {
