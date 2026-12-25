@@ -346,7 +346,7 @@ describe("PHP compatibility", () => {
     expect(ruleset).toContain('<config name="testVersion" value="8.1-"/>');
     expect(ruleset).toContain('<rule ref="PHPCompatibility"/>');
     expect(ruleset).toContain("<file>..</file>");
-    expect(ruleset).toContain("<exclude-pattern>*/vendor/*</exclude-pattern>");
+    expect(ruleset).toContain('<exclude-pattern type="relative">^(*/)?vendor/*</exclude-pattern>');
     expect(read(root, "php-compatibility.xml.dist")).toContain('<rule ref="./.configra/php-compatibility.xml"/>');
     expect(composer["require-dev"]).toEqual({
       "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",

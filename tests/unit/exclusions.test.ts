@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   exclusionProblem,
   ignoreGlobs,
-  phpPatterns,
+  phpcsPatterns,
+  phpstanPatterns,
   repositoryExclusion,
   userExclusion,
 } from "../../src/components/exclusions.js";
@@ -42,11 +43,48 @@ describe("exclusion entries", () => {
     expect(repositoryExclusion("packages/lib")).toBe("/packages/lib/");
   });
 
-  it("translates each form for the glob-based tools and the PHP tools", () => {
+  it("translates each form for the glob-based tools", () => {
     const entries = ["build/", "/docs/api/", "*.min.js"];
 
     expect(ignoreGlobs(entries)).toEqual(["**/build/**", "docs/api/**", "**/*.min.js"]);
-    expect(phpPatterns(entries)).toEqual(["*/build/*", "*/docs/api/*", "*/*.min.js"]);
+  });
+
+  it("anchors the PHP tools' patterns below the project, wherever it's checked out", () => {
+    const entries = ["build/", ".cache/", "/docs/api/", "*.min.js", "*.gen.php", "legacy*"];
+    const relative = (pattern: string) => ({ relative: true, pattern });
+
+    expect(phpcsPatterns(entries, ["."])).toEqual([
+      relative("^(*/)?build/*"),
+      relative(String.raw`^(*/)?\.cache/*`),
+      relative("^docs/api/*"),
+      relative(String.raw`^(*/)?[^/]{0,}\.gen\.php$`),
+      relative("^(*/)?legacy[^/]{0,}$"),
+    ]);
+
+    expect(phpstanPatterns(entries)).toEqual([
+      "../build/*",
+      "../*/build/*",
+      "../.cache/*",
+      "../*/.cache/*",
+      "../docs/api/*",
+      "../*.gen.php",
+      "../legacy*",
+      "../*/legacy*",
+    ]);
+  });
+
+  it("counts a directory path from the only directory a ruleset names, and matches the full path for several", () => {
+    const entry = "/plugins/shop/docs/";
+
+    expect(phpcsPatterns([entry], ["plugins/shop", "mu-plugins/loader.php"])).toEqual([
+      { relative: true, pattern: "^docs/*" },
+    ]);
+    expect(phpcsPatterns([entry], ["plugins/shop", "plugins/blog"])).toEqual([
+      { relative: false, pattern: "*/plugins/shop/docs/*" },
+    ]);
+    expect(phpcsPatterns(["/other/docs/"], ["plugins/shop"])).toEqual([
+      { relative: false, pattern: "*/other/docs/*" },
+    ]);
   });
 });
 

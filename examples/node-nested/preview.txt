@@ -186,6 +186,7 @@ Changes
   create  services/billing/.configra/phpcs.xml                    PHP_CodeSniffer rules for the community standard
   create  services/billing/.configra/phpstan.neon                 PHPStan level 5 analysis of the selected paths
   create  services/billing/.configra/prettier.mjs                 Prettier options derived from the formatting settings
+  create  services/billing/.configra/scripts/files.mjs            Finds the files that the other generated helpers check
   create  services/billing/.configra/scripts/php-lint.mjs         Batched PHP syntax check for the selected paths
   create  services/billing/.configra/scripts/php-tool.mjs         Runs Composer-installed PHP tools the same way on every platform
   create  services/billing/.editorconfig                          EditorConfig settings derived from the formatting settings

@@ -6,7 +6,7 @@
       "kind": "file"
     },
     ".configra/phpstan.neon": {
-      "hash": "9d2a3858236784764751844ccd1e2e6c376362cc2a3b4e8b4c72005507b97c22",
+      "hash": "93932bb775b6ce71cccca797035ef50d212d9712ab029e6c91855dd606a84115",
       "kind": "file"
     },
     ".configra/pint.json": {
@@ -21,12 +21,16 @@
       "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
       "kind": "file"
     },
+    ".configra/scripts/files.mjs": {
+      "hash": "0d0a8d3db942fcfd35f324eb8b4c0767c6a5eed7aaea742f6420ba8782778c89",
+      "kind": "file"
+    },
     ".configra/scripts/php-lint.mjs": {
       "hash": "2e6910918312ad11ad12deb50a8e79e8c4e49e44d00ff36542f66a66afc8a8a1",
       "kind": "file"
     },
     ".configra/scripts/php-tool.mjs": {
-      "hash": "5848c5942dc8461d4745a69b753ba581c9d72d8ee6f945c287113947ba050b54",
+      "hash": "26f17564762247f12cd840fc047caad731d7e68aa7bdd8a5f9e41a8fdc6b0591",
       "kind": "file"
     },
     ".editorconfig": {

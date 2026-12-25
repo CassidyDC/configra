@@ -8,7 +8,7 @@ import {
   lint,
   MAX_COMMAND_LENGTH,
 } from "../../src/components/tools/php/assets/php-lint.mjs";
-import { exitCode, phpcsMajor, toolArgs } from "../../src/components/tools/php/assets/php-tool.mjs";
+import { exitCode, isEmptyRun, phpcsMajor, toolArgs } from "../../src/components/tools/assets/php-tool.mjs";
 import { parseHeaders } from "../../src/generator/headers.js";
 import { suggestPrefix, suggestTextDomain } from "../../src/generator/wordpress.js";
 import { memorySnapshot } from "../fixtures/memory.js";
@@ -126,15 +126,15 @@ describe("php-tool helper", () => {
 
   it("reads phpcbf exit codes by PHP_CodeSniffer's major version", () => {
     // 3.x: 1 means every fixable problem was fixed.
-    expect(exitCode("phpcbf", 0, "", 3)).toBe(0);
-    expect(exitCode("phpcbf", 1, "", 3)).toBe(0);
-    expect(exitCode("phpcbf", 2, "", 3)).toBe(2);
+    expect(exitCode("phpcbf", 0, 3)).toBe(0);
+    expect(exitCode("phpcbf", 1, 3)).toBe(0);
+    expect(exitCode("phpcbf", 2, 3)).toBe(2);
 
     // 4.x: combined flags, so anything but 0 means problems remain or a fix failed.
-    expect(exitCode("phpcbf", 0, "", 4)).toBe(0);
-    expect(exitCode("phpcbf", 1, "", 4)).toBe(1);
-    expect(exitCode("phpcbf", 2, "", 4)).toBe(2);
-    expect(exitCode("phpcbf", 4, "", 4)).toBe(4);
+    expect(exitCode("phpcbf", 0, 4)).toBe(0);
+    expect(exitCode("phpcbf", 1, 4)).toBe(1);
+    expect(exitCode("phpcbf", 2, 4)).toBe(2);
+    expect(exitCode("phpcbf", 4, 4)).toBe(4);
   });
 
   it("reads the installed PHP_CodeSniffer major version from Composer's records", () => {
@@ -155,12 +155,32 @@ describe("php-tool helper", () => {
     expect(phpcsMajor(tempProject())).toBeUndefined();
   });
 
-  it("maps fixed phpcbf runs and empty PHPStan path sets to success", () => {
-    expect(exitCode("phpcbf", 1, "", 3)).toBe(0);
-    expect(exitCode("phpcbf", 2, "", 3)).toBe(2);
-    expect(exitCode("phpstan", 1, " [ERROR] No files found to analyse.")).toBe(0);
-    expect(exitCode("phpstan", 1, " [ERROR] Found 1 error")).toBe(1);
-    expect(exitCode("phpcs", 2, "")).toBe(2);
+  it("keeps every other exit code, and fails without one", () => {
+    expect(exitCode("phpcs", 2)).toBe(2);
+    expect(exitCode("phpstan", 1)).toBe(1);
+    expect(exitCode("phpstan", null)).toBe(1);
+  });
+
+  it("passes a run without files only when there are none to check", () => {
+    const settings = { paths: ["."], excluded: ["build/"] };
+    const empty = tempProject({ "build/a.php": "<?php\n", "composer.json": "{}" });
+    const skipped = tempProject({ "a.php": "<?php\n" });
+    const nothing = {
+      phpcs: "ERROR: No files were checked.\nAll specified files were excluded or did not match filtering rules.\n",
+      phpstan: " [ERROR] No files found to analyse.",
+    };
+
+    expect(isEmptyRun("phpstan", ["analyse"], nothing.phpstan, settings, empty)).toBe(true);
+    expect(isEmptyRun("phpcs", [], nothing.phpcs, settings, empty)).toBe(true);
+
+    // The settings skip a file that Configra would check, such as in a checkout below an excluded name.
+    expect(isEmptyRun("phpstan", ["analyse"], nothing.phpstan, settings, skipped)).toBe(false);
+    expect(isEmptyRun("phpcs", [], nothing.phpcs, settings, skipped)).toBe(false);
+
+    // The hook passes staged files, which the project's own ruleset may exclude.
+    expect(isEmptyRun("phpcs", ["--", "a.php"], nothing.phpcs, settings, skipped)).toBe(true);
+    expect(isEmptyRun("phpcs", [], 'ERROR: the "X" coding standard is not installed.', settings, empty)).toBe(false);
+    expect(isEmptyRun("pint", [], "", settings, empty)).toBe(false);
   });
 });
 

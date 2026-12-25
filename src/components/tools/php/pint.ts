@@ -5,7 +5,7 @@
 import type { ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
 import { composerDependency, emptyContribution, indentUnit } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
-import { phpToolFile, phpToolScript } from "./shared.js";
+import { phpToolFiles, phpToolScript } from "./shared.js";
 
 const managed = ".configra/pint.json";
 const entryFile = "pint.json";
@@ -74,7 +74,7 @@ export const pintTool: ToolDefinition = {
         reason: `Project Pint entry file that extends ${managed}`,
         reference: managed,
       },
-      { ...phpToolFile(), tool: "pint" },
+      ...phpToolFiles("pint", settings),
     );
 
     contribution.fields.push(

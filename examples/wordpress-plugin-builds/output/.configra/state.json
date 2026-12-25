@@ -6,15 +6,19 @@
       "kind": "file"
     },
     ".configra/phpcs.xml": {
-      "hash": "b83fede55a8b0885a72465a4a7ea98434fd8643b23a45bde7476a81592035183",
+      "hash": "072de5cc2db57b06d217c72bd33926ba8a9bd4ac4576bc92a5b0e7baaeee839d",
       "kind": "file"
     },
     ".configra/prettier.mjs": {
       "hash": "ccb506ca8c51633f8943471b9712ee63312a15fc604b1b76c11ed80932f17a5c",
       "kind": "file"
     },
+    ".configra/scripts/files.mjs": {
+      "hash": "0d0a8d3db942fcfd35f324eb8b4c0767c6a5eed7aaea742f6420ba8782778c89",
+      "kind": "file"
+    },
     ".configra/scripts/php-tool.mjs": {
-      "hash": "5848c5942dc8461d4745a69b753ba581c9d72d8ee6f945c287113947ba050b54",
+      "hash": "acfbacf9b30d63894e625c4e5cd19fae278a5cdab9a339c72f0c2acacbd0d4ce",
       "kind": "file"
     },
     ".configra/stylelint.mjs": {

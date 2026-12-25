@@ -4,9 +4,17 @@
 
 import { composerInstallerPlugin } from "../../../constants.js";
 import type { ManifestFieldContribution, ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
-import { composerDependency, emptyContribution, indentUnit, phpExclusionPatterns } from "../shared.js";
+import { composerDependency, emptyContribution, indentUnit } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
-import { fromConfigra, idleWithoutPackages, phpStandard, phpToolFile, phpToolScript, xml } from "./shared.js";
+import {
+  excludePatterns,
+  fromConfigra,
+  idleWithoutPackages,
+  phpStandard,
+  phpToolFiles,
+  phpToolScript,
+  xml,
+} from "./shared.js";
 
 /**
  * Renders the Configra-owned PHP_CodeSniffer ruleset. Paths are relative to `.configra/`.
@@ -24,7 +32,7 @@ function renderPhpcsRuleset(settings: ResolvedSettings): string {
     "",
     ...settings.phpPaths.map((path) => `${unit}<file>${xml(fromConfigra(path))}</file>`),
     "",
-    ...phpExclusionPatterns(settings).map((pattern) => `${unit}<exclude-pattern>${xml(pattern)}</exclude-pattern>`),
+    ...excludePatterns(settings, unit),
     "",
     `${unit}<arg name="extensions" value="php"/>`,
     `${unit}<arg value="s"/>`,
@@ -150,7 +158,7 @@ export const phpcsTool: ToolDefinition = {
         reason: "Project PHP_CodeSniffer entry file that references .configra/phpcs.xml",
         reference: "./.configra/phpcs.xml",
       },
-      phpToolFile(),
+      ...phpToolFiles("phpcs", settings),
     );
 
     const packages =

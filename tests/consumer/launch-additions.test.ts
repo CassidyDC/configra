@@ -527,7 +527,7 @@ describe.skipIf(skipPhp).concurrent("PHP compatibility consumer installs", () =>
           "",
         ].join("\n"),
       },
-      "my-shop",
+      "vendor/my-shop",
     );
 
     const document = await configra(

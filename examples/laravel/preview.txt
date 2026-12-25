@@ -15,6 +15,7 @@ Changes
   create  .configra/pint.json               Pint's Laravel preset and the paths it skips
   create  .configra/prettier.mjs            Prettier options derived from the formatting settings
   create  .configra/scripts/commit-msg.mjs  Commit-message check for plain subjects
+  create  .configra/scripts/files.mjs       Finds the files that the other generated helpers check
   create  .configra/scripts/php-lint.mjs    Batched PHP syntax check for the selected paths
   create  .configra/scripts/php-tool.mjs    Runs Composer-installed PHP tools the same way on every platform
   create  .configra/state.json              Ownership state for Configra's files, lines, and fields

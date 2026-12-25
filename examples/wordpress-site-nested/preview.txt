@@ -74,6 +74,7 @@ Changes
   create  wp-content/plugins/example/.configra/phpstan-scan.php       The content directories PHPStan scans for symbols when they exist
   create  wp-content/plugins/example/.configra/phpstan.neon           PHPStan level 5 analysis of the selected paths
   create  wp-content/plugins/example/.configra/prettier.mjs           Prettier options derived from the formatting settings
+  create  wp-content/plugins/example/.configra/scripts/files.mjs      Finds the files that the other generated helpers check
   create  wp-content/plugins/example/.configra/scripts/php-lint.mjs   Batched PHP syntax check for the selected paths
   create  wp-content/plugins/example/.configra/scripts/php-tool.mjs   Runs Composer-installed PHP tools the same way on every platform
   create  wp-content/plugins/example/.configra/stylelint.mjs          Stylelint rules for the wordpress standard
@@ -138,6 +139,7 @@ Changes
   create  wp-content/themes/example/.configra/phpstan-scan.php        The content directories PHPStan scans for symbols when they exist
   create  wp-content/themes/example/.configra/phpstan.neon            PHPStan level 5 analysis of the selected paths
   create  wp-content/themes/example/.configra/prettier.mjs            Prettier options derived from the formatting settings
+  create  wp-content/themes/example/.configra/scripts/files.mjs       Finds the files that the other generated helpers check
   create  wp-content/themes/example/.configra/scripts/php-lint.mjs    Batched PHP syntax check for the selected paths
   create  wp-content/themes/example/.configra/scripts/php-tool.mjs    Runs Composer-installed PHP tools the same way on every platform
   create  wp-content/themes/example/.configra/stylelint.mjs           Stylelint rules for the wordpress standard

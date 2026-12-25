@@ -14,6 +14,7 @@ Changes
   create  .configra/eslint.mjs            ESLint rules for the wordpress standard
   create  .configra/phpcs.xml             PHP_CodeSniffer rules for the wordpress standard
   create  .configra/prettier.mjs          Prettier options derived from the formatting settings
+  create  .configra/scripts/files.mjs     Finds the files that the other generated helpers check
   create  .configra/scripts/php-tool.mjs  Runs Composer-installed PHP tools the same way on every platform
   create  .configra/state.json            Ownership state for Configra's files, lines, and fields
   create  .configra/stylelint.mjs         Stylelint rules for the wordpress standard

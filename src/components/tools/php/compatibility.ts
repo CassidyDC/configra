@@ -5,9 +5,17 @@
 
 import { composerInstallerPlugin } from "../../../constants.js";
 import type { ManifestFieldContribution, ResolvedCheck, ResolvedSettings } from "../../../contracts.js";
-import { composerDependency, emptyContribution, indentUnit, phpExclusionPatterns } from "../shared.js";
+import { composerDependency, emptyContribution, indentUnit } from "../shared.js";
 import type { ToolDefinition } from "../types.js";
-import { fromConfigra, idleWithoutPackages, phpStandard, phpToolFile, phpToolScript, xml } from "./shared.js";
+import {
+  excludePatterns,
+  fromConfigra,
+  idleWithoutPackages,
+  phpStandard,
+  phpToolFiles,
+  phpToolScript,
+  xml,
+} from "./shared.js";
 
 /** The project-owned ruleset the check runs, which references the one Configra manages. */
 const entryFile = "php-compatibility.xml.dist";
@@ -40,7 +48,7 @@ function renderRuleset(settings: ResolvedSettings): string {
     "",
     ...settings.phpPaths.map((path) => `${unit}<file>${xml(fromConfigra(path))}</file>`),
     "",
-    ...phpExclusionPatterns(settings).map((pattern) => `${unit}<exclude-pattern>${xml(pattern)}</exclude-pattern>`),
+    ...excludePatterns(settings, unit),
     "",
     `${unit}<arg name="extensions" value="php"/>`,
     `${unit}<arg value="s"/>`,
@@ -127,7 +135,7 @@ export const phpCompatibilityTool: ToolDefinition = {
         reason: `Project PHP compatibility entry file that references ${managedFile}`,
         reference: `./${managedFile}`,
       },
-      { ...phpToolFile(), tool: "php-compatibility" },
+      ...phpToolFiles("php-compatibility", settings),
     );
 
     contribution.fields.push(
