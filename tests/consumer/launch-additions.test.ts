@@ -289,7 +289,7 @@ describe.concurrent("launch additions consumer installs", () => {
 
     expect(removed.exitCode, JSON.stringify(removed.diagnostics)).toBe(0);
     expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain(
-      'run: node .configra/scripts/commit-msg.mjs --mode conventional "{1}"',
+      "run: node .configra/scripts/commit-msg.mjs --mode conventional '{1}'",
     );
     expect(git(root, "add", "-A").status).toBe(0);
     expect(commit("Use the generated script").status).not.toBe(0);
