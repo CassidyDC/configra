@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { pluginFile, siteWith } from "../fixtures/wordpress.js";
 import {
   accept,
   canceled,
@@ -388,6 +389,65 @@ describe("setup wizard", () => {
     expect(run.code, run.stdout + run.stderr).toBe(0);
     expect(run.stdout).toContain("No changes. Everything is up to date.");
     expect(tree(root)).toEqual(before);
+  });
+
+  it("keeps the saved selections when a selected plugin was deleted, and names it", async () => {
+    const shop = "wp-content/plugins/shop";
+    const other = "wp-content/plugins/other";
+    const root = tempProject(
+      siteWith({ [`${shop}/shop.php`]: pluginFile("Shop"), [`${other}/o.php`]: pluginFile("Other") }),
+    );
+    const flags = ["--package", shop, "--package", other, "--languages", "php", "--commit-messages", "conventional"];
+    const config = () =>
+      JSON.parse(readFileSync(join(root, ".configra/config.json"), "utf8")) as {
+        packages: string[];
+        wordpress: { packages: Record<string, unknown> };
+      };
+
+    expect(
+      (await runJson(["init", "--project", "wordpress-site", ...flags, "--tools", "phpcs,lefthook"], root)).code,
+    ).toBe(0);
+
+    const before = config();
+
+    rmSync(join(root, other), { recursive: true });
+
+    const run = await runTerminal(["update", "--interactive"], root, Array<typeof accept>(6).fill(accept));
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(run.notes.some((note) => note.includes(`${other} isn't a directory`))).toBe(true);
+    expect(config()).toEqual({
+      ...before,
+      packages: [shop],
+      wordpress: { ...before.wordpress, packages: { [shop]: before.wordpress.packages[shop] } },
+    });
+  });
+
+  it("stops on an invalid flag instead of asking about the defaults", async () => {
+    const root = tempProject();
+
+    expect((await runJson(["init", "--languages", "typescript"], root)).code).toBe(0);
+
+    const before = tree(root);
+    const run = await runTerminal(["update", "--interactive", "--tools", "eslnt", "--ui", "react"], root, []);
+
+    expect(run.code).toBe(1);
+    expect(run.asked).toEqual([]);
+    expect(run.stderr).toContain("eslnt");
+    expect(tree(root)).toEqual(before);
+  });
+
+  it("starts from the flags when it detects the preset", async () => {
+    const root = tempProject({ "shop.php": pluginFile("Shop") });
+    const flags = ["--interactive", "--add-tools", "cspell", "--commit-messages", "off"];
+    const run = await runTerminal(["init", ...flags], root, Array<typeof accept>(4).fill(accept));
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(JSON.parse(readFileSync(join(root, ".configra/config.json"), "utf8"))).toMatchObject({
+      project: "wordpress-plugin",
+      tools: expect.arrayContaining(["cspell"]) as string[],
+      commitMessages: "off",
+    });
   });
 
   it("opens only for init without saved selections or selection flags", async () => {

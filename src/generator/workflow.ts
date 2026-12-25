@@ -191,6 +191,8 @@ export function emptyReport(): WorkflowReport {
  * A planned run ready for the apply phase.
  */
 export interface PlannedWorkflow extends WorkflowResult {
+  /** The saved selections or `--config` file the run started from. */
+  saved?: SavedConfig;
   plan?: Plan;
   state?: OwnershipState;
   snapshot?: Snapshot;
@@ -788,7 +790,13 @@ export function planWorkflow(
 ): PlannedWorkflow {
   const root = resolve(environment.cwd, args.cwd ?? ".");
   const report = emptyReport();
-  const result = { command, dryRun: args.dryRun, configra: environment.version, report, target: args.cwd ?? "." };
+  const result: PlannedWorkflow = {
+    command,
+    dryRun: args.dryRun,
+    configra: environment.version,
+    report,
+    target: args.cwd ?? ".",
+  };
   const reader = environment.reader ?? diskReader;
 
   if (!reader.isDirectory(root)) {
@@ -860,6 +868,7 @@ export function planWorkflow(
     }
 
     saved = parsed.value;
+    result.saved = saved;
   }
 
   let state: OwnershipState | undefined;
