@@ -43,6 +43,9 @@ import { canceled, type Canceled, type Choice, type Prompter } from "./prompter.
  * What the wizard knows about the project: the discovery report, plus lookups it makes on demand.
  */
 export type Discovery = DiscoveryReport & {
+  /** Returns whether the project has a directory at a path. */
+  hasDirectory: (path: string) => boolean;
+
   /** Lists plugin and theme candidates under a content directory, such as `wp-content/`. */
   candidatesUnder: (base: string) => string[];
 
@@ -379,7 +382,11 @@ export const steps: Record<StepId, Step> = {
     async ask(answers, discovery, prompter) {
       // An npm workspace with a name of its own is selected by that name, unless it's also a directory's path.
       const workspaces = discovery.workspaces.filter(
-        (workspace) => !isFolderName(workspace) && !discovery.packages.includes(workspace.name),
+        (workspace) =>
+          !isFolderName(workspace) &&
+          (answers.packages.includes(workspace.name)
+            ? !discovery.packages.includes(workspace.name)
+            : !discovery.hasDirectory(workspace.name)),
       );
       const names = new Map(workspaces.map((workspace) => [workspace.path, workspace.name]));
       const directories = new Map(workspaces.map((workspace) => [workspace.name, workspace.path]));

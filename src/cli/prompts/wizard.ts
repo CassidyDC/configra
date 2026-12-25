@@ -188,6 +188,7 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
 
   const discovery: Discovery = {
     ...found,
+    hasDirectory: (path) => snapshot.isDirectory(path),
     candidatesUnder: (base) => wordpressCandidates(snapshot, base),
     suggestPackages: (project) => suggestedPackages(project, snapshot),
     suggestNames: (path) => ({

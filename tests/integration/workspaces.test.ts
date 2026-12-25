@@ -3,8 +3,8 @@
  * checked in its own directory, and installed from the project root, which holds the lockfile.
  */
 
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { workspacePackages, workspaceProject, workspaceSelections } from "../fixtures/nested.js";
 import { pluginFile, siteWith } from "../fixtures/wordpress.js";
@@ -365,6 +365,127 @@ describe("npm workspaces in the nested layout", () => {
     expect(existsSync(join(root, "docs/.configra"))).toBe(true);
     expect(existsSync(join(root, "packages/site/.configra"))).toBe(true);
     expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+  });
+
+  describe("a saved workspace name that something else in the project comes to share", () => {
+    const site = "packages/docs-site";
+    const manifest = '{ "name": "acme", "private": true, "workspaces": ["packages/*"] }\n';
+
+    /** Sets up a workspace named `docs` with settings of its own, selected by an entry of `packages`. */
+    async function docsSite(entry: string, files: Record<string, string> = {}) {
+      const root = tempProject({
+        "package.json": manifest,
+        [`${site}/package.json`]: '{ "name": "docs" }\n',
+        [`${site}/index.php`]: "<?php\n",
+        [`${site}/index.js`]: "export {};\n",
+        ...files,
+      });
+      const config = join(tempProject(), "selections.json");
+      const overrides = { [entry]: { project: "php", formatting: { lineWidth: 77 } } };
+
+      writeFileSync(
+        config,
+        JSON.stringify({ version: 1, project: "node", layout: "nested", packages: [entry], overrides }),
+      );
+
+      const { code, document } = await runJson(["init", "--config", config], root);
+
+      expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+
+      return root;
+    }
+
+    const selection = (root: string) => {
+      const { packages, overrides } = readJson<{ packages: string[]; overrides: unknown }>(
+        root,
+        ".configra/config.json",
+      );
+
+      return { packages, overrides };
+    };
+    const own = { project: "php", formatting: { lineWidth: 77 } };
+
+    it.each([
+      ["a directory", "docs/guide.md"],
+      ["a directory in another case", "Docs/guide.md"],
+      ["a file", "docs"],
+    ])("keeps the workspace when %s gets the name", async (_, path) => {
+      const root = await docsSite("docs");
+
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), "# Guide\n");
+
+      const { code, document } = await runJson(["update", "--dry-run", "--exit-code"], root);
+
+      expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+      expect(selection(root)).toEqual({ packages: ["docs"], overrides: { docs: own } });
+
+      // Its path selects it too, with the same settings.
+      const byPath = await runJson(["update", "--package", site], root);
+
+      if (path === "docs/guide.md") {
+        expect(byPath.code, JSON.stringify(byPath.document.diagnostics)).toBe(0);
+        expect(codes(byPath.document)).not.toContain("SELECTION_OVERRIDE_UNUSED");
+        expect(selection(root)).toEqual({ packages: [site], overrides: { [site]: own } });
+
+        // A checkout without the directory keeps the saved path.
+        rmSync(join(root, "docs"), { recursive: true });
+        expect((await runJson(["update", "--dry-run", "--exit-code"], root)).code).toBe(0);
+      }
+    });
+
+    it("moves the settings to the path when an unclear name is replaced by it", async () => {
+      const root = await docsSite("docs");
+
+      mkdirSync(join(root, "docs"));
+      rmSync(join(root, ".configra/state.json"));
+      expect(codes((await runJson(["update"], root)).document)).toEqual(["SELECTION_WORKSPACE_DUPLICATE"]);
+
+      const { code, document } = await runJson(["update", "--package", site, "--on-conflict", "replace"], root);
+
+      expect(code, JSON.stringify(document.diagnostics)).toBe(0);
+      expect(selection(root)).toEqual({ packages: [site], overrides: { [site]: own } });
+    });
+
+    it("keeps a file from standing in for a workspace's name", async () => {
+      const root = await docsSite("docs", { docs: "" });
+
+      expect(selection(root)).toEqual({ packages: ["docs"], overrides: { docs: own } });
+    });
+
+    it("offers a workspace by its path in the wizard when a directory has its name", async () => {
+      const root = tempProject({
+        "package.json": manifest,
+        "docs/guide.md": "# Guide\n",
+        [`${site}/package.json`]: '{ "name": "docs" }\n',
+      });
+      const run = await runTerminal(["init"], root, [accept, [site], accept, "save"]);
+
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      expect(selection(root).packages).toEqual([site]);
+    });
+
+    it.each([["{}\n"], ['{ "name": "api" }\n'], ['{ "name": "api" }\n', "packages/server"]])(
+      "doesn't move a deleted directory's setup to a workspace with its name, from %j in %s",
+      async (named, directory = "packages/api") => {
+        const root = tempProject({
+          "package.json": manifest,
+          "api/composer.json": "{}\n",
+          [`${directory}/other.js`]: "export {};\n",
+        });
+
+        expect((await runJson([...nested, "--package", "api"], root)).code).toBe(0);
+        writeFileSync(join(root, directory, "package.json"), named);
+        rmSync(join(root, "api"), { recursive: true });
+
+        const { document } = await runJson(["update"], root);
+
+        expect(codes(document)).toEqual(["SELECTION_PACKAGE_NOT_FOUND"]);
+        expect(document.diagnostics[0]?.message).toContain(`pass ${directory}`);
+        expect(existsSync(join(root, directory, ".configra"))).toBe(false);
+        expect((await runJson(["update", "--package", directory], root)).code).toBe(0);
+      },
+    );
   });
 
   it("keeps checking the same plugin after the single layout's cleanup removes its package.json", async () => {

@@ -248,6 +248,18 @@ Another independent review, of the fixes for defects 27 to 37, found these on 20
 - [x] **43. A nested package with a line ending of its own can't pass its checks.** Fixed on 2026-12-25. A package's `formatting` can set `endOfLine`, but `.gitattributes` has only the root's rule for every file, so Git checks the package's files out with the line ending its checks refuse.
   - **Fix:** add a rule for the package's directory when its line ending differs from that of the directory around it.
 
+### Found by the third review of the fixes
+
+An independent review of the fixes for defects 38 to 43 found these on 2026-12-25. Defects 45 to 47 came in with the fixes. The fix for 38 caused most of 44.
+
+- [x] **44. A directory or file with a workspace's own name stops every run.** Fixed on 2026-12-25. With `packages/docs-site` named `docs` and selected as `docs`, adding `docs/` at the root stops `update`, and following the error's advice drops the package's settings. On macOS, adding `Docs/` moves the tooling there without a warning. A deleted `api/` still hands its tooling to an unselected `packages/api`.
+  - **Fix:** read a saved entry as the directory that the state records for it, and accept the workspace's path where its name is unclear.
+- [ ] **45. The staged Markdown check skips some accented names on macOS.** Git lists `café (draft).md` composed, and the file system may store it decomposed, so the escaped glob matches nothing and the hook passes.
+  - **Fix:** pass each file's name as the file system spells it.
+- [ ] **46. A YAML `.stylelintrc` is read with JavaScript comment rules.** A commented-out `extends` counts as loading Configra's file, so its settings never apply and nothing says so.
+- [ ] **47. An added LF rule can still override the project's `-text` rule.** When `fixtures/*.sh -text` sits above the project's own `* eol=crlf`, the LF rule has to go below both, and its `text` turns the conversion back on.
+  - **Fix:** set only `eol`, which leaves `-text` in charge.
+
 ## Recurring checks
 
 Run these on schedule and at the start of step 7. A check reads registry metadata and release notes, and anything it has to install runs through `npm run test:vm`. Before step 8, land a range change on `refactor` in a commit of its own and restart step 7 if a candidate was already named. After the merge, leave it for the next release unless `0.1.0` can't ship without it.
@@ -278,6 +290,6 @@ Record each answer here with its date. Until the owner answers, work continues o
 - **Packages outside the project.** Decided on 2026-12-25. In the nested layout, a package below a symbolic link or another Git repository is refused while planning. The single layout writes nothing in the selected directories, so there it refuses only a package that is itself a link or a repository, as before.
 - **Files that keep LF.** Decided on 2026-12-25. With the `crlf` setting, `.gitattributes` and `.editorconfig` keep LF for the file types whose selected tool accepts nothing else: Go, PHP with Pint, shell scripts, and Swift.
 - **Added languages.** Decided on 2026-12-25. The saved tool list still wins when `--languages` adds a language, because the project may have left a tool out on purpose. `SELECTION_LANGUAGE_WITHOUT_TOOLS` names the default tools that are missing.
-- **Workspaces selected by path.** Decided on 2026-12-25. A workspace whose name is only its folder's can be selected by its path and is saved by it. Only a workspace with a name of its own has to be selected by that name in the nested layout. A path always selects the directory it names, and the run stops when another workspace gave itself that name.
+- **Workspaces selected by path.** Decided on 2026-12-25. A workspace whose name is only its folder's can be selected by its path and is saved by it. Only a workspace with a name of its own has to be selected by that name in the nested layout. A saved entry keeps meaning the directory that `.configra/state.json` records for it, so a directory or workspace that gets the same name later changes nothing. Without that record, a name that a workspace gave itself and that is also a path stops the run. A path that was saved because the name wasn't clear keeps working in a checkout where the name is clear.
 - **VM tests one at a time.** Decided on 2026-12-25. `npm run test:vm` runs its VMs one after the other. With two at once on this Mac, the tests took up to four times as long, and two runs in a row lost the Ubuntu VM.
 - **npm setup after the merge.** Decided on 2026-12-25. The `npm` environment moves from the merge steps to the publishing steps, because only the release workflow uses it.
