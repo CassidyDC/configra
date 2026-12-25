@@ -547,6 +547,7 @@ describe.skipIf(skip)("nested WordPress site consumer installs", () => {
     const late = "wp-content/plugins/late";
     const analyze = () => exec(join(root, plugin), "npm", "run", "lint:phpstan");
 
+    mkdirSync(join(root, late), { recursive: true });
     write(root, `${late}/late.php`, "<?php\nfunction late_ready(): void {}\n");
     write(
       root,
