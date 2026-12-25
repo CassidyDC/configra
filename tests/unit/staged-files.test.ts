@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
@@ -7,10 +8,11 @@ import { tempProject } from "../helpers.js";
 
 describe("staged-files.mjs", () => {
   it("passes each file as a path and leaves the options alone", () => {
-    expect(literalArguments("markdownlint-cli2", ["--", "app/(shop)/[id].md", "#a.md", "!b.md"])).toEqual([
-      ":app/(shop)/[id].md",
-      ":#a.md",
-      ":!b.md",
+    expect(literalArguments("markdownlint-cli2", ["--", "app/(shop)/[id].md", "#a.md", "!b.md", "{a}.md"])).toEqual([
+      "./app/\\(shop\\)/\\[id\\].md",
+      "./#a.md",
+      "./!b.md",
+      "./[{]a[}].md",
     ]);
     expect(literalArguments("cspell", ["lint", "--no-progress", "--", "-a.md", "[id].md"])).toEqual([
       "lint",
@@ -37,46 +39,47 @@ describe("staged-files.mjs", () => {
     expect(findCommand("markdownlint-cli2", site)).toBe(join(root, "node_modules/markdownlint-cli2/cli.mjs"));
   });
 
-  it("leaves out the Markdown files that the project's .gitignore matches, as lint:md does", () => {
-    const script = fileURLToPath(new URL("../../src/components/tools/assets/staged-files.mjs", import.meta.url));
+  it("checks the same Markdown files as lint:md, whatever their names", () => {
+    const files = [
+      "a.md",
+      "app/(shop)/[id]/notes.md",
+      "docs/[...slug].md",
+      "#h.md",
+      "!b.md",
+      "!(x).md",
+      "-d.md",
+      "{eu}/x.md",
+      "{a,b}/{1..3}.md",
+      "a+b @(x) [!a] [a-c] a^b $x ~t é.md",
+
+      // Windows doesn't allow these characters in a file name.
+      ...(process.platform === "win32" ? [] : ["(a|b).md", "s*r?.md", ":(draft).md", ":c.md"]),
+    ];
     const root = tempProject({
-      ".gitignore": "notes/\n*.local.md\n",
-      "personal-excludes": "docs/\n",
-      "site/.gitignore": "!keep.local.md\n",
-      "site/node_modules/markdownlint-cli2/package.json": '{"bin":"./cli.mjs"}',
-      "site/node_modules/markdownlint-cli2/cli.mjs": "console.log(JSON.stringify(process.argv.slice(2)));",
+      ".gitignore": "gen/\nnode_modules\n",
+      ".git/info/exclude": "a.md\n",
+      ".markdownlint-cli2.mjs": 'export default { gitignore: true, ignores: ["build/**"] };\n',
+      ...Object.fromEntries([...files, "gen/a.md", "build/a.md"].map((name) => [name, "# Title\n\n[link]()\n"])),
     });
-    const git = (...args: string[]) => expect(spawnSync("git", args, { cwd: root }).status).toBe(0);
 
-    /** Runs the helper in `site/`, as the hook does for a nested package, and returns the tool's arguments. */
-    const run = (files: string[], env: NodeJS.ProcessEnv = {}) => {
-      const result = spawnSync(process.execPath, [script, "markdownlint-cli2", "--fix", "--", ...files], {
-        cwd: join(root, "site"),
-        encoding: "utf8",
-        env: { ...process.env, ...env },
-      });
+    symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(root, "node_modules"), "junction");
 
-      expect(result.status, result.stderr).toBe(0);
+    const reported = (...args: string[]) => {
+      const { stderr } = spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" });
 
-      return result.stdout === "" ? undefined : (JSON.parse(result.stdout) as string[]);
+      return [...new Set([...stderr.matchAll(/^(.+?):\d+(?::\d+)? error MD042/gm)].map((match) => match[1]))].sort();
     };
+    const script = fileURLToPath(new URL("../../src/components/tools/assets/staged-files.mjs", import.meta.url));
+    const expected = files.sort();
 
-    // Without a repository, nothing is known to be ignored.
-    expect(run(["a.local.md"])).toEqual(["--fix", ":a.local.md"]);
+    expect(spawnSync("git", ["init", "--quiet"], { cwd: root }).status).toBe(0);
 
-    git("init", "--quiet");
-    git("config", "core.excludesFile", join(root, "personal-excludes"));
+    expect(reported("node_modules/markdownlint-cli2/markdownlint-cli2-bin.mjs", "**/*.md")).toEqual(expected);
+    expect(reported(script, "markdownlint-cli2", "--", ...files, "gen/a.md", "build/a.md")).toEqual(expected);
+    expect(reported(script, "markdownlint-cli2", "--", "gen/a.md")).toEqual([]);
 
-    expect(run(["a.md", "notes/b.md", "c.local.md", "keep.local.md", "docs/[é].md"])).toEqual([
-      "--fix",
-      ":a.md",
-      ":keep.local.md",
-      ":docs/[é].md",
-    ]);
-    expect(run(["notes/b.md"])).toBeUndefined();
-
-    // Git sets this in a hook that runs in a linked worktree.
-    expect(run(["notes/b.md"], { GIT_DIR: join(root, ".git") })).toBeUndefined();
+    // Lefthook puts "./" before a file in a command with its own root.
+    expect(reported(script, "markdownlint-cli2", "--", ...files.map((name) => `./${name}`))).toEqual(expected);
   });
 
   it("fails for a tool it doesn't know", () => {

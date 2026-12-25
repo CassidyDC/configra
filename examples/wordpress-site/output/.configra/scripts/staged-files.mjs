@@ -10,32 +10,30 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+/**
+ * Escapes a character that has a meaning in markdownlint-cli2's globs. It keeps a backslash only before some of them,
+ * and reads one before any other as a Windows path separator.
+ */
+function markdownlintEscape(character) {
+  if (character === "!") {
+    return "?";
+  }
+
+  return "{}|".includes(character) ? `[${character}]` : `\\${character}`;
+}
+
 /** How each tool takes the path of a file instead of a glob. */
 const literal = {
   cspell: (file) => `--file=${file}`,
-  "markdownlint-cli2": (file) => `:${file}`,
+
+  // markdownlint-cli2 takes an exact path after ":", but then ignores its own `gitignore` option. Lefthook already puts
+  // "./" before a file in a command with its own root, and a glob with it twice matches nothing.
+  "markdownlint-cli2": (file) =>
+    `./${file.replace(/^\.\//, "").replaceAll(/[$()*+?[\]^{}|]|!(?=\()/g, (character) => markdownlintEscape(character))}`,
 
   // Tombi reads only a path with one of these four characters as a glob, and has no form for an exact path.
   tombi: (file) => (/[*?[\]]/.test(file) ? file.replaceAll(/^-|[\\!*?[\]{}]/g, "\\$&") : file.replace(/^-/, "./-")),
 };
-
-/**
- * Leaves out the files that the project's `.gitignore` files match, which `git add --force` can still stage.
- * Without Git or a repository, it returns every file.
- */
-export function withoutIgnored(files, cwd = process.cwd()) {
-  const { stdout } = spawnSync("git", ["-c", "core.excludesFile=", "check-ignore", "--no-index", "-z", "--stdin"], {
-    cwd,
-    encoding: "utf8",
-    input: files.join("\0"),
-
-    // In a linked worktree, Git gives a hook this variable, and then takes the current directory for the top one.
-    env: { ...process.env, GIT_DIR: undefined },
-  });
-  const ignored = new Set((stdout ?? "").split("\0"));
-
-  return files.filter((file) => !ignored.has(file));
-}
 
 /**
  * Returns the tool's arguments: its options, and each file after `--` as a path.
@@ -86,21 +84,7 @@ export function runTool(tool, args) {
     return 1;
   }
 
-  const separator = args.indexOf("--");
-  let covered = args;
-
-  // markdownlint-cli2 applies its `gitignore` option to globs, but not to an exact path.
-  if (tool === "markdownlint-cli2" && separator !== -1) {
-    const files = withoutIgnored(args.slice(separator + 1));
-
-    if (files.length === 0) {
-      return 0;
-    }
-
-    covered = [...args.slice(0, separator + 1), ...files];
-  }
-
-  const result = spawnSync(process.execPath, [command, ...literalArguments(tool, covered)], { stdio: "inherit" });
+  const result = spawnSync(process.execPath, [command, ...literalArguments(tool, args)], { stdio: "inherit" });
 
   return result.status ?? 1;
 }
