@@ -257,7 +257,7 @@
     {
       "code": "APPLY_PENDING_RUN",
       "severity": "warning",
-      "message": "An earlier Configra run stopped before it finished. The next run that writes files adopts the files it wrote that match this plan and reports the rest as conflicts."
+      "message": "An earlier Configra run stopped before it finished. The next run that writes files picks up what it wrote and leaves your own content alone."
     }
   ],
   "selections": {

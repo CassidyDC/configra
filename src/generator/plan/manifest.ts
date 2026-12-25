@@ -7,7 +7,6 @@ import type { DependencyChanges } from "../../schemas/output.js";
 import { deleteAt, fromPointer, getAt, jsonEqual, serializeJson, setAt, toPointer } from "../edits.js";
 import {
   addConflict,
-  isPending,
   parseManifest,
   resultOf,
   savedRetain,
@@ -167,7 +166,7 @@ export function planManifest(
     }
 
     if (jsonEqual(current, field.value)) {
-      if (isOwned || isPending(context, manifestPath)) {
+      if (isOwned) {
         nextOwned[pointer] = field.value;
       }
 

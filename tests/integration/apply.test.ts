@@ -284,6 +284,76 @@ describe("interrupted and concurrent runs", () => {
     }
   });
 
+  it("owns only what an interrupted run added, not the project's own matching entries", async () => {
+    const argv = ["init", "--add-tools", "vscode"];
+    const fresh = tempProject({}, "fresh");
+
+    expect((await runJson(argv, fresh)).code).toBe(0);
+
+    // The project already has some of the entries Configra would add, exactly as it would write them.
+    const generated = JSON.parse(read(fresh, "package.json")) as { devDependencies: Record<string, string> };
+    const [ignored] = read(fresh, ".gitignore").split("\n");
+    const own = {
+      "package.json": `${JSON.stringify({ name: "app", type: "module", devDependencies: { prettier: generated.devDependencies.prettier } }, null, 2)}\n`,
+      ".gitignore": `${ignored}\n`,
+      ".vscode/extensions.json": '{\n  "recommendations": ["esbenp.prettier-vscode"]\n}\n',
+      "src/index.js": "export {};\n",
+    };
+
+    const reference = tempProject(own, "reference");
+    const completed = await runJson(argv, reference);
+
+    expect(completed.code).toBe(0);
+    expect(read(fresh, ".vscode/extensions.json")).toContain("esbenp.prettier-vscode");
+
+    const contents = (root: string) => Object.fromEntries(listTree(root).map((path) => [path, read(root, path)]));
+    const paths = completed.document.changes.map((change) => change.path);
+
+    for (const failing of paths) {
+      const root = tempProject(own);
+      const failed = await runWithHooks(argv, root, {
+        beforeWrite: (path) => {
+          if (path === failing) {
+            throw new Error("injected failure");
+          }
+        },
+      });
+
+      const configWritten = existsSync(join(root, ".configra/config.json"));
+
+      expect(failed.code, failing).toBe(1);
+      expect((await runJson(configWritten ? ["update"] : argv, root)).code, failing).toBe(0);
+      expect(contents(root), failing).toEqual(contents(reference));
+    }
+  }, 60_000);
+
+  it("removes what an interrupted run wrote once later runs no longer need it", async () => {
+    const root = tempProject({ "src/index.js": "export {};\n" });
+    const stopAt = (stop: string): ApplyHooks => ({
+      beforeWrite: (path) => {
+        if (path === stop) {
+          throw new Error("injected failure");
+        }
+      },
+    });
+
+    expect((await runWithHooks(["init"], root, stopAt(".configra/config.json"))).code).toBe(1);
+    expect(existsSync(join(root, ".configra/eslint.mjs"))).toBe(true);
+
+    // A second run that stops before its first write still knows what the first one wrote.
+    const second = await runWithHooks(["init", "--remove-tools", "eslint"], root, stopAt(".configra/eslint.mjs"));
+
+    expect(second.code).toBe(1);
+
+    const third = await runJson(["init", "--remove-tools", "eslint"], root);
+
+    expect(third.code, JSON.stringify(third.document.conflicts)).toBe(0);
+    expect(existsSync(join(root, ".configra/eslint.mjs"))).toBe(false);
+    expect(read(root, "package.json")).not.toContain('"eslint"');
+
+    await expectUpToDate(root);
+  });
+
   it("reports files edited after an interrupted run as conflicts instead of adopting them", async () => {
     const root = tempProject();
 

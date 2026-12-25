@@ -25,7 +25,6 @@ import { error, warning } from "../diagnostics.js";
 import {
   acquireLock,
   applyWrites,
-  readPendingRun,
   releaseLock,
   runFiles,
   writeState,
@@ -38,6 +37,7 @@ import { installWith } from "./install.js";
 import { plannedMinimumPhp, plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
 import { normalizeSelections } from "./normalize.js";
 import { composerInstallerPlugin, configPath, schemaUrlFor, statePath, uvSync } from "../constants.js";
+import { readPendingRuns, withPendingRuns } from "./pending.js";
 import { buildGraph, type PackageGraph } from "./graph.js";
 import { emptyDependencies, mergeDependencies, sortDependencies } from "./plan/dependencies.js";
 import { createPlan, type PackagePlan, type Plan } from "./plan/index.js";
@@ -454,8 +454,8 @@ function ownedScripts(state: OwnershipState | undefined, manifest: string): Set<
 
 /**
  * Plans each nested package in its own directory, the innermost first, so every package knows the scripts
- * of the packages inside it. Each plan reads the part of the project's state, decisions, and pending-run
- * marker that lies in its directory.
+ * of the packages inside it. Each plan reads the part of the project's state and decisions that lies in its
+ * directory, and ignores the files an unfinished run wrote there when it chooses the module type.
  */
 function planPackages(
   graph: PackageGraph,
@@ -495,7 +495,6 @@ function planPackages(
         ...(pendingComposer ? { pendingComposer } : {}),
       },
       ...(Object.keys(decided).length > 0 ? { decisions: decided } : {}),
-      ...(pendingHere ? { pending: pendingHere } : {}),
       nested: true,
       children: childScripts(node.children, node.path, plans),
     });
@@ -878,6 +877,16 @@ export function planWorkflow(
     state = parsed.value;
   }
 
+  // What the last finished run recorded, before a run that stopped partway is taken into account.
+  const recordedPackages = new Set(Object.keys(state?.packages ?? {}));
+  const files = runFiles(root, environment.runner);
+  const pending = readPendingRuns(files.marker);
+  const pendingPaths = pending && new Set(pending.flatMap((run) => Object.keys(run.writes)));
+
+  if (pending) {
+    state = withPendingRuns(state, pending, snapshot);
+  }
+
   const discovery = discover(snapshot);
 
   if (!args.project && !saved) {
@@ -999,12 +1008,7 @@ export function planWorkflow(
 
   const graph: PackageGraph =
     detected.selections.layout === "nested"
-      ? buildGraph(
-          detected.selections,
-          snapshot,
-          detected.selections.repositories,
-          new Set(Object.keys(state?.packages ?? {})),
-        )
+      ? buildGraph(detected.selections, snapshot, detected.selections.repositories, recordedPackages)
       : { packages: [], children: [], diagnostics: [] };
 
   if (graph.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
@@ -1046,10 +1050,6 @@ export function planWorkflow(
 
   report.diagnostics.push(...removedToolingNotes(selections, state, graph, snapshot));
 
-  const files = runFiles(root, environment.runner);
-  const pending = readPendingRun(files);
-  const pendingPaths = pending ? new Set(pending) : undefined;
-
   // A prompt answers only the conflicts the flags left undecided, so the two never name the same one.
   const decisions = { ...args.decisions, ...environment.decisions };
 
@@ -1077,8 +1077,8 @@ export function planWorkflow(
       code: "APPLY_PENDING_RUN",
       severity: "warning",
       message: args.dryRun
-        ? "An earlier Configra run stopped before it finished. The next run that writes files adopts the files it wrote that match this plan and reports the rest as conflicts."
-        : "An earlier Configra run stopped before it finished. This plan adopts the files it wrote that match and reports the rest as conflicts.",
+        ? "An earlier Configra run stopped before it finished. The next run that writes files picks up what it wrote and leaves your own content alone."
+        : "An earlier Configra run stopped before it finished. This run picks up what it wrote and leaves your own content alone.",
     });
   }
 
@@ -1088,7 +1088,6 @@ export function planWorkflow(
     settings,
     state,
     ...(Object.keys(decisions).length > 0 ? { decisions } : {}),
-    ...(pendingPaths ? { pending: pendingPaths } : {}),
     packages: packagePlans,
     children: childScripts(graph.children, ".", packagePlans),
   });
@@ -1325,7 +1324,7 @@ function applyPhases(
 ): void {
   const { report, plan, snapshot } = planned;
   const target = args.json ? "stderr" : "inherit";
-  const pending = readPendingRun(planned.runFiles) !== undefined;
+  const pending = readPendingRuns(planned.runFiles.marker) !== undefined;
   const failRun = () => {
     report.status = "error";
     report.exitCode = 1;
@@ -1334,7 +1333,7 @@ function applyPhases(
   if (plan.writes.length === 0 && !pending) {
     phases.push({ phase: "apply", status: "skipped", message: "Everything is up to date." });
   } else {
-    const result = applyWrites(snapshot, plan.writes, planned.runFiles, hooks);
+    const result = applyWrites(snapshot, plan.writes, plan.state, planned.runFiles, hooks);
 
     if (result.ok) {
       phases.push({

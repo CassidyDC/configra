@@ -5,10 +5,8 @@
 
 import type { FileContribution } from "../../contracts.js";
 import { tools } from "../../components/registry.js";
-import { textHash } from "../../platform/filesystem.js";
 import {
   addConflict,
-  isPending,
   matchLineEndings,
   resultOf,
   startPlanning,
@@ -45,14 +43,12 @@ export function planEntry(base: PlanContext, file: FileContribution, adoptedEntr
     return resultOf(context);
   }
 
-  const adoptable = isPending(context, file.path) && textHash(current) === textHash(file.content);
-
   // An entry file that loads nothing, such as lefthook-project.yml, which lefthook.yml extends, is the
   // project's whatever it holds, so an existing one is adopted.
   const standalone = file.reference === undefined;
 
-  if (previous?.kind === "entry" || adoptable || standalone || current.includes(file.reference ?? "")) {
-    if (previous?.kind === "entry" || isPending(context, file.path) || standalone) {
+  if (previous?.kind === "entry" || standalone || current.includes(file.reference ?? "")) {
+    if (previous?.kind === "entry" || standalone) {
       context.files[file.path] = { kind: "entry" };
     }
 

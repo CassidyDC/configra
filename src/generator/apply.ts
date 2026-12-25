@@ -26,7 +26,9 @@ import { normalizeProjectPath, type Snapshot } from "../platform/filesystem.js";
 import { findGitRoot } from "../platform/git.js";
 import type { ProcessRunner } from "../platform/process.js";
 import { configPath, configraDirectory, runDirectory, statePath } from "../constants.js";
+import { pendingRun, readPendingRuns, serializePendingRuns } from "./pending.js";
 import type { FileWrite } from "./plan/index.js";
+import type { OwnershipState } from "../schemas/state.js";
 
 /**
  * Where the lock and the pending-run marker live for one project.
@@ -38,14 +40,6 @@ export interface RunFiles {
 
   /** Project-relative directories the run files create inside the project, when there is no Git directory. */
   projectDirectories: string[];
-}
-
-/**
- * The pending-run marker written before the first change.
- */
-export interface PendingRun {
-  version: 1;
-  paths: string[];
 }
 
 /**
@@ -98,27 +92,6 @@ export function runFiles(root: string, runner: ProcessRunner): RunFiles {
     marker: join(directory, "pending.json"),
     projectDirectories: [configraDirectory, runDirectory],
   };
-}
-
-/**
- * Reads a leftover pending-run marker, returning its paths, or undefined when no run is pending.
- */
-export function readPendingRun(files: RunFiles): string[] | undefined {
-  let text: string;
-
-  try {
-    text = readFileSync(files.marker, "utf8");
-  } catch {
-    return undefined;
-  }
-
-  try {
-    const parsed = JSON.parse(text) as Partial<PendingRun>;
-
-    return Array.isArray(parsed.paths) ? parsed.paths.filter((path) => typeof path === "string") : [];
-  } catch {
-    return [];
-  }
 }
 
 /**
@@ -449,12 +422,13 @@ export function orderWrites(writes: readonly FileWrite[]): FileWrite[] {
 }
 
 /**
- * Applies the plan's writes. Files written before a failure stay in place, and the marker stays behind so
- * the next run can adopt them.
+ * Applies the plan's writes, which lead to the given ownership state. Files written before a failure stay in
+ * place, and the marker stays behind so the next run knows what this one wrote.
  */
 export function applyWrites(
   snapshot: Snapshot,
   writes: readonly FileWrite[],
+  state: OwnershipState,
   files: RunFiles,
   hooks: ApplyHooks = {},
 ): ApplyResult {
@@ -509,9 +483,10 @@ export function applyWrites(
     removeLeftovers([...leftovers, files.marker]);
 
     if (ordered.length > 0) {
-      const marker: PendingRun = { version: 1, paths: ordered.map((write) => write.path) };
+      // An earlier run that didn't finish stays recorded until this one does.
+      const runs = [...(readPendingRuns(files.marker) ?? []), pendingRun(ordered, state)];
 
-      writeAtomically(files.marker, `${JSON.stringify(marker, null, 2)}\n`, undefined);
+      writeAtomically(files.marker, serializePendingRuns(runs), undefined);
     }
 
     for (const write of ordered) {

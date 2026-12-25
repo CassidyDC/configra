@@ -57,7 +57,6 @@ export function inputFor(
     schemaUrl: extra.schemaUrl ?? schemaUrl(extra.configraVersion ?? version),
     ...(extra.onConflict ? { onConflict: extra.onConflict } : {}),
     ...(extra.decisions ? { decisions: extra.decisions } : {}),
-    ...(extra.pending ? { pending: extra.pending } : {}),
   };
 }
 

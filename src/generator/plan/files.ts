@@ -6,7 +6,6 @@ import type { FileContribution } from "../../contracts.js";
 import { textHash } from "../../platform/filesystem.js";
 import {
   addConflict,
-  isPending,
   matchLineEndings,
   resultOf,
   savedRetain,
@@ -72,7 +71,7 @@ export function planOwnedFile(base: PlanContext, file: FileContribution): PlanRe
   const currentHash = textHash(current);
 
   if (currentHash === desiredHash) {
-    if (ownedHash !== undefined || isPending(context, file.path)) {
+    if (ownedHash !== undefined) {
       own();
     }
 

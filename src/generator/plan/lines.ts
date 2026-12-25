@@ -6,7 +6,6 @@ import type { ChangeDetail, Contribution, Diagnostic, LinesContribution } from "
 import { editLines, splitLines, type LinePosition } from "../edits.js";
 import {
   addConflict,
-  isPending,
   resultOf,
   savedRetain,
   startPlanning,
@@ -115,7 +114,7 @@ export function planLines(
 
   for (const line of blocked ? [] : desired) {
     if (currentLines.includes(line)) {
-      if (owned.includes(line) || isPending(context, path)) {
+      if (owned.includes(line)) {
         keep.push(line);
       }
 
