@@ -364,6 +364,35 @@ describe("conflicts with existing content", () => {
     expect(contentOf(plan, ".gitattributes")).toBe("* text=auto eol=crlf\r\n");
   });
 
+  it("puts the LF rules after a line-ending rule that is already there", () => {
+    const eol = (root: string) =>
+      spawnSync("git", ["check-attr", "eol", "--", "main.go"], { cwd: root, encoding: "utf8" }).stdout.trim();
+    const files = (tools: string[]) => ({
+      "go.mod": "module example.com/cron\n",
+      ".configra/config.json": JSON.stringify({
+        version: 1,
+        project: "go",
+        tools: ["gitattributes", ...tools],
+        formatting: { endOfLine: "crlf" },
+      }),
+    });
+
+    // The project wrote the same rule itself.
+    const own = tempProject({ ...files(["gofmt"]), ".gitattributes": "* text=auto eol=crlf\n*.png binary\n" });
+
+    applyWrites(own, planFor(["update", "--dry-run"], own));
+    expect(spawnSync("git", ["init", "--quiet"], { cwd: own }).status).toBe(0);
+    expect(eol(own)).toBe("main.go: eol: lf");
+
+    // Configra wrote the rule in an earlier run, before the tool was added.
+    const later = tempProject(files([]));
+
+    applyWrites(later, planFor(["update", "--dry-run"], later));
+    applyWrites(later, planFor(["update", "--add-tools", "gofmt", "--dry-run"], later));
+    expect(spawnSync("git", ["init", "--quiet"], { cwd: later }).status).toBe(0);
+    expect(eol(later)).toBe("main.go: eol: lf");
+  });
+
   it("keeps LF for the files whose tools accept nothing else, with the crlf setting", () => {
     const root = tempProject({
       "jobs/cron/go.mod": "module example.com/cron\n",

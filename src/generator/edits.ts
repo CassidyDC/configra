@@ -152,13 +152,15 @@ export function splitLines(text: string): string[] {
 export type LinePosition = "start" | "end";
 
 /**
- * Adds and removes lines in a line-based file, adding new lines in one group at the end or the start.
+ * Adds and removes lines in a line-based file. New lines go in one group at the end, or at the start. There, a
+ * line whose predecessors in `order` are already in the file goes after them instead, so it still overrides them.
  */
 export function editLines(
   original: string | undefined,
   add: readonly string[],
   remove: readonly string[],
   position: LinePosition = "end",
+  order: readonly string[] = add,
 ): string {
   const eol = original?.includes("\r\n") ? "\r\n" : "\n";
   const mark = original?.startsWith(byteOrderMark) ? byteOrderMark : "";
@@ -174,9 +176,25 @@ export function editLines(
   }
 
   if (position === "start") {
-    const isApart = lines.length === 0 || lines[0]?.trim() === "";
+    let top = 0;
 
-    lines.unshift(...additions, ...(additions.length === 0 || isApart ? [] : [""]));
+    for (const line of additions) {
+      const earlier = order.slice(0, order.indexOf(line));
+      const index = lines.findLastIndex((item) => earlier.includes(item)) + 1;
+
+      lines.splice(index, 0, line);
+
+      if (index === top) {
+        top += 1;
+      }
+    }
+
+    const next = lines[top];
+
+    // A blank line sets the new group apart from the project's own lines.
+    if (top > 0 && next !== undefined && next.trim() !== "" && !order.includes(next)) {
+      lines.splice(top, 0, "");
+    }
   } else {
     if (additions.length > 0 && lines.length > 0 && lines.at(-1)?.trim() !== "") {
       lines.push("");
