@@ -27,6 +27,7 @@ Add these when real use shows the need, not as a scheduled step.
 - Add a standalone, read-only `configra discover` command if the report in `--dry-run` output proves too limited for scripts and editors.
 - Add resume and rollback through a recovery journal if the pending-run marker leaves too many interrupted runs to resolve by hand.
 - Accept full `.gitignore` syntax in exclusions if the three forms the first release accepts prove too limited.
+- Keep PHPStan's exclusions working in a checkout whose path contains `[`, `]`, `*`, or `?`. PHPStan reads each exclusion as an absolute path, so such a character in a directory above the project turns even a plain path into a pattern that doesn't match, and it then checks excluded directories such as `vendor`. The check fails with errors there instead of passing without checking.
 - Escape glob and shell characters in package paths if users need paths that the first release rejects.
 - Support selecting a plugin or theme directory that is a symbolic link, which the first release reports and leaves out.
 - Add a configurable PHP command, such as `ddev php`, for the generated PHP checks and helper scripts if projects that run PHP only in a container need it. Devella's sites run PHP in DDEV, but Devella itself already needs PHP and Composer on the host. The command would have to map file paths into the container, and the Git hooks would fail while the container is stopped.
