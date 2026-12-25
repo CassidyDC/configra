@@ -581,12 +581,7 @@ export function normalizeSelections(
 
   const wordpressPackages = saved?.wordpress?.packages ?? {};
 
-  // A site and a nested layout keep the settings of their selected packages, and a single plugin or theme
-  // keeps its root's.
-  const namedPaths = [
-    ...(preset.usesPackages || layout === "nested" ? packages : []),
-    ...(preset.rootPackage ? ["."] : []),
-  ];
+  const namedPaths = namedPackagePaths(project, layout, packages);
 
   return {
     diagnostics,
@@ -620,6 +615,16 @@ export function normalizeSelections(
       decisions: { ...saved?.decisions },
     },
   };
+}
+
+/**
+ * Returns the paths whose text domain and prefix are saved: a site's and a nested layout's selected packages,
+ * and the root of a single plugin or theme.
+ */
+export function namedPackagePaths(project: PresetId, layout: LayoutId, packages: string[]): string[] {
+  const preset = projects[project];
+
+  return [...(preset.usesPackages || layout === "nested" ? packages : []), ...(preset.rootPackage ? ["."] : [])];
 }
 
 /**

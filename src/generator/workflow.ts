@@ -44,7 +44,7 @@ import {
 import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
 import { installWith } from "./install.js";
 import { plannedMinimumPhp, plannedTools, preflight } from "./preflight.js";
-import { normalizeSelections } from "./normalize.js";
+import { namedPackagePaths, normalizeSelections } from "./normalize.js";
 import { composerInstallerPlugin, configPath, schemaUrlFor, statePath, uvSync } from "../constants.js";
 import { readPendingRuns, withPendingRuns } from "./pending.js";
 import { buildGraph, type PackageGraph } from "./graph.js";
@@ -472,6 +472,24 @@ function ownedScripts(state: OwnershipState | undefined, manifest: string): Set<
   const fields = entry?.kind === "fields" ? Object.keys(entry.fields) : [];
 
   return new Set(fields.flatMap((field) => /^\/scripts\/(.+)$/.exec(field)?.[1] ?? []));
+}
+
+/**
+ * Returns the text domains and prefixes answered in the wizard, by path, without those of a directory that's no
+ * longer selected. The wizard names an npm workspace the way it's saved.
+ */
+function answeredNames(
+  answered: Record<string, WordPressPackageSettings>,
+  selections: Selections,
+): Record<string, WordPressPackageSettings> {
+  const paths = new Map(Object.entries(selections.workspaces).map(([path, name]) => [name, path]));
+  const selected = namedPackagePaths(selections.project, selections.layout, selections.packages);
+
+  return Object.fromEntries(
+    Object.entries(answered)
+      .map(([id, names]) => [paths.get(id) ?? id, names] as const)
+      .filter(([path]) => selected.includes(path)),
+  );
 }
 
 /**
@@ -1057,7 +1075,7 @@ export function planWorkflow(
         ...spelled,
         wordpress: {
           ...spelled.wordpress,
-          packages: { ...spelled.wordpress.packages, ...environment.wordpressPackages },
+          packages: { ...spelled.wordpress.packages, ...answeredNames(environment.wordpressPackages, spelled) },
         },
       }
     : spelled;

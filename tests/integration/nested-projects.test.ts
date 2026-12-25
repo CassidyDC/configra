@@ -362,6 +362,27 @@ describe("nested projects in the wizard", () => {
     expect(saved.packages).toBeUndefined();
   });
 
+  it("forgets the text domain and prefix of a plugin that's no longer selected", async () => {
+    const plugin = "plugins/billing";
+    const root = tempProject({
+      ...mixedProject(),
+      [`${plugin}/billing.php`]: "<?php\n/**\n * Plugin Name: Billing\n */\n",
+    });
+
+    await runJson(["init", "--project", "node", "--layout", "nested", "--package", web, "--package", plugin], root);
+
+    const names = () =>
+      readJson<{ wordpress?: { packages?: Record<string, unknown> } }>(root, ".configra/config.json").wordpress;
+
+    expect(names()?.packages).toHaveProperty([plugin]);
+
+    const run = await runTerminal(["update", "--interactive"], root, [accept, [web], accept, "generate"]);
+
+    expect(run.code, run.stdout + run.stderr).toBe(0);
+    expect(names()).toBeUndefined();
+    expect((await runJson(["update", "--dry-run", "--exit-code"], root)).document.changes).toEqual([]);
+  });
+
   it("doesn't ask in a project without one", async () => {
     const root = tempProject({ "index.js": "export const a = 1;\n", "src/package.js": "export const b = 2;\n" });
     const run = await runTerminal(["init"], root, [accept, accept, "save"]);
