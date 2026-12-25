@@ -133,8 +133,8 @@ Git hooks
   pre-commit  sqlfluff         node .configra/scripts/linters.mjs sqlfluff --dialect=postgres -- {staged_files}
   pre-commit  hadolint         node .configra/scripts/linters.mjs hadolint -- {staged_files}
   pre-commit  psscriptanalyzer node .configra/scripts/linters.mjs psscriptanalyzer -- {staged_files}
-  pre-commit  tombi            npx --no -- tombi lint -- {staged_files}
-  pre-commit  tombi-format     npx --no -- tombi format --check -- {staged_files}
+  pre-commit  tombi            node .configra/scripts/staged-files.mjs tombi lint -- {staged_files}
+  pre-commit  tombi-format     node .configra/scripts/staged-files.mjs tombi format --check -- {staged_files}
   pre-commit  cspell           node .configra/scripts/staged-files.mjs cspell lint --no-progress --dot --no-must-find-files -- {staged_files}
   commit-msg  commit-message   node .configra/scripts/commit-msg.mjs --mode plain "{1}"
 

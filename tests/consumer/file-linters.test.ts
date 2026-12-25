@@ -162,6 +162,7 @@ describe("Tombi consumer install", () => {
     ]);
     expectRejected(root, "config/app.toml", bad, "app.toml");
     expectRejected(root, "config/(eu)/[id].toml", bad, "[id].toml");
+    expectRejected(root, "config/{eu}/[a]/-[b].toml", "a = \n", "-[b].toml");
     expectPass(root, "npm", "run", "format");
     expect(readFileSync(join(root, "config/app.toml"), "utf8")).toBe("[b]\nc = [1, 2]\n");
     expect(readFileSync(join(root, "vendor/bad.toml"), "utf8")).toBe("a=1\n");

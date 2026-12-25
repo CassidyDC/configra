@@ -53,6 +53,7 @@ export const tombiTool: ToolDefinition = {
       extensions: ["toml"],
       stagedArgs: ["lint"],
       usesStagedFiles: true,
+      readsGlobs: true,
       aggregate: "lint",
     },
     {
@@ -65,6 +66,7 @@ export const tombiTool: ToolDefinition = {
       extensions: ["toml"],
       stagedArgs: ["format", "--check"],
       usesStagedFiles: true,
+      readsGlobs: true,
       aggregate: "format",
     },
   ],

@@ -373,7 +373,7 @@ The generated checks work with lifecycle scripts disabled. Put personal hook set
 
 `lefthook.yml` lists the exclusions once for each hook, as the hook's own `exclude`, and every command of the hook skips the files they match. In `lefthook-project.yml`, an `exclude` on a command adds to that list, and an `exclude` on the hook itself replaces the list, so repeat the entries you still want. In the nested layout, the root's commands also carry an `exclude` of their own with the nested directories, and a command's `exclude` in `lefthook-project.yml` replaces that one.
 
-markdownlint-cli2 and CSpell read their arguments as globs, so they'd skip a staged `app/(shop)/[id]/notes.md`. The hook runs them through `.configra/scripts/staged-files.mjs`, which passes each file as an exact path.
+markdownlint-cli2, CSpell, and Tombi read their arguments as globs, so they'd skip a staged `app/(shop)/[id]/notes.md`. The hook runs them through `.configra/scripts/staged-files.mjs`, which passes each file as an exact path.
 
 The `pre-commit` hook checks only the staged content of each file, and the `commit-msg` hook validates the subject line. If you remove Lefthook from the selected tools, the installed hooks keep passing without their config, and `npx lefthook uninstall` removes them.
 

@@ -30,7 +30,7 @@
       "kind": "file"
     },
     ".configra/scripts/staged-files.mjs": {
-      "hash": "6c48d93f3c5f73ce550614e2b78542365de6e68028ecca145a08f32e0a8d1dd5",
+      "hash": "06b3185a96899daff389cd714205486f7c3c3cbfd801e22527245a9a45639f3d",
       "kind": "file"
     },
     ".configra/tombi.toml": {
@@ -145,7 +145,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "6f2c73cadb653e0e8ed621aafa44943a286ef890d9c6bb0f74d31b90a7ec06e6",
+      "hash": "21baa0162e578749a0462e5d0c9cc697b7ad2b9e345bba24637d9b27acc29a99",
       "kind": "file"
     },
     "package.json": {
