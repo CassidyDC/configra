@@ -124,6 +124,45 @@ describe("ownership after an unfinished run", () => {
     expect(ownedAfter([first, runOf("a.mjs", null)], {})).toEqual({});
   });
 
+  it("keeps the Composer packages of a run whose composer.json changes are there", () => {
+    const fields: StateEntry = { kind: "fields", fields: { "/require-dev/a~1b": "^1" } };
+    const manifest = '{ "require-dev": { "a/b": "^1" } }';
+    const planned: OwnershipState = {
+      ...stateOf({ "composer.json": fields, "app/composer.json": fields, "app/a.mjs": { kind: "entry" } }),
+      pendingComposer: ["a/b"],
+      packages: { app: { pendingComposer: ["a/b"] }, other: { pendingComposer: ["a/b"] } },
+    };
+
+    const run = pendingRun(
+      ["composer.json", "app/composer.json", "app/a.mjs", "other/composer.json"].map((path) => ({
+        path,
+        content: manifest,
+      })),
+      planned,
+    );
+
+    const after = (disk: Record<string, string>) => {
+      const state = withPendingRuns({ ...stateOf({}), pendingComposer: ["c/d"] }, [run], memorySnapshot(disk));
+
+      return { pendingComposer: state?.pendingComposer, packages: state?.packages };
+    };
+
+    expect(after({ "composer.json": manifest, "app/composer.json": manifest })).toEqual({
+      pendingComposer: ["c/d", "a/b"],
+      packages: { app: { pendingComposer: ["a/b"] } },
+    });
+
+    // An edit since the run stopped doesn't hide that its packages were declared.
+    expect(after({ "composer.json": '{ "name": "x", "require-dev": { "a/b": "^1" } }' }).pendingComposer).toEqual([
+      "c/d",
+      "a/b",
+    ]);
+    expect(after({ "composer.json": "{}", "app/a.mjs": manifest })).toEqual({
+      pendingComposer: ["c/d"],
+      packages: { app: {} },
+    });
+  });
+
   it("records no state when nothing was recorded and nothing was written", () => {
     expect(withPendingRuns(undefined, [runOf("a.mjs", "new\n", file("new\n"))], memorySnapshot({}))).toBeUndefined();
     expect(withPendingRuns(undefined, [], memorySnapshot({}))).toBeUndefined();

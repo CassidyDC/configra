@@ -354,6 +354,46 @@ describe("interrupted and concurrent runs", () => {
     await expectUpToDate(root);
   });
 
+  it("still installs the Composer packages an interrupted run declared or removed", async () => {
+    const files = {
+      "composer.json": '{\n    "require": {\n        "php": ">=8.2"\n    }\n}\n',
+      "composer.lock": '{ "packages": [], "packages-dev": [] }\n',
+      "a.php": "<?php\n",
+    };
+
+    const stop: ApplyHooks = {
+      beforeWrite: (path) => {
+        if (path === "package.json") {
+          throw new Error("injected failure");
+        }
+      },
+    };
+
+    const pendingIn = (root: string) =>
+      (JSON.parse(read(root, ".configra/state.json")) as { pendingComposer?: string[] }).pendingComposer;
+    const init = ["init", "--project", "php"];
+    const drop = ["update", "--remove-tools", "phpstan"];
+    const reference = tempProject(files, "reference");
+    const root = tempProject(files);
+
+    expect((await runJson(init, reference)).code).toBe(0);
+    expect(pendingIn(reference)).toContain("phpstan/phpstan");
+    expect((await runWithHooks(init, root, stop)).code).toBe(1);
+    expect((await runJson(init, root)).code).toBe(0);
+    expect(pendingIn(root)).toEqual(pendingIn(reference));
+
+    // The lockfile still holds a package the run removed, so the next install has to update it too.
+    const state = JSON.parse(read(root, ".configra/state.json")) as Record<string, unknown>;
+
+    delete state.pendingComposer;
+    writeFileSync(join(root, ".configra/state.json"), `${JSON.stringify(state, null, 2)}\n`);
+
+    expect((await runWithHooks(drop, root, stop)).code).toBe(1);
+    expect(read(root, "composer.json")).not.toContain("phpstan/phpstan");
+    expect((await runJson(drop, root)).code).toBe(0);
+    expect(pendingIn(root)).toContain("phpstan/phpstan");
+  });
+
   it("reports files edited after an interrupted run as conflicts instead of adopting them", async () => {
     const root = tempProject();
 
