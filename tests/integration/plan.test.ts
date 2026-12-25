@@ -364,33 +364,38 @@ describe("conflicts with existing content", () => {
     expect(contentOf(plan, ".gitattributes")).toBe("* text=auto eol=crlf\r\n");
   });
 
-  it("puts the LF rules after a line-ending rule that is already there", () => {
-    const eol = (root: string) =>
-      spawnSync("git", ["check-attr", "eol", "--", "main.go"], { cwd: root, encoding: "utf8" }).stdout.trim();
-    const files = (tools: string[]) => ({
+  it.each([
+    ["* text=auto eol=crlf\n*.png binary\n", "lf"],
+    ["* eol=crlf\n", "lf"],
+    ["*.md text\n*  text=auto   eol=crlf diff=other\n", "lf"],
+
+    // The project's own rule for the same files still wins.
+    ["* text=auto eol=crlf\n*.go text eol=crlf\n", "crlf"],
+    ["fixtures/*.go -text\n*.md text\n", "lf"],
+  ])("puts the LF rules after the rule for every file in %j", (own, eol) => {
+    const root = tempProject({
       "go.mod": "module example.com/cron\n",
+      ".gitattributes": own,
       ".configra/config.json": JSON.stringify({
         version: 1,
         project: "go",
-        tools: ["gitattributes", ...tools],
+        tools: ["gitattributes"],
         formatting: { endOfLine: "crlf" },
       }),
     });
+    const attributes = (path: string) =>
+      spawnSync("git", ["check-attr", "text", "eol", "--", path], { cwd: root, encoding: "utf8" }).stdout;
 
-    // The project wrote the same rule itself.
-    const own = tempProject({ ...files(["gofmt"]), ".gitattributes": "* text=auto eol=crlf\n*.png binary\n" });
+    // The tool is added in a later run than the rule for every file.
+    applyWrites(root, planFor(["update", "--dry-run"], root));
+    applyWrites(root, planFor(["update", "--add-tools", "gofmt", "--dry-run"], root));
+    expect(spawnSync("git", ["init", "--quiet"], { cwd: root }).status).toBe(0);
+    expect(attributes("main.go")).toContain(`eol: ${eol}`);
+    expect(attributes("fixtures/a.go")).toContain(`text: ${own.startsWith("fixtures") ? "unset" : "set"}`);
 
-    applyWrites(own, planFor(["update", "--dry-run"], own));
-    expect(spawnSync("git", ["init", "--quiet"], { cwd: own }).status).toBe(0);
-    expect(eol(own)).toBe("main.go: eol: lf");
+    const rerun = planFor(["update", "--dry-run"], root);
 
-    // Configra wrote the rule in an earlier run, before the tool was added.
-    const later = tempProject(files([]));
-
-    applyWrites(later, planFor(["update", "--dry-run"], later));
-    applyWrites(later, planFor(["update", "--add-tools", "gofmt", "--dry-run"], later));
-    expect(spawnSync("git", ["init", "--quiet"], { cwd: later }).status).toBe(0);
-    expect(eol(later)).toBe("main.go: eol: lf");
+    expect(rerun.writes.map((write) => write.path)).not.toContain(".gitattributes");
   });
 
   it("keeps LF for the files whose tools accept nothing else, with the crlf setting", () => {

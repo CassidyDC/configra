@@ -24,6 +24,9 @@ export interface LineRules {
   /** Where new lines go. They go at the end of the file unless a tool says otherwise. */
   position?: LinePosition;
 
+  /** Whether a new line overrides another line in the file, so it goes after that one. */
+  follows?: LinesContribution["follows"];
+
   /** Notes reported when the plan adds lines. */
   notices?: Diagnostic[];
 }
@@ -56,6 +59,10 @@ export function lineFiles(contributions: readonly Contribution[]): LineFile[] {
 
     if (contribution.position) {
       existing.rules.position = contribution.position;
+    }
+
+    if (contribution.follows) {
+      existing.rules.follows = contribution.follows;
     }
 
     if (contribution.notice) {
@@ -152,7 +159,7 @@ export function planLines(
       ...remove.map((line) => ({ kind: "remove-line" as const, target: line })),
     ];
 
-    const content = editLines(current, add, remove, rules.position, desired);
+    const content = editLines(current, add, remove, rules.position, rules.follows);
 
     if (
       content === "" &&

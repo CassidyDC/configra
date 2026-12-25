@@ -204,6 +204,12 @@ export interface LinesContribution {
    */
   position?: "start" | "end";
 
+  /**
+   * Returns whether a new line overrides another line in the file, so it goes after that one instead of at the
+   * start.
+   */
+  follows?: (line: string, other: string) => boolean;
+
   /** A note reported when the plan adds these lines. */
   notice?: Diagnostic;
 }
