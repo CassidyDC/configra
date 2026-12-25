@@ -18,6 +18,7 @@ import type {
 } from "../contracts.js";
 import { projects, tools } from "../components/registry.js";
 import type { ToolDefinition } from "../components/tools/types.js";
+import { lfOnlyExtensions } from "../components/tools/gitattributes.js";
 import { workflowFile } from "../components/tools/github-actions.js";
 import { hookSummary } from "../components/tools/lefthook.js";
 import { pythonTools } from "../components/tools/python/shared.js";
@@ -577,6 +578,7 @@ function removesWorkflow(
  */
 function planPackages(
   graph: PackageGraph,
+  project: ResolvedSettings,
   snapshot: Snapshot,
   state: OwnershipState | undefined,
   decisions: Readonly<Record<string, ConflictAction>>,
@@ -584,27 +586,42 @@ function planPackages(
   input: { configraVersion: string; schemaUrl: string; onConflict?: ConflictAction },
 ): PackagePlan[] {
   const plans: PackagePlan[] = [];
+  const resolved = new Map([[".", project]]);
+  const deeperThan = (path: string) =>
+    graph.packages.map((other) => other.path).filter((other) => other.startsWith(`${path}/`));
 
-  for (const node of [...graph.packages].reverse()) {
-    const deeper = graph.packages.filter((other) => other.path.startsWith(`${node.path}/`)).map((other) => other.path);
-    const directory = snapshot.within(node.path);
+  // Parents come first in the graph, so each package can read the settings of the one around it.
+  for (const node of graph.packages) {
     const pendingHere = pending
-      ? new Set(Object.keys(inside(Object.fromEntries([...pending].map((path) => [path, true])), node.path, deeper)))
+      ? new Set(
+          Object.keys(
+            inside(Object.fromEntries([...pending].map((path) => [path, true])), node.path, deeperThan(node.path)),
+          ),
+        )
       : undefined;
 
-    const settings = resolveSettings(node.selections, directory, pendingHere, {
+    const parent = resolved.get(node.parent);
+
+    const settings = resolveSettings(node.selections, snapshot.within(node.path), pendingHere, {
       children: node.children,
       ownedScripts: ownedScripts(state, `${node.path}/package.json`),
       ...(node.scanParents.length > 0 ? { scanParents: node.scanParents } : {}),
       ...(node.generated.length > 0 ? { generated: node.generated } : {}),
+      ...(parent && project.tools.includes("gitattributes") ? { enclosingLfOnly: lfOnlyExtensions(parent) } : {}),
     });
 
+    resolved.set(node.path, settings);
+  }
+
+  for (const node of [...graph.packages].reverse()) {
+    const deeper = deeperThan(node.path);
+    const settings = resolved.get(node.path) as ResolvedSettings;
     const pendingComposer = state?.packages?.[node.path]?.pendingComposer;
     const decided = inside(decisions, node.path, deeper);
 
     const plan = createPlan({
       ...input,
-      snapshot: directory,
+      snapshot: snapshot.within(node.path),
       settings,
       state: state && {
         version: 1,
@@ -1203,12 +1220,12 @@ export function planWorkflow(
     ...(args.onConflict ? { onConflict: args.onConflict as ConflictAction } : {}),
   };
 
-  const packagePlans = planPackages(graph, snapshot, state, decisions, pendingPaths, planInput);
   const settings = resolveSettings(selections, snapshot, pendingPaths, {
     children: graph.children,
     ownedScripts: ownedScripts(state, "package.json"),
     removesWorkflow: removesWorkflow(selections, snapshot, state, decisions, planInput.onConflict),
   });
+  const packagePlans = planPackages(graph, settings, snapshot, state, decisions, pendingPaths, planInput);
   const idle = idleDiagnostics(settings.idle, args, packagePlans);
 
   if (idle.some((diagnostic) => diagnostic.severity === "error")) {

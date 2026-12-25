@@ -179,6 +179,9 @@ export interface PackageScope {
   /** The directories an app around this package generates inside it, relative to it. */
   generated?: string[];
 
+  /** The extensions that `.gitattributes` keeps at LF in a directory around this package. */
+  enclosingLfOnly?: string[];
+
   /** The scripts in the directory's `package.json` that Configra added in an earlier run. */
   ownedScripts?: ReadonlySet<string>;
 
@@ -280,6 +283,7 @@ export function resolveSettings(
     exclusions,
     scopeFiles,
     children: scope.children,
+    enclosingLfOnly: scope.enclosingLfOnly ?? [],
     phpPaths: project.usesPackages ? [...directories, ...scopeFiles].sort() : ["."],
     phpTargetVersion: selections.php.targetVersion ?? defaultPhpTargetVersion,
     nodeVersion: lowestNodeVersion(snapshot),

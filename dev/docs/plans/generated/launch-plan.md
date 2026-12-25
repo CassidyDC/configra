@@ -244,7 +244,7 @@ Another independent review, of the fixes for defects 27 to 37, found these on 20
 - [x] **39. The LF rules land in the wrong place in `.gitattributes`.** Fixed on 2026-12-25. With defect 31's fix, an added LF rule can go below the project's own `fixtures/*.sh -text` and override it. It still goes above a CRLF rule that is spelled differently, such as `* eol=crlf`, which then wins.
 - [x] **40. Text that looks like a comment hides Configra's file.** Fixed on 2026-12-25. With defect 36's fix, `<exclude-pattern>/*/legacy/*</exclude-pattern>` before the reference in `phpcs.xml.dist` reads as the start of a comment, so Configra reports a conflict.
 - [x] **41. The staged Markdown check skips files that `lint:md` checks.** Fixed on 2026-12-25. With defect 35's fix, it also skips what `.git/info/exclude` matches, and what `.gitignore` matches when the project turns that option off.
-- [ ] **42. PHP_CodeSniffer asks for CRLF in a nested package when the root uses Pint.** With the `crlf` setting, the root's `*.php text eol=lf` also covers the package, whose ruleset and `.editorconfig` still say CRLF.
+- [x] **42. PHP_CodeSniffer asks for CRLF in a nested package when the root uses Pint.** Fixed on 2026-12-25. With the `crlf` setting, the root's `*.php text eol=lf` also covers the package, whose ruleset and `.editorconfig` still say CRLF.
 
 ## Recurring checks
 

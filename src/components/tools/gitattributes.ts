@@ -19,10 +19,10 @@ const lfOnly: ReadonlyArray<{ tools: readonly ToolId[]; extensions: readonly str
 ];
 
 /**
- * Lists the extensions of the files that keep LF line endings with the CRLF setting, because a selected tool
+ * Lists the extensions of the files that keep LF line endings with the CRLF setting, because a tool selected here
  * accepts nothing else.
  */
-export function lfOnlyExtensions(settings: ResolvedSettings): string[] {
+function ownLfOnlyExtensions(settings: ResolvedSettings): string[] {
   return settings.formatting.endOfLine === "lf"
     ? []
     : lfOnly
@@ -32,10 +32,20 @@ export function lfOnlyExtensions(settings: ResolvedSettings): string[] {
 }
 
 /**
+ * Lists the extensions of the files that keep LF line endings with the CRLF setting, because a tool selected here or
+ * in a directory around a nested package accepts nothing else.
+ */
+export function lfOnlyExtensions(settings: ResolvedSettings): string[] {
+  return settings.formatting.endOfLine === "lf"
+    ? []
+    : [...new Set([...ownLfOnlyExtensions(settings), ...settings.enclosingLfOnly])].sort();
+}
+
+/**
  * Returns the lines that keep LF for those files, in the project or in a nested package's directory.
  */
 function lfOnlyRules(settings: ResolvedSettings, directory?: string): string[] {
-  return lfOnlyExtensions(settings).map((extension) => {
+  return ownLfOnlyExtensions(settings).map((extension) => {
     const pattern = directory === undefined ? `*.${extension}` : `${directory}/**/*.${extension}`;
 
     // Git splits a line at spaces unless the pattern is quoted.
