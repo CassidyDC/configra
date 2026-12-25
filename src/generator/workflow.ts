@@ -31,7 +31,14 @@ import {
   type ApplyHooks,
   type RunFiles,
 } from "./apply.js";
-import { checkPrerequisites, discover, registeredWorkspaces, suggestedPackages, type PythonSetup } from "./discover.js";
+import {
+  checkPrerequisites,
+  discover,
+  registeredWorkspaces,
+  suggestedPackages,
+  unregisteredWorkspaces,
+  type PythonSetup,
+} from "./discover.js";
 import { activateHooks, activateHooksCommand, hookCleanupAdvice } from "./activate-hooks.js";
 import { installWith } from "./install.js";
 import { plannedMinimumPhp, plannedTools, preflight, unsupportedPackageManagers } from "./preflight.js";
@@ -46,7 +53,7 @@ import { serializeState } from "./serialize.js";
 import { resolveSettings } from "./resolve.js";
 import { withPythonInstaller } from "./python.js";
 import { isPackageFile, withDetectedDefaults } from "./wordpress.js";
-import { duplicateWorkspaces, scopedName } from "./workspaces.js";
+import { duplicateWorkspaces, keyedBySelection, scopedName } from "./workspaces.js";
 import { configSchema, type SavedConfig } from "../schemas/config.js";
 import { stateSchema, type OwnershipState } from "../schemas/state.js";
 import { parseVersioned } from "../schemas/validate.js";
@@ -246,7 +253,9 @@ function idleDiagnostics(
 /**
  * Resolves each selected npm workspace from the name the project registers it under to its directory, so
  * everything after this goes by paths, and records the name each one is saved under. In the nested layout
- * a workspace must be selected by that name, and the registered names must be unique.
+ * a workspace must be selected by that name, and the registered names must be unique. A selected directory
+ * that becomes a workspace once Configra adds its `package.json` is saved under the name it gets, so the next
+ * run finds it registered.
  */
 function resolveWorkspaces(
   snapshot: Snapshot,
@@ -254,10 +263,18 @@ function resolveWorkspaces(
 ): { selections: Selections; diagnostics: Diagnostic[] } {
   const registered = registeredWorkspaces(snapshot);
   const nested = selections.layout === "nested";
-  const diagnostics: Diagnostic[] = nested ? duplicateWorkspaces(registered) : [];
-  const paths = new Map(registered.map((workspace) => [workspace.name, workspace.path]));
   const names = new Map(registered.map((workspace) => [workspace.path, workspace.name]));
-  const workspaces: Record<string, string> = {};
+  const spelled = new Set(selections.packages.map((entry) => realSpelling(snapshot.root, entry, snapshot.reader)));
+  const isName = (entry: string) =>
+    selections.packages.includes(entry) &&
+    !snapshot.exists(entry) &&
+    !registered.some((workspace) => workspace.name === entry);
+  const upcoming = nested
+    ? unregisteredWorkspaces(snapshot).filter(({ name, path }) => spelled.has(path) || isName(name))
+    : [];
+  const diagnostics: Diagnostic[] = nested ? duplicateWorkspaces([...registered, ...upcoming]) : [];
+  const paths = new Map([...registered, ...upcoming].map((workspace) => [workspace.name, workspace.path]));
+  const workspaces = Object.fromEntries(upcoming.map((workspace) => [workspace.path, workspace.name]));
 
   for (const entry of selections.packages) {
     const path = paths.get(entry);
@@ -285,7 +302,7 @@ function resolveWorkspaces(
         code: "SELECTION_WORKSPACE_BY_PATH",
         severity: "error",
         path: entry,
-        message: `${entry} is the npm workspace ${name}, and a workspace is selected by its name. Pass --package ${name}, or list ${JSON.stringify(name)} under packages.`,
+        message: `${entry} is the npm workspace ${name}, and a workspace is selected by its name. Pass --package ${name} along with the other selected packages, or list ${JSON.stringify(name)} under packages. Configra keeps the settings saved for ${entry}.`,
       });
     }
   }
@@ -924,6 +941,20 @@ export function planWorkflow(
 
       return result;
     }
+  }
+
+  if (saved?.overrides !== undefined || saved?.wordpress?.packages !== undefined) {
+    const selected = args.packages ?? saved.packages ?? [];
+    const workspaces = [...registeredWorkspaces(snapshot), ...unregisteredWorkspaces(snapshot)];
+    const { overrides, wordpress } = saved;
+
+    saved = {
+      ...saved,
+      ...(overrides ? { overrides: keyedBySelection(overrides, selected, workspaces) } : {}),
+      ...(wordpress?.packages
+        ? { wordpress: { ...wordpress, packages: keyedBySelection(wordpress.packages, selected, workspaces) } }
+        : {}),
+    };
   }
 
   const normalized = normalizeSelections(

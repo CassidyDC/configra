@@ -54,6 +54,35 @@ export function matchWorkspaces(
 }
 
 /**
+ * Returns the settings saved for each package under the name or path that the selection now uses for it, so a
+ * package keeps them when its directory becomes a workspace and its selection changes from the path to the name.
+ */
+export function keyedBySelection<T>(
+  record: Record<string, T>,
+  selected: readonly string[],
+  workspaces: readonly Workspace[],
+): Record<string, T> {
+  const keys = new Map<string, string>();
+
+  for (const { name, path } of workspaces) {
+    if (selected.includes(name)) {
+      keys.set(path, name);
+    } else if (selected.includes(path)) {
+      keys.set(name, path);
+    }
+  }
+
+  return Object.fromEntries(
+    Object.entries(record).flatMap(([key, value]) => {
+      const current = keys.get(normalizeProjectPath(key) ?? key) ?? key;
+
+      // Settings already saved under the selected key win.
+      return current !== key && Object.hasOwn(record, current) ? [] : [[current, value]];
+    }),
+  );
+}
+
+/**
  * Reports each name that more than one workspace registers, which npm refuses to install.
  */
 export function duplicateWorkspaces(workspaces: readonly Workspace[]): Diagnostic[] {
