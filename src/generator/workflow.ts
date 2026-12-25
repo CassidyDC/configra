@@ -18,6 +18,7 @@ import type {
 } from "../contracts.js";
 import { projects, tools } from "../components/registry.js";
 import type { ToolDefinition } from "../components/tools/types.js";
+import { workflowFile } from "../components/tools/github-actions.js";
 import { hookSummary } from "../components/tools/lefthook.js";
 import { pythonTools } from "../components/tools/python/shared.js";
 import { tsconfigFile } from "../components/tools/tsc.js";
@@ -62,6 +63,7 @@ import {
   normalizeProjectPath,
   realSpelling,
   Snapshot,
+  textHash,
   toProjectPath,
   unreadablePaths,
   unsupportedPathCharacter,
@@ -470,6 +472,27 @@ function ownedScripts(state: OwnershipState | undefined, manifest: string): Set<
   const fields = entry?.kind === "fields" ? Object.keys(entry.fields) : [];
 
   return new Set(fields.flatMap((field) => /^\/scripts\/(.+)$/.exec(field)?.[1] ?? []));
+}
+
+/**
+ * Returns whether this run deletes the workflow Configra generated: nothing selects it anymore, and the project
+ * hasn't edited it or lets Configra replace the edits.
+ */
+function removesWorkflow(
+  selections: Selections,
+  snapshot: Snapshot,
+  state: OwnershipState | undefined,
+  decisions: Readonly<Record<string, ConflictAction>>,
+  onConflict: ConflictAction | undefined,
+): boolean {
+  const entry = state?.files[workflowFile];
+  const current = snapshot.read(workflowFile);
+
+  if (selections.tools.includes("github-actions") || entry?.kind !== "file" || current === undefined) {
+    return false;
+  }
+
+  return textHash(current) === entry.hash || (decisions[workflowFile] ?? onConflict) === "replace";
 }
 
 /**
@@ -1105,6 +1128,7 @@ export function planWorkflow(
   const settings = resolveSettings(selections, snapshot, pendingPaths, {
     children: graph.children,
     ownedScripts: ownedScripts(state, "package.json"),
+    removesWorkflow: removesWorkflow(selections, snapshot, state, decisions, planInput.onConflict),
   });
   const idle = idleDiagnostics(settings.idle, args, packagePlans);
 
