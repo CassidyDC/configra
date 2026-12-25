@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadsReference } from "../../../src/generator/plan/entries.js";
 
 const js = "./.configra/eslint.mjs";
+const styl = "./.configra/stylelint.mjs";
 const xml = "./.configra/phpcs.xml";
 const neon = ".configra/phpstan.neon";
 
@@ -27,6 +28,8 @@ describe("finding Configra's file in an entry file", () => {
       neon,
       `parameters:\n    excludePaths:\n        - /*/cache/*\nincludes:\n    - ${neon}\n    - /*/a/*/b.neon\n`,
     ],
+    [".stylelintrc", styl, `ignoreFiles:\n  - vendor/*\nextends: ${styl}\n# */\n`],
+    [".stylelintrc", styl, `{ "ignoreFiles": ["# a", "//b"], "extends": "${styl}" }\n`],
     ["pint.json", ".configra/pint.json", '\uFEFF{ "name": "a # b // c", "extend": "./.configra/pint.json" }\n'],
   ])("finds what %s loads: %s in %j", (path, reference, content) => {
     expect(loadsReference(path, content, reference)).toBe(true);
@@ -39,6 +42,7 @@ describe("finding Configra's file in an entry file", () => {
     ["eslint.config.js", js, `import a from "a";/* ${js} */\nconst b = a / 2; // or ${js} / 2\n`],
     ["phpcs.xml.dist", xml, `<ruleset>\n  <!-- Was:\n  <rule ref="${xml}"/>\n  -->\n</ruleset>\n`],
     ["phpstan.neon.dist", neon, `# Configra manages ${neon}.\nparameters:\n    level: 5 # as in ${neon}\n`],
+    [".stylelintrc", styl, `# extends: ${styl}\nrules:\n  block-no-empty: true\n`],
     [".swiftlint.yml", ".configra/swiftlint.yml", "# parent_config: .configra/swiftlint.yml\n"],
   ])("ignores a comment in %s: %s in %j", (path, reference, content) => {
     expect(loadsReference(path, content, reference)).toBe(false);
