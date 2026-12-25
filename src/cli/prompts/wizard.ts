@@ -27,6 +27,7 @@ import { workflowRequest } from "../request.js";
 import { approve, settleConflicts, unresolvedConflicts } from "./approval.js";
 import { askAfterErrors } from "./plan-errors.js";
 import { canceled, type Prompter } from "./prompter.js";
+import { startingPlan } from "./start.js";
 import { asksStep, isSettled, presetDefaults, reviseAnswer, steps, type Answers, type Discovery } from "./steps.js";
 
 /**
@@ -158,18 +159,18 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
   const plan = (args: ParsedArgs) =>
     planWorkflow(command, workflowRequest(args), { ...environment, decisions, wordpressPackages: answers.wordpress });
 
-  // Plan the saved selections and flags first, so the wizard starts from them and reports invalid input.
-  const first = planWorkflow(command, workflowRequest({ ...context.args, dryRun: true }), environment);
-
-  const fatal = first.report.diagnostics.find(
-    (diagnostic) =>
-      diagnostic.severity === "error" &&
-      !diagnostic.code.startsWith("SELECTION_") &&
-      diagnostic.code !== "INIT_WORDPRESS_DETECTED" &&
-      diagnostic.code !== "INIT_PRESET_DETECTED",
+  // Plan the saved selections and flags first, so the wizard starts from them and stops on invalid input.
+  const {
+    planned: first,
+    detected,
+    changes,
+  } = startingPlan(
+    (args) => planWorkflow(command, workflowRequest({ ...args, dryRun: true }), environment),
+    context.args,
+    () => discover(snapshot),
   );
 
-  if (fatal) {
+  if (first.report.status === "error" && !detected) {
     return { kind: "failed", planned: first };
   }
 
@@ -206,6 +207,12 @@ export async function runWizard(context: WizardContext): Promise<WizardResult> {
   let answers = saved ?? presetDefaults(presetIds.includes(fallback) ? fallback : "node", discovery);
 
   prompter.intro(command === "init" ? "Set up Configra" : "Change the Configra setup");
+
+  if (changes.length > 0) {
+    prompter.warn(
+      ["Configra can't keep part of the saved selections:", ...changes.map((change) => `- ${change}`)].join("\n"),
+    );
+  }
 
   for (const step of [
     "project",

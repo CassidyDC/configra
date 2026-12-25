@@ -282,8 +282,19 @@ describe("npm workspaces in the nested layout", () => {
     );
     expect(codes((await runJson(["update"], root)).document)).toEqual(["SELECTION_WORKSPACE_BY_PATH"]);
 
+    // The wizard changes the selection to the name by itself.
+    const copy = join(tempProject(), "copy");
+
+    cpSync(root, copy, { recursive: true });
+
+    const wizard = await runTerminal(["update", "--interactive"], copy, [accept, accept, accept, accept]);
+
+    expect(wizard.code, wizard.stdout + wizard.stderr).toBe(0);
+    expect(readJson<{ packages: string[] }>(copy, ".configra/config.json").packages).toEqual(["ledger"]);
+
     const { code, document } = await runJson(["update", "--package", "ledger"], root);
 
+    expect(readJson(copy, ".configra/config.json")).toEqual(readJson(root, ".configra/config.json"));
     expect(code, JSON.stringify(document.diagnostics)).toBe(0);
     expect(codes(document)).not.toContain("SELECTION_OVERRIDE_UNUSED");
     expect(readJson<{ overrides: unknown }>(root, ".configra/config.json").overrides).toEqual({
