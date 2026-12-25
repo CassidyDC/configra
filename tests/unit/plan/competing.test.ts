@@ -66,6 +66,15 @@ describe("planning competing configuration", () => {
     expect(suggestion?.message).toMatch(/still loads, but prettier\.config\.mjs/);
   });
 
+  it("raises a conflict for a file that names Configra's file only in a comment", () => {
+    const start = {
+      ...files,
+      "prettier.config.js": '// import configra from "./.configra/prettier.mjs";\nexport default {};\n',
+    };
+
+    expect(createPlan(inputFor(start)).conflicts.map((conflict) => conflict.id)).toEqual(["prettier.config.js"]);
+  });
+
   it("says the adopted entry file no longer loads once package.json declares CommonJS", () => {
     const { after, state } = renamedEntry({ ...files, "package.json": '{\n  "type": "commonjs"\n}\n' });
     const plan = createPlan(inputFor(after, selectionsFor(), { state }));
