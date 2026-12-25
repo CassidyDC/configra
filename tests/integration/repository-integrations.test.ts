@@ -2,7 +2,7 @@
  * The opt-in repository integrations, which set up the tools around the checks, such as the editor.
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseJsonc } from "../../src/generator/jsonc.js";
@@ -316,6 +316,37 @@ describe("actionlint", () => {
         neededFor: ["GitHub Actions workflow checks"],
       }),
     );
+  });
+
+  it("has nothing left to check once the generated workflow is removed", async () => {
+    const root = tempProject();
+
+    await succeed(root, "init", "--add-tools", "actionlint,github-actions");
+
+    const removed = await succeed(root, "update", "--remove-tools", "github-actions");
+
+    expect(removed.diagnostics).toContainEqual(expect.objectContaining({ code: "SELECTION_TOOL_NOTHING_TO_CHECK" }));
+    expect(read(root, "package.json")).not.toContain("lint:actions");
+    expect(await succeed(root, "update", "--dry-run", "--exit-code")).toMatchObject({ exitCode: 0, changes: [] });
+
+    // A workflow the project edited and keeps is still there to check.
+    const edited = tempProject();
+
+    await succeed(edited, "init", "--add-tools", "actionlint,github-actions");
+
+    const workflow = ".github/workflows/quality.yml";
+
+    writeFileSync(join(edited, workflow), `${read(edited, workflow)}# Ours\n`);
+
+    const replaced = join(tempProject(), "replaced");
+
+    cpSync(edited, replaced, { recursive: true });
+    await succeed(edited, "update", "--remove-tools", "github-actions", "--on-conflict", "retain");
+    expect(read(edited, "package.json")).toContain("lint:actions");
+    expect((await succeed(edited, "update", "--dry-run")).changes).toEqual([]);
+    await succeed(replaced, "update", "--remove-tools", "github-actions", "--on-conflict", "replace");
+    expect(read(replaced, "package.json")).not.toContain("lint:actions");
+    expect((await succeed(replaced, "update", "--dry-run")).changes).toEqual([]);
   });
 
   it("has nothing to check without a workflow file", async () => {

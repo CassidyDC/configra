@@ -8,7 +8,7 @@ import type { FormatSettings, LanguageId, ModuleType, ResolvedSettings, Selectio
 import { composerRanges, npmRanges } from "../components/dependency-ranges.js";
 import { repositoryExclusion, userExclusion } from "../components/exclusions.js";
 import { languages, presetExclusions, projects, tools } from "../components/registry.js";
-import { workflowDirectory } from "../components/tools/github-actions.js";
+import { workflowDirectory, workflowFile } from "../components/tools/github-actions.js";
 import { environmentNames, minimums } from "../constants.js";
 import type { Snapshot } from "../platform/filesystem.js";
 import type { ProjectReader } from "../platform/project.js";
@@ -181,6 +181,9 @@ export interface PackageScope {
 
   /** The scripts in the directory's `package.json` that Configra added in an earlier run. */
   ownedScripts?: ReadonlySet<string>;
+
+  /** Set when this run deletes the workflow file that Configra generated in an earlier run. */
+  removesWorkflow?: boolean;
 }
 
 /**
@@ -286,7 +289,7 @@ export function resolveSettings(
     },
     hasWorkflows: snapshot.reader
       .list(join(snapshot.root, workflowDirectory))
-      .some((entry) => /\.ya?ml$/.test(entry.name)),
+      .some(({ name }) => /\.ya?ml$/.test(name) && !(scope.removesWorkflow && name === posix.basename(workflowFile))),
     hasWordPressPackages: hasWordPressPackages(snapshot),
     scanParents,
     scanSiblings: scope.scanParents !== undefined,

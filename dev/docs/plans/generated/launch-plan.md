@@ -203,7 +203,7 @@ Found on 2026-12-25 by three independent reviews and a second check. Each one wa
 
 ### Smaller defects
 
-- [ ] **17. Removing `github-actions` but keeping `actionlint` takes two updates.** `hasWorkflows` in `src/generator/resolve.ts` counts the workflow file that the same run deletes, so `lint:actions` stays and the next dry run reports drift.
+- [x] **17. Removing `github-actions` but keeping `actionlint` takes two updates.** Fixed on 2026-12-25. `hasWorkflows` in `src/generator/resolve.ts` counts the workflow file that the same run deletes, so `lint:actions` stays and the next dry run reports drift.
 - [ ] **18. An open PHP requirement is saved as version `0.0`.** `majorMinor` in `src/generator/wordpress.ts` turns `"*"` or `"<9"` in `composer.json` into `0.0`. Use the default target, as for a missing requirement. The reviewer also saw `^8.0|^7.4` read as 8.0 instead of 7.4.
 - [ ] **19. Deselecting a nested plugin in the wizard leaves drift.** Its entry stays under `wordpress.packages`, and the next dry run exits with 3. Only the reviewer reproduced this.
 - [ ] **20. A tool that is removed and added back loses track of its entry file.** `src/generator/plan/entries.ts` doesn't record an existing entry file that already loads Configra's file. When the module type changes later, the user's edited `eslint.config.mjs` raises a `competing-config` conflict, and `replace` deletes it.
