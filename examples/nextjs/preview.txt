@@ -9,16 +9,17 @@ Selections
   commit messages  plain
 
 Changes
-  create  .configra/config.json             Saved selections
-  create  .configra/eslint.mjs              Next.js's own ESLint config
-  create  .configra/markdownlint-cli2.mjs   markdownlint rules and exclusions
-  create  .configra/prettier.mjs            Prettier options derived from the formatting settings
-  create  .configra/scripts/commit-msg.mjs  Commit-message check for plain subjects
-  create  .configra/state.json              Ownership state for Configra's files, lines, and fields
-  create  .editorconfig                     EditorConfig settings derived from the formatting settings
-  create  .gitattributes                    Check out text files with LF line endings on every platform
+  create  .configra/config.json               Saved selections
+  create  .configra/eslint.mjs                Next.js's own ESLint config
+  create  .configra/markdownlint-cli2.mjs     markdownlint rules and exclusions
+  create  .configra/prettier.mjs              Prettier options derived from the formatting settings
+  create  .configra/scripts/commit-msg.mjs    Commit-message check for plain subjects
+  create  .configra/scripts/staged-files.mjs  Passes staged files as exact paths to the tools that read globs
+  create  .configra/state.json                Ownership state for Configra's files, lines, and fields
+  create  .editorconfig                       EditorConfig settings derived from the formatting settings
+  create  .gitattributes                      Check out text files with LF line endings on every platform
             + * text=auto eol=lf
-  create  .gitignore                        Ignore dependencies, tool caches, and personal override files
+  create  .gitignore                          Ignore dependencies, tool caches, and personal override files
             + node_modules/
             + .configra/tmp/
             + *.configra-tmp
@@ -27,8 +28,8 @@ Changes
             + /out/
             + next-env.d.ts
             + lefthook-local.yml
-  create  .markdownlint-cli2.mjs            Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
-  create  .prettierignore                   Keep excluded directories, minified files, and lockfiles out of formatting
+  create  .markdownlint-cli2.mjs              Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
+  create  .prettierignore                     Keep excluded directories, minified files, and lockfiles out of formatting
             + node_modules/
             + vendor/
             + build/
@@ -42,10 +43,10 @@ Changes
             + package-lock.json
             + composer.lock
             + lefthook.yml
-  create  eslint.config.mjs                 Project ESLint entry file that loads .configra/eslint.mjs
-  create  lefthook-project.yml              Project hook settings that override lefthook.yml
-  create  lefthook.yml                      Git hooks for the selected checks
-  update  package.json                      Update 6 dependency declarations and 6 scripts
+  create  eslint.config.mjs                   Project ESLint entry file that loads .configra/eslint.mjs
+  create  lefthook-project.yml                Project hook settings that override lefthook.yml
+  create  lefthook.yml                        Git hooks for the selected checks
+  update  package.json                        Update 6 dependency declarations and 6 scripts
             + scripts.lint:md markdownlint-cli2 "**/*.md"
             + scripts.lint:js eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .
             + scripts.lint npm run lint:md && npm run lint:js
@@ -58,7 +59,7 @@ Changes
             + devDependencies.eslint-config-next ^16.0.0
             + devDependencies.typescript ~6.0.3
             + devDependencies.lefthook ^2.2.2
-  create  prettier.config.mjs               Project Prettier entry file that loads .configra/prettier.mjs
+  create  prettier.config.mjs                 Project Prettier entry file that loads .configra/prettier.mjs
 
 Scripts (run from the project root)
   lint:md       markdownlint-cli2 "**/*.md"
@@ -70,7 +71,7 @@ Scripts (run from the project root)
 
 Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  markdownlint   node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}
 

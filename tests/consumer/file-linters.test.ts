@@ -47,13 +47,13 @@ async function setUp(tools: string, files: Record<string, string>, ...argv: stri
  */
 function expectRejected(root: string, path: string, content: string, text: string): void {
   writeFiles(root, { [path]: content });
-  expectPass(root, "git", "add", path);
+  expectPass(root, "git", "add", "--", path);
 
   const rejected = exec(root, "git", "commit", "-m", "Add a file");
 
   expect(rejected.status, rejected.output).not.toBe(0);
   expect(rejected.output).toContain(text);
-  expectPass(root, "git", "rm", "--cached", "--force", "--quiet", path);
+  expectPass(root, "git", "rm", "--cached", "--force", "--quiet", "--", path);
 }
 
 describe.skipIf(!has("shellcheck", "shfmt"))("shell linting consumer install", () => {
@@ -157,6 +157,7 @@ describe("Tombi consumer install", () => {
       ["lint:toml", "pyproject.toml", '[project]\nname = 5\nversion = "1"\n', "pyproject.toml"],
     ]);
     expectRejected(root, "config/app.toml", bad, "app.toml");
+    expectRejected(root, "config/(eu)/[id].toml", bad, "[id].toml");
     expectPass(root, "npm", "run", "format");
     expect(readFileSync(join(root, "config/app.toml"), "utf8")).toBe("[b]\nc = [1, 2]\n");
     expect(readFileSync(join(root, "vendor/bad.toml"), "utf8")).toBe("a=1\n");
@@ -180,6 +181,8 @@ describe("CSpell consumer install", () => {
       ["lint:spelling", "src/index.js", "export const wrold = 1;\n", "wrold"],
     ]);
     expectRejected(root, "docs/guide.md", bad, "frobnicated");
+    expectRejected(root, "docs/(eu)/[id].md", bad, "frobnicated");
+    expectRejected(root, "-notes.md", bad, "frobnicated");
     writeFiles(root, { "project-words.txt": `${readFileSync(join(root, "project-words.txt"), "utf8")}frobnicated\n` });
     expectPass(root, "npm", "run", "lint:spelling");
   });

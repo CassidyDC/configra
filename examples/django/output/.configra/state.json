@@ -21,6 +21,10 @@
       "hash": "739c843d0298f4a34be7e6ba91223119d537a8fd82c9cbaabef599bbbbebf030",
       "kind": "file"
     },
+    ".configra/scripts/staged-files.mjs": {
+      "hash": "6c48d93f3c5f73ce550614e2b78542365de6e68028ecca145a08f32e0a8d1dd5",
+      "kind": "file"
+    },
     ".editorconfig": {
       "hash": "ead5d5b6e987dff0876eeecc581ba472cf8a040838715b157dbba355c73dea0b",
       "kind": "file"
@@ -76,7 +80,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "9c2a64822196b6009a56f3b1a5ef8c72b4eafbccc308a48f71f63f4b56929db5",
+      "hash": "7bf35f9eaf341fee0f48cd7e6854841d46650827665878de28f5aadb0958b7a8",
       "kind": "file"
     },
     "mypy.ini": {

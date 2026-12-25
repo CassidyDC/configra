@@ -32,7 +32,7 @@ pre-commit:
         - "apps/web/**"
         - "packages/api/**"
         - "services/billing/**"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     eslint:
       glob:
         - "**/*.{js,mjs,cjs}"
@@ -48,7 +48,7 @@ pre-commit:
       root: "apps/web/"
       glob:
         - "apps/web/**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "apps/web:eslint":
       root: "apps/web/"
       glob:
@@ -70,7 +70,7 @@ pre-commit:
         - "packages/api/**/*.md"
       exclude:
         - "packages/api/tools/gen/**"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "packages/api:eslint":
       root: "packages/api/"
       glob:
@@ -85,7 +85,7 @@ pre-commit:
       root: "packages/api/tools/gen/"
       glob:
         - "packages/api/tools/gen/**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../../../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "packages/api/tools/gen:eslint":
       root: "packages/api/tools/gen/"
       glob:
@@ -98,7 +98,7 @@ pre-commit:
       root: "services/billing/"
       glob:
         - "services/billing/**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     "services/billing:php-lint":
       root: "services/billing/"
       glob:

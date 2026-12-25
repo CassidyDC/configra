@@ -9,19 +9,20 @@ Selections
   commit messages  plain
 
 Changes
-  create  .configra/config.json             Saved selections
-  create  .configra/markdownlint-cli2.mjs   markdownlint rules and exclusions
-  create  .configra/prettier.mjs            Prettier options derived from the formatting settings
-  create  .configra/scripts/commit-msg.mjs  Commit-message check for plain subjects
-  create  .configra/scripts/files.mjs       Finds the files that the other generated helpers check
-  create  .configra/scripts/swift.mjs       Runs the Swift tools on the project's Swift files
-  create  .configra/state.json              Ownership state for Configra's files, lines, and fields
-  create  .configra/swiftlint.yml           SwiftLint rules that leave formatting to swift-format
-  create  .editorconfig                     EditorConfig settings derived from the formatting settings
-  create  .gitattributes                    Check out text files with LF line endings on every platform
+  create  .configra/config.json               Saved selections
+  create  .configra/markdownlint-cli2.mjs     markdownlint rules and exclusions
+  create  .configra/prettier.mjs              Prettier options derived from the formatting settings
+  create  .configra/scripts/commit-msg.mjs    Commit-message check for plain subjects
+  create  .configra/scripts/files.mjs         Finds the files that the other generated helpers check
+  create  .configra/scripts/staged-files.mjs  Passes staged files as exact paths to the tools that read globs
+  create  .configra/scripts/swift.mjs         Runs the Swift tools on the project's Swift files
+  create  .configra/state.json                Ownership state for Configra's files, lines, and fields
+  create  .configra/swiftlint.yml             SwiftLint rules that leave formatting to swift-format
+  create  .editorconfig                       EditorConfig settings derived from the formatting settings
+  create  .gitattributes                      Check out text files with LF line endings on every platform
             + * text=auto eol=lf
-  create  .github/workflows/quality.yml     GitHub Actions workflow that runs the checks on pull requests
-  create  .gitignore                        Ignore dependencies, tool caches, and personal override files
+  create  .github/workflows/quality.yml       GitHub Actions workflow that runs the checks on pull requests
+  create  .gitignore                          Ignore dependencies, tool caches, and personal override files
             + node_modules/
             + .configra/tmp/
             + *.configra-tmp
@@ -33,8 +34,8 @@ Changes
             + *.xcresult
             + .swiftpm/xcode/
             + lefthook-local.yml
-  create  .markdownlint-cli2.mjs            Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
-  create  .prettierignore                   Keep excluded directories, minified files, and lockfiles out of formatting
+  create  .markdownlint-cli2.mjs              Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
+  create  .prettierignore                     Keep excluded directories, minified files, and lockfiles out of formatting
             + node_modules/
             + vendor/
             + build/
@@ -55,19 +56,19 @@ Changes
             + composer.lock
             + lefthook.yml
             + .github/workflows/quality.yml
-  create  .swift-format                     Settings for the selected tools
+  create  .swift-format                       Settings for the selected tools
             + version 1
             + lineLength 100
             + indentation {"spaces":4}
-  create  .swiftlint.yml                    Project SwiftLint entry file that loads .configra/swiftlint.yml
-  create  .vscode/extensions.json           Settings for the selected tools
+  create  .swiftlint.yml                      Project SwiftLint entry file that loads .configra/swiftlint.yml
+  create  .vscode/extensions.json             Settings for the selected tools
             + recommendations EditorConfig.EditorConfig
             + recommendations esbenp.prettier-vscode
             + recommendations DavidAnson.vscode-markdownlint
             + recommendations swiftlang.swift-vscode
             + recommendations vknabel.vscode-swiftlint
             + recommendations GitHub.vscode-github-actions
-  create  .vscode/settings.json             Settings for the selected tools
+  create  .vscode/settings.json               Settings for the selected tools
             + [json].editor.defaultFormatter esbenp.prettier-vscode
             + [json].editor.formatOnSave true
             + [jsonc].editor.defaultFormatter esbenp.prettier-vscode
@@ -78,9 +79,9 @@ Changes
             + [yaml].editor.formatOnSave true
             + [swift].editor.defaultFormatter swiftlang.swift-vscode
             + [swift].editor.formatOnSave true
-  create  lefthook-project.yml              Project hook settings that override lefthook.yml
-  create  lefthook.yml                      Git hooks for the selected checks
-  create  package.json                      Add 3 dependency declarations and 7 scripts
+  create  lefthook-project.yml                Project hook settings that override lefthook.yml
+  create  lefthook.yml                        Git hooks for the selected checks
+  create  package.json                        Add 3 dependency declarations and 7 scripts
             + private true
             + type module
             + engines.node >=24.15
@@ -94,7 +95,7 @@ Changes
             + devDependencies.prettier ^3.10.1
             + devDependencies.markdownlint-cli2 ^0.24.2
             + devDependencies.lefthook ^2.2.2
-  create  prettier.config.js                Project Prettier entry file that loads .configra/prettier.mjs
+  create  prettier.config.js                  Project Prettier entry file that loads .configra/prettier.mjs
 
 Scripts (run from the project root)
   lint:md       markdownlint-cli2 "**/*.md"
@@ -107,7 +108,7 @@ Scripts (run from the project root)
 
 Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  markdownlint   node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  swift-format   node .configra/scripts/swift.mjs swift-format -- {staged_files}
   pre-commit  swiftlint      node .configra/scripts/swift.mjs swiftlint -- {staged_files}
   commit-msg  commit-message node .configra/scripts/commit-msg.mjs --mode plain {1}

@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import type { ResolvedCheck, ResolvedSettings } from "../../contracts.js";
 import { ignoreGlobs } from "../exclusions.js";
 import { commitlintCommand } from "./commitlint.js";
@@ -19,6 +20,11 @@ export const projectFile = "lefthook-project.yml";
  * The generated commit-message check.
  */
 const commitMessageScript = configraFile("scripts/commit-msg");
+
+/**
+ * The generated helper that passes the staged files as exact paths to a tool that reads its arguments as globs.
+ */
+const stagedFilesScript = configraFile("scripts/staged-files");
 
 const competingFiles = [
   "lefthook.yaml",
@@ -79,6 +85,18 @@ function followsStagedFiles(check: ResolvedCheck): boolean {
 }
 
 /**
+ * Returns what runs a check's command. The repository's root holds the only copy of the staged files helper, which a
+ * nested package's command reaches from the package's directory.
+ */
+function commandLauncher(check: ResolvedCheck, directory?: string): string[] {
+  if (check.readsGlobs) {
+    return ["node", posix.join(posix.relative(directory ?? "", ""), stagedFilesScript)];
+  }
+
+  return check.direct ? [] : ["npx", "--no", "--"];
+}
+
+/**
  * Renders one hook command. `npx --no` runs the project's installed binary without downloading anything,
  * and checks npm doesn't provide run as written. `--` ends the options before the staged files, so a file
  * named like an option, such as `--fix.js`, is checked as a file.
@@ -96,7 +114,7 @@ function renderHookCommand(
   directory?: string,
 ): string[] {
   const args = check.usesStagedFiles ? [...(check.stagedArgs ?? []), "--", "{staged_files}"] : check.command.args;
-  const run = [...(check.direct ? [] : ["npx", "--no", "--"]), check.command.executable, ...args].map((arg) =>
+  const run = [...commandLauncher(check, directory), check.command.executable, ...args].map((arg) =>
     arg === "{staged_files}" ? arg : quoteArg(arg),
   );
   const within = (glob: string) => JSON.stringify(directory === undefined ? glob : `${directory}/${glob}`);
@@ -275,6 +293,17 @@ export const lefthookTool: ToolDefinition = {
         reason: "Project hook settings that override lefthook.yml",
       },
     );
+
+    if (hookChecks("pre-commit", settings, checks, packages).some((item) => item.check.readsGlobs)) {
+      contribution.files.push({
+        tool: "lefthook",
+        path: stagedFilesScript,
+        ownership: "file",
+        content: scriptAsset(new URL("./assets/staged-files.mjs", import.meta.url), stagedFilesScript),
+        reason: "Passes staged files as exact paths to the tools that read globs",
+        executable: true,
+      });
+    }
 
     // commitlint checks the message in place of the generated script.
     if (settings.selections.commitMessages !== "off" && !settings.tools.includes("commitlint")) {

@@ -16,6 +16,7 @@ Changes
   create  .configra/markdownlint-cli2.mjs               markdownlint rules and exclusions
   create  .configra/prettier.mjs                        Prettier options derived from the formatting settings
   create  .configra/scripts/commit-msg.mjs              Commit-message check for plain subjects
+  create  .configra/scripts/staged-files.mjs            Passes staged files as exact paths to the tools that read globs
   create  .configra/state.json                          Ownership state for Configra's files, lines, and fields
   create  .editorconfig                                 EditorConfig settings derived from the formatting settings
   create  .gitattributes                                Check out text files with LF line endings on every platform
@@ -161,13 +162,13 @@ Scripts (run from packages/web)
 
 Git hooks
   pre-commit  prettier                  npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  markdownlint              npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  markdownlint              node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  eslint                    npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  packages/api:prettier     npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  packages/api:markdownlint npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  packages/api:markdownlint node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  packages/api:eslint       npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  packages/web:prettier     npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  packages/web:markdownlint npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  packages/web:markdownlint node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  packages/web:eslint       npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   commit-msg  commit-message            node .configra/scripts/commit-msg.mjs --mode plain {1}
 

@@ -138,6 +138,7 @@ export const cspellTool: ToolDefinition = {
         extensions,
         stagedArgs: options,
         usesStagedFiles: true,
+        readsGlobs: true,
         aggregate: "lint",
       },
     ];

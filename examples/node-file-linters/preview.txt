@@ -9,29 +9,30 @@ Selections
   commit messages  plain
 
 Changes
-  create  .configra/config.json             Saved selections
-  create  .configra/cspell.json             CSpell file scope and exclusions
-  create  .configra/eslint.mjs              ESLint rules for the community standard
-  create  .configra/markdownlint-cli2.mjs   markdownlint rules and exclusions
-  create  .configra/prettier.mjs            Prettier options derived from the formatting settings
-  create  .configra/scripts/commit-msg.mjs  Commit-message check for plain subjects
-  create  .configra/scripts/files.mjs       Finds the files that the other generated helpers check
-  create  .configra/scripts/linters.mjs     Runs the linters and formatters that npm doesn't provide on the project's files
-  create  .configra/state.json              Ownership state for Configra's files, lines, and fields
-  create  .configra/tombi.toml              Tombi formatting and exclusions
-  create  .editorconfig                     EditorConfig settings derived from the formatting settings
-  create  .gitattributes                    Check out text files with LF line endings on every platform
+  create  .configra/config.json               Saved selections
+  create  .configra/cspell.json               CSpell file scope and exclusions
+  create  .configra/eslint.mjs                ESLint rules for the community standard
+  create  .configra/markdownlint-cli2.mjs     markdownlint rules and exclusions
+  create  .configra/prettier.mjs              Prettier options derived from the formatting settings
+  create  .configra/scripts/commit-msg.mjs    Commit-message check for plain subjects
+  create  .configra/scripts/files.mjs         Finds the files that the other generated helpers check
+  create  .configra/scripts/linters.mjs       Runs the linters and formatters that npm doesn't provide on the project's files
+  create  .configra/scripts/staged-files.mjs  Passes staged files as exact paths to the tools that read globs
+  create  .configra/state.json                Ownership state for Configra's files, lines, and fields
+  create  .configra/tombi.toml                Tombi formatting and exclusions
+  create  .editorconfig                       EditorConfig settings derived from the formatting settings
+  create  .gitattributes                      Check out text files with LF line endings on every platform
             + * text=auto eol=lf
-  create  .github/workflows/quality.yml     GitHub Actions workflow that runs the checks on pull requests
-  create  .gitignore                        Ignore dependencies, tool caches, and personal override files
+  create  .github/workflows/quality.yml       GitHub Actions workflow that runs the checks on pull requests
+  create  .gitignore                          Ignore dependencies, tool caches, and personal override files
             + node_modules/
             + .configra/tmp/
             + *.configra-tmp
             + .cache/
             + lefthook-local.yml
-  create  .hadolint.yaml                    Project settings file for hadolint
-  create  .markdownlint-cli2.mjs            Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
-  create  .prettierignore                   Keep excluded directories, minified files, and lockfiles out of formatting
+  create  .hadolint.yaml                      Project settings file for hadolint
+  create  .markdownlint-cli2.mjs              Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
+  create  .prettierignore                     Keep excluded directories, minified files, and lockfiles out of formatting
             + node_modules/
             + vendor/
             + build/
@@ -44,9 +45,9 @@ Changes
             + composer.lock
             + lefthook.yml
             + .github/workflows/quality.yml
-  create  .shellcheckrc                     Project settings file for shellcheck
-  create  .sqlfluff                         Project settings file for sqlfluff
-  create  .vscode/extensions.json           Settings for the selected tools
+  create  .shellcheckrc                       Project settings file for shellcheck
+  create  .sqlfluff                           Project settings file for sqlfluff
+  create  .vscode/extensions.json             Settings for the selected tools
             + recommendations EditorConfig.EditorConfig
             + recommendations esbenp.prettier-vscode
             + recommendations DavidAnson.vscode-markdownlint
@@ -59,7 +60,7 @@ Changes
             + recommendations tombi-toml.tombi
             + recommendations streetsidesoftware.code-spell-checker
             + recommendations GitHub.vscode-github-actions
-  create  .vscode/settings.json             Settings for the selected tools
+  create  .vscode/settings.json               Settings for the selected tools
             + [javascript].editor.defaultFormatter esbenp.prettier-vscode
             + [javascript].editor.formatOnSave true
             + [json].editor.defaultFormatter esbenp.prettier-vscode
@@ -74,11 +75,11 @@ Changes
             + [shellscript].editor.formatOnSave true
             + [toml].editor.defaultFormatter tombi-toml.tombi
             + [toml].editor.formatOnSave true
-  create  cspell.json                       Project CSpell entry file that loads .configra/cspell.json
-  create  eslint.config.js                  Project ESLint entry file that loads .configra/eslint.mjs
-  create  lefthook-project.yml              Project hook settings that override lefthook.yml
-  create  lefthook.yml                      Git hooks for the selected checks
-  create  package.json                      Add 8 dependency declarations and 12 scripts
+  create  cspell.json                         Project CSpell entry file that loads .configra/cspell.json
+  create  eslint.config.js                    Project ESLint entry file that loads .configra/eslint.mjs
+  create  lefthook-project.yml                Project hook settings that override lefthook.yml
+  create  lefthook.yml                        Git hooks for the selected checks
+  create  package.json                        Add 8 dependency declarations and 12 scripts
             + private true
             + type module
             + engines.node >=24.15
@@ -102,10 +103,10 @@ Changes
             + devDependencies.tombi ^1.12.0
             + devDependencies.cspell ^10.7.0
             + devDependencies.lefthook ^2.2.2
-  create  prettier.config.js                Project Prettier entry file that loads .configra/prettier.mjs
-  create  project-words.txt                 Vocabulary the project shares
-  create  PSScriptAnalyzerSettings.psd1     Project settings file for psscriptanalyzer
-  create  tombi.toml                        Project Tombi entry file that loads .configra/tombi.toml
+  create  prettier.config.js                  Project Prettier entry file that loads .configra/prettier.mjs
+  create  project-words.txt                   Vocabulary the project shares
+  create  PSScriptAnalyzerSettings.psd1       Project settings file for psscriptanalyzer
+  create  tombi.toml                          Project Tombi entry file that loads .configra/tombi.toml
 
 Scripts (run from the project root)
   lint:md          markdownlint-cli2 "**/*.md"
@@ -123,7 +124,7 @@ Scripts (run from the project root)
 
 Git hooks
   pre-commit  prettier         npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  markdownlint     npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  markdownlint     node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  eslint           npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  shellcheck       node .configra/scripts/linters.mjs shellcheck -- {staged_files}
   pre-commit  shfmt            node .configra/scripts/linters.mjs shfmt -- {staged_files}
@@ -132,7 +133,7 @@ Git hooks
   pre-commit  psscriptanalyzer node .configra/scripts/linters.mjs psscriptanalyzer -- {staged_files}
   pre-commit  tombi            npx --no -- tombi lint -- {staged_files}
   pre-commit  tombi-format     npx --no -- tombi format --check -- {staged_files}
-  pre-commit  cspell           npx --no -- cspell lint --no-progress --dot --no-must-find-files -- {staged_files}
+  pre-commit  cspell           node .configra/scripts/staged-files.mjs cspell lint --no-progress --dot --no-must-find-files -- {staged_files}
   commit-msg  commit-message   node .configra/scripts/commit-msg.mjs --mode plain {1}
 
 Prerequisites

@@ -24,7 +24,7 @@ pre-commit:
     markdownlint:
       glob:
         - "**/*.md"
-      run: npx --no -- markdownlint-cli2 -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
     eslint:
       glob:
         - "**/*.{js,mjs,cjs}"
@@ -62,7 +62,7 @@ pre-commit:
     cspell:
       glob:
         - "**/*.{md,mdx,js,mjs,cjs,sh,bash,sql,ps1,psm1,psd1}"
-      run: npx --no -- cspell lint --no-progress --dot --no-must-find-files -- {staged_files}
+      run: node .configra/scripts/staged-files.mjs cspell lint --no-progress --dot --no-must-find-files -- {staged_files}
 
 commit-msg:
   commands:

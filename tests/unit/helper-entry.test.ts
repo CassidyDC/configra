@@ -12,6 +12,7 @@ import * as commitMsg from "../../src/components/tools/assets/commit-msg.mjs";
 import * as cargo from "../../src/components/tools/assets/cargo.mjs";
 import * as files from "../../src/components/tools/assets/files.mjs";
 import * as phpLint from "../../src/components/tools/php/assets/php-lint.mjs";
+import * as stagedFiles from "../../src/components/tools/assets/staged-files.mjs";
 import * as phpTool from "../../src/components/tools/assets/php-tool.mjs";
 import * as pythonTool from "../../src/components/tools/python/assets/python-tool.mjs";
 import { minimums } from "../../src/constants.js";
@@ -86,6 +87,13 @@ describe("helper scripts started through a symbolic link", () => {
     expect(result.stderr).toContain("SwiftLint isn't installed");
   });
 
+  it("runs staged-files.mjs", () => {
+    const result = runLinked(assets, "staged-files.mjs", ["cspell", "--", "a.md"], tempProject());
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("cspell isn't installed");
+  });
+
   it("runs linters.mjs", () => {
     const result = runLinked(assets, "linters.mjs", ["shellcheck"], tempProject({ "a.sh": "" }));
 
@@ -117,6 +125,7 @@ describe("helper scripts on an older Node.js release", () => {
     ["python-tool.mjs", pythonTool.nodeSupported],
     ["files.mjs", files.nodeSupported],
     ["cargo.mjs", cargo.nodeSupported],
+    ["staged-files.mjs", stagedFiles.nodeSupported],
   ])("%s accepts only the minimum and later", (_name, nodeSupported) => {
     const [major, minor] = minimums.node.split(".").map(Number) as [number, number];
 

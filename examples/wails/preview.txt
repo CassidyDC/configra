@@ -18,6 +18,7 @@ Changes
   create  .configra/scripts/commit-msg.mjs          Commit-message check for plain subjects
   create  .configra/scripts/files.mjs               Finds the files that the other generated helpers check
   create  .configra/scripts/gofmt.mjs               Runs gofmt on the project's Go files on every platform
+  create  .configra/scripts/staged-files.mjs        Passes staged files as exact paths to the tools that read globs
   create  .configra/state.json                      Ownership state for Configra's files, lines, and fields
   create  .editorconfig                             EditorConfig settings derived from the formatting settings
   create  .gitattributes                            Check out text files with LF line endings on every platform
@@ -130,10 +131,10 @@ Scripts (run from frontend)
 
 Git hooks
   pre-commit  prettier              npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  markdownlint          npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  markdownlint          node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  gofmt                 node .configra/scripts/gofmt.mjs -- {staged_files}
   pre-commit  frontend:prettier     npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  frontend:markdownlint npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  frontend:markdownlint node ../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  frontend:eslint       npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  frontend:stylelint    npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   commit-msg  commit-message        node .configra/scripts/commit-msg.mjs --mode plain {1}

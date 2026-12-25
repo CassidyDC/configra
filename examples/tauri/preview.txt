@@ -9,19 +9,20 @@ Selections
   commit messages  plain
 
 Changes
-  create  .configra/config.json             Saved selections
-  create  .configra/eslint.mjs              ESLint rules for the community standard
-  create  .configra/markdownlint-cli2.mjs   markdownlint rules and exclusions
-  create  .configra/prettier.mjs            Prettier options derived from the formatting settings
-  create  .configra/scripts/cargo.mjs       Runs Cargo in src-tauri/ on every platform
-  create  .configra/scripts/commit-msg.mjs  Commit-message check for plain subjects
-  create  .configra/state.json              Ownership state for Configra's files, lines, and fields
-  create  .configra/stylelint.mjs           Stylelint rules for the community standard
-  create  .editorconfig                     EditorConfig settings derived from the formatting settings
-  create  .gitattributes                    Check out text files with LF line endings on every platform
+  create  .configra/config.json               Saved selections
+  create  .configra/eslint.mjs                ESLint rules for the community standard
+  create  .configra/markdownlint-cli2.mjs     markdownlint rules and exclusions
+  create  .configra/prettier.mjs              Prettier options derived from the formatting settings
+  create  .configra/scripts/cargo.mjs         Runs Cargo in src-tauri/ on every platform
+  create  .configra/scripts/commit-msg.mjs    Commit-message check for plain subjects
+  create  .configra/scripts/staged-files.mjs  Passes staged files as exact paths to the tools that read globs
+  create  .configra/state.json                Ownership state for Configra's files, lines, and fields
+  create  .configra/stylelint.mjs             Stylelint rules for the community standard
+  create  .editorconfig                       EditorConfig settings derived from the formatting settings
+  create  .gitattributes                      Check out text files with LF line endings on every platform
             + * text=auto eol=lf
-  create  .github/workflows/quality.yml     GitHub Actions workflow that runs the checks on pull requests
-  create  .gitignore                        Ignore dependencies, tool caches, and personal override files
+  create  .github/workflows/quality.yml       GitHub Actions workflow that runs the checks on pull requests
+  create  .gitignore                          Ignore dependencies, tool caches, and personal override files
             + node_modules/
             + .configra/tmp/
             + *.configra-tmp
@@ -29,8 +30,8 @@ Changes
             + /src-tauri/target/
             + /src-tauri/gen/schemas/
             + lefthook-local.yml
-  create  .markdownlint-cli2.mjs            Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
-  create  .prettierignore                   Keep excluded directories, minified files, and lockfiles out of formatting
+  create  .markdownlint-cli2.mjs              Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs
+  create  .prettierignore                     Keep excluded directories, minified files, and lockfiles out of formatting
             + node_modules/
             + vendor/
             + build/
@@ -45,7 +46,7 @@ Changes
             + composer.lock
             + lefthook.yml
             + .github/workflows/quality.yml
-  create  .vscode/extensions.json           Settings for the selected tools
+  create  .vscode/extensions.json             Settings for the selected tools
             + recommendations EditorConfig.EditorConfig
             + recommendations esbenp.prettier-vscode
             + recommendations DavidAnson.vscode-markdownlint
@@ -53,7 +54,7 @@ Changes
             + recommendations stylelint.vscode-stylelint
             + recommendations rust-lang.rust-analyzer
             + recommendations GitHub.vscode-github-actions
-  create  .vscode/settings.json             Settings for the selected tools
+  create  .vscode/settings.json               Settings for the selected tools
             + [css].editor.defaultFormatter esbenp.prettier-vscode
             + [css].editor.formatOnSave true
             + [typescript].editor.defaultFormatter esbenp.prettier-vscode
@@ -73,10 +74,10 @@ Changes
             + rust-analyzer.check.command clippy
             + stylelint.validate ["css"]
             + css.validate false
-  create  eslint.config.js                  Project ESLint entry file that loads .configra/eslint.mjs
-  create  lefthook-project.yml              Project hook settings that override lefthook.yml
-  create  lefthook.yml                      Git hooks for the selected checks
-  create  package.json                      Add 12 dependency declarations and 8 scripts
+  create  eslint.config.js                    Project ESLint entry file that loads .configra/eslint.mjs
+  create  lefthook-project.yml                Project hook settings that override lefthook.yml
+  create  lefthook.yml                        Git hooks for the selected checks
+  create  package.json                        Add 12 dependency declarations and 8 scripts
             + private true
             + type module
             + engines.node >=24.15
@@ -100,8 +101,8 @@ Changes
             + devDependencies.stylelint ^18.1.0
             + devDependencies.stylelint-config-standard ^41.1.0
             + devDependencies.lefthook ^2.2.2
-  create  prettier.config.js                Project Prettier entry file that loads .configra/prettier.mjs
-  create  stylelint.config.js               Project Stylelint entry file that loads .configra/stylelint.mjs
+  create  prettier.config.js                  Project Prettier entry file that loads .configra/prettier.mjs
+  create  stylelint.config.js                 Project Stylelint entry file that loads .configra/stylelint.mjs
 
 Scripts (run from the project root)
   lint:md       markdownlint-cli2 "**/*.md"
@@ -115,7 +116,7 @@ Scripts (run from the project root)
 
 Git hooks
   pre-commit  prettier       npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
-  pre-commit  markdownlint   npx --no -- markdownlint-cli2 -- {staged_files}
+  pre-commit  markdownlint   node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
   pre-commit  eslint         npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
   pre-commit  stylelint      npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
   pre-commit  rustfmt        node .configra/scripts/cargo.mjs src-tauri fmt --all --check

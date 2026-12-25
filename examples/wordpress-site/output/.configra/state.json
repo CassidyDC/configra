@@ -41,6 +41,10 @@
       "hash": "03ff5460d8de88ec0f3d4854e8a24942a6623a972e540cda94c73e632191b487",
       "kind": "file"
     },
+    ".configra/scripts/staged-files.mjs": {
+      "hash": "6c48d93f3c5f73ce550614e2b78542365de6e68028ecca145a08f32e0a8d1dd5",
+      "kind": "file"
+    },
     ".configra/stylelint.mjs": {
       "hash": "f0bdf2e4bf0db0db02496a9cac595e10ef9b3bd8269a8a96ff25763cc5cb24bf",
       "kind": "file"
@@ -105,7 +109,7 @@
       "kind": "entry"
     },
     "lefthook.yml": {
-      "hash": "d345f6327ecb780088f201e91cdae71fb2b1d8925eda82b1310bdfd4ec7f1b0b",
+      "hash": "a31fbdbccfbc1d2695560dcb9e7989133619d7a031ef85440fa8fe10eafb4518",
       "kind": "file"
     },
     "package.json": {
