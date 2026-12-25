@@ -6,16 +6,16 @@ This plan covers everything left before `refactor` merges into `main` and `0.1.0
 
 ## Current state
 
-Recorded on 2026-12-25.
+Recorded on 2026-12-26.
 
-- Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and only its step 12, the launch gates, is open.
+- **Every launch gate has passed, so the merge in step 8 is next. It's the owner's step.**
+- Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and step 7 of this plan did the work of its step 12, the launch gates.
 - Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
 - `npm run check` passes with 931 tests.
 - Defects 1 to 49 are fixed, and WordPress CSS uses Stylelint 18.
-- **The release candidate is `c0ab106`.** These gates passed on it by 2026-12-26: `npm run check`, the `ubuntu`, `macos`, and `macos-quickstart` VM runs, CI run 51816809952, and consumer run 51816809953, each in every cell. CI needed a second attempt, because `npm ci` failed on one Windows runner and one macOS cell was canceled. `ubuntu-minimum` has to run again. Its VM lost the connection three times before any test failed, because Ubuntu's automatic updates restarted Tart's guest agent.
-- Devella's gates are still open. The site fixture matches Devella's `c6d3541`, and has to be compared once more with the commit where stage 6 passes. The VM tests that read it have to run again.
+- **The release candidate is `c0ab106`.** [Launch gates passed](#decisions) records what ran on it. The commits after it change no shipped file.
 - The candidate before it, `3f78722`, passed every VM run on 2026-12-25, including `macos-quickstart`, but failed CI on Windows with defect 49. It replaced `428c814`.
-- Devella's stage 6 passed against Configra `821db9f` at Devella's commit `7e1bb6f`. It has to pass again on `c0ab106`.
+- Devella's stage 6 passed on the candidate at Devella's commit `b357e15`, and so did its VM tests on the packed candidate.
 
 ## Progress
 
@@ -27,7 +27,7 @@ Check a step when its verification passes, and add the date. The first unchecked
 - [x] 4. Fix setups that break (2026-12-25)
 - [x] 5. Fix the smaller defects (2026-12-25)
 - [x] 6. Move WordPress CSS to Stylelint 18 (2026-12-25)
-- [ ] 7. Pass the launch gates
+- [x] 7. Pass the launch gates (2026-12-26)
 - [ ] 8. Merge into `main` (owner)
 - [ ] 9. Publish `0.1.0` (owner)
 - [ ] 10. Follow up after the release
@@ -112,12 +112,12 @@ Do these in order, from a clean checkout, so every result belongs to one candida
 
 - [x] **Run the recurring checks that are due**, so a range change lands before the candidate is named. Done on 2026-12-25, and no range changed.
 - [x] **Bring the quickstart up to date.** If the wizard's questions changed, update the README quickstart, `dev/scripts/quickstart.sh`, and `dev/scripts/quickstart-wizard.exp` to match. Checked on 2026-12-25: the questions haven't changed since `428c814`.
-- [ ] **Name the candidate** under [Current state](#current-state), push it, and tell Devella's agent the commit.
-- [ ] **Run Configra's gates on the candidate:** the archived plan's [test and release gates](../archive/rebuild-plan.md#test-and-release-gates), which are `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, and the CI and consumer workflows on PR #1 with every cell passing.
-- [ ] **Get Devella's stage 6 result.** Devella captures its fixtures from the candidate, runs stage 6 with `--configra-commit <candidate>`, and names the Devella commit where it passed.
-- [ ] **Check the Devella site fixture.** Compare `tests/fixtures/wordpress.ts` with the site that Devella creates at that commit. If they differ, update the fixture, run `npm run examples:update`, commit that alone, and run the gates that read it again. The fixture isn't shipped, so the candidate stays. Two differences are deliberate: the fixture answers the commit-message question with `conventional`, and its `tooling` section holds the Site scope in the nested scenario too.
-- [ ] **Run Devella's tests on the packed candidate.** Run `npm run build` and `npm pack` in a clean checkout of the candidate, and record the tarball's SHA-256. Then run `npm run test:vm -- --configra <tarball>` in a clean checkout of Devella at the commit it named, with no Configra VM running.
-- [ ] **Record the result** as a dated decision with the candidate's commit, Devella's commit, the SHA-256, and the workflow runs.
+- [x] **Name the candidate** under [Current state](#current-state), push it, and tell Devella's agent the commit. `c0ab106` was named on 2026-12-25.
+- [x] **Run Configra's gates on the candidate:** the archived plan's [test and release gates](../archive/rebuild-plan.md#test-and-release-gates), which are `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, and the CI and consumer workflows on PR #1 with every cell passing. Passed by 2026-12-26.
+- [x] **Get Devella's stage 6 result.** Devella captures its fixtures from the candidate, runs stage 6 with `--configra-commit <candidate>`, and names the Devella commit where it passed. Passed on 2026-12-26 at `b357e15`.
+- [x] **Check the Devella site fixture.** Compare `tests/fixtures/wordpress.ts` with the site that Devella creates at that commit. If they differ, update the fixture, run `npm run examples:update`, commit that alone, and run the gates that read it again. The fixture isn't shipped, so the candidate stays. Two differences are deliberate: the fixture answers the commit-message question with `conventional`, and its `tooling` section holds the Site scope in the nested scenario too. Checked on 2026-12-26: Devella's source is the same at `b357e15` as at `c6d3541`, which the fixture follows.
+- [x] **Run Devella's tests on the packed candidate.** Run `npm run build` and `npm pack` in a clean checkout of the candidate, and record the tarball's SHA-256. Then run `npm run test:vm -- --configra <tarball>` in a clean checkout of Devella at the commit it named, with no Configra VM running. Passed on 2026-12-26.
+- [x] **Record the result** as a dated decision with the candidate's commit, Devella's commit, the SHA-256, and the workflow runs.
 
 These rules hold for the whole step:
 
@@ -306,3 +306,9 @@ Record each answer here with its date. Until the owner answers, work continues o
 - **VM tests one at a time.** Decided on 2026-12-25. `npm run test:vm` runs its VMs one after the other. With two at once on this Mac, the tests took up to four times as long, and two runs in a row lost the Ubuntu VM.
 - **No automatic updates in the Ubuntu VMs.** Decided on 2026-12-26. The base image installs updates at a random time after it boots, and the update restarts Tart's guest agent, which ends the test run with `Transport became inactive`. `dev/scripts/test-vm.ts` turns the updates off first. The script isn't shipped, so the candidate stays.
 - **npm setup after the merge.** Decided on 2026-12-25. The `npm` environment moves from the merge steps to the publishing steps, because only the release workflow uses it.
+- **Launch gates passed.** Recorded on 2026-12-26 for the candidate `c0ab10633606e18380ed590d36fdfd23d2d5286b` and Devella's commit `b357e15322acc2552a076cd45ba9d46ba5600184`.
+  - **Packed candidate:** the SHA-256 of `cassidydc-configra-0.1.0.tgz` is `4a1485137c4b70f1d3270a6fc048ee197cd2a3b730202ddd60e2a57a9d186403`. Two clean clones, built and packed separately, gave the same file.
+  - **Workflows on the candidate:** CI run 51816809952 passed in every cell on its second attempt, because `npm ci` failed on one Windows runner and one macOS cell was canceled. Consumer run 51816809953 passed in every job.
+  - **VM runs on the candidate:** `ubuntu`, `macos`, and `macos-quickstart` passed. `ubuntu-minimum` lost its VM connection three times and passed on `8d5bfba`, which has the same shipped files and turns off the updates that broke the connection.
+  - **After the fixture changed:** on `8d5bfba`, CI run 51832655932 passed on its second attempt, because no macOS runner was free for one cell. Consumer run 51832655904 and the `ubuntu` and `macos` VM runs passed too.
+  - **Devella:** its agent reported that stage 6 passed in both VMs with `--configra-commit c0ab106`. Its VM tests then passed on the packed candidate, with 141 unit tests and 24 contract cases in each VM and the full installs in Ubuntu.
