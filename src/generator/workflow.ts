@@ -957,7 +957,7 @@ export function planWorkflow(
           code: "STATE_INVALID",
           severity: "error" as const,
           path: statePath,
-          message: `${statePath} lists ${JSON.stringify(path)}, which isn't a normalized path inside the project. Delete the entry, or delete ${statePath} to let Configra rebuild it.`,
+          message: `${statePath} lists ${JSON.stringify(path)}, which isn't a normalized path inside the project. Restore the file from version control, or delete the entry. Don't delete the whole file, because Configra would then treat the files it generated as the project's own.`,
         })),
       );
 

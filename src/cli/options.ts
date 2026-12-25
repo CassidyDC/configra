@@ -59,8 +59,8 @@ export const commands: CommandDefinition[] = [
       "In a terminal with no saved config and no selection flags, init opens the setup wizard.",
       "Otherwise it uses saved selections from --config, the flags, and the preset defaults. Without",
       "--project it uses the node preset, or stops and suggests the matching preset when the target looks",
-      "like a Vite or Next.js app, a PHP package, a Laravel application, or a WordPress site, plugin, or",
-      "theme. It stops and points to update when the target already has",
+      "like a project that another preset sets up, such as a Next.js app, a Python package, or a WordPress",
+      "plugin. It stops and points to update when the target already has",
       `${configPath}.`,
     ],
     examples: [

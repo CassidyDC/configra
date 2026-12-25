@@ -212,7 +212,7 @@ Found on 2026-12-25 by three independent reviews and a second check. Each one wa
 - [x] **21. A dry run accepts a package that the real run refuses.** Fixed on 2026-12-25. `validatePackages` in `src/generator/workflow.ts` checks only the selected directory. A package below a symbolic link or below another Git repository passes the preview, and the run then stops with `APPLY_UNSAFE_PATH`. Report it while planning, with the existing `SELECTION_PACKAGE_*` codes.
 - [x] **22. Two runs can take the same stale lock.** Fixed on 2026-12-25. `createLock` in `src/generator/apply.ts` checks for a stale lock and deletes it in separate steps, so one run can delete the lock that another has just created. It needs a crash followed by runs that start together. With eight processes started at once on a stale lock, more than one took it in 36 of 40 rounds before the fix, and in none after it.
 - [x] **23. A new language adds no tools and says nothing.** Fixed on 2026-12-25. `update --languages javascript,css,php` in a Node.js project saves the languages and leaves CSS and PHP unchecked, because the saved tool list wins. Keep that rule, warn, and name the default tools to add.
-- [ ] **24. Some messages and docs are wrong.**
+- [x] **24. Some messages and docs are wrong.** Fixed on 2026-12-25.
   - `init --help` names only some of the presets that stop with `INIT_PRESET_DETECTED`.
   - The output schema's `discovery.packages` description leaves out `go.mod`, `Cargo.toml`, and Xcode projects.
   - The `STATE_INVALID` message says that deleting `state.json` lets Configra rebuild it, but the rebuilt state owns only `lefthook-project.yml`.
