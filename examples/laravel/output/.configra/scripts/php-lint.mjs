@@ -6,7 +6,7 @@
 // Without paths, it checks the selected paths below. Uses only Node.js built-ins, so it runs without Configra.
 
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { lstatSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 // configra:settings
@@ -42,7 +42,8 @@ export function isExcluded(path, excluded) {
 }
 
 /**
- * Lists the PHP files under the given files and directories, skipping excluded paths.
+ * Lists the PHP files under the given files and directories, skipping excluded paths and symbolic links, which
+ * can lead out of the project.
  */
 export function collectFiles(paths, excluded, root = process.cwd()) {
   const files = [];
@@ -52,8 +53,12 @@ export function collectFiles(paths, excluded, root = process.cwd()) {
     let stats;
 
     try {
-      stats = statSync(absolute);
+      stats = path === "." ? statSync(absolute) : lstatSync(absolute);
     } catch {
+      return;
+    }
+
+    if (stats.isSymbolicLink()) {
       return;
     }
 

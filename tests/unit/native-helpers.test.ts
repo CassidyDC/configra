@@ -3,6 +3,8 @@
  * get, how their results become an exit code, and where Cargo runs.
  */
 
+import { symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cargo } from "../../src/components/tools/assets/cargo.mjs";
 import { batches, collectFiles, isExcluded, pathArguments } from "../../src/components/tools/assets/files.mjs";
@@ -11,6 +13,8 @@ import { covers, isDockerfile, runLinter } from "../../src/components/tools/asse
 import { runSwift } from "../../src/components/tools/assets/swift.mjs";
 import { isExcluded as isExcludedPhp } from "../../src/components/tools/php/assets/php-lint.mjs";
 import { tempProject } from "../helpers.js";
+
+const isWindows = process.platform === "win32";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -73,6 +77,20 @@ describe("the files the helpers check", () => {
     expect(
       collectFiles(["main.go", "node_modules/flatted/golang/flatted.go", "gone.go"], ["node_modules/"], isGoFile, root),
     ).toEqual(["main.go"]);
+  });
+
+  it.skipIf(isWindows)("leaves out symbolic links, which can lead out of the project or around in a circle", () => {
+    const outside = tempProject({ "other.go": "package other\n" }, "outside");
+    const root = tempProject({ "cmd/main.go": "package main\n" });
+
+    symlinkSync(outside, join(root, "cmd/linked"));
+    symlinkSync(join(outside, "other.go"), join(root, "other.go"));
+    symlinkSync("..", join(root, "cmd/up"));
+    symlinkSync("..", join(root, "cmd/again"));
+    symlinkSync("loop.go", join(root, "loop.go"));
+
+    expect(collectFiles(["."], [], isGoFile, root)).toEqual(["cmd/main.go"]);
+    expect(collectFiles(["other.go", "loop.go", "cmd/main.go"], [], isGoFile, root)).toEqual(["cmd/main.go"]);
   });
 
   it("splits long file lists into batches", () => {
