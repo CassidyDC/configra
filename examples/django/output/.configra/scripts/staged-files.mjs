@@ -20,6 +20,24 @@ const literal = {
 };
 
 /**
+ * Leaves out the files that the project's `.gitignore` files match, which `git add --force` can still stage.
+ * Without Git or a repository, it returns every file.
+ */
+export function withoutIgnored(files, cwd = process.cwd()) {
+  const { stdout } = spawnSync("git", ["-c", "core.excludesFile=", "check-ignore", "--no-index", "-z", "--stdin"], {
+    cwd,
+    encoding: "utf8",
+    input: files.join("\0"),
+
+    // In a linked worktree, Git gives a hook this variable, and then takes the current directory for the top one.
+    env: { ...process.env, GIT_DIR: undefined },
+  });
+  const ignored = new Set((stdout ?? "").split("\0"));
+
+  return files.filter((file) => !ignored.has(file));
+}
+
+/**
  * Returns the tool's arguments: its options, and each file after `--` as a path.
  */
 export function literalArguments(tool, args) {
@@ -68,7 +86,21 @@ export function runTool(tool, args) {
     return 1;
   }
 
-  const result = spawnSync(process.execPath, [command, ...literalArguments(tool, args)], { stdio: "inherit" });
+  const separator = args.indexOf("--");
+  let covered = args;
+
+  // markdownlint-cli2 applies its `gitignore` option to globs, but not to an exact path.
+  if (tool === "markdownlint-cli2" && separator !== -1) {
+    const files = withoutIgnored(args.slice(separator + 1));
+
+    if (files.length === 0) {
+      return 0;
+    }
+
+    covered = [...args.slice(0, separator + 1), ...files];
+  }
+
+  const result = spawnSync(process.execPath, [command, ...literalArguments(tool, covered)], { stdio: "inherit" });
 
   return result.status ?? 1;
 }

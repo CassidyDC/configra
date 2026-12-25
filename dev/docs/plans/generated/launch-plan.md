@@ -231,7 +231,7 @@ An independent review of the fixes for defects 6 to 26, on 2026-12-25, found the
 - [ ] **32. The wizard stops before it asks which plugins to check.** `init --interactive --project wordpress-site --add-tools phpstan` exits with `SELECTION_TOOL_NOTHING_TO_CHECK`.
 - [x] **33. With the `crlf` setting, PHP_CodeSniffer and Pint ask for opposite line endings.** Fixed on 2026-12-25. `.configra/phpcs.xml` still requires CRLF for the files that defect 16 keeps at LF for Pint.
 - [x] **34. PHPStan fails when the only PHP files are dot files.** Fixed on 2026-12-25. `php-tool.mjs` counts `.php-cs-fixer.dist.php` as a file to check, and PHPStan skips it.
-- [ ] **35. The staged Markdown check covers files that `lint:md` ignores.** A path that starts with `:` skips `markdownlint-cli2`'s `.gitignore` filter, so a file added with `git add --force` can block a commit.
+- [x] **35. The staged Markdown check covers files that `lint:md` ignores.** Fixed on 2026-12-25. A path that starts with `:` skips `markdownlint-cli2`'s `.gitignore` filter, so a file added with `git add --force` can block a commit.
 - [ ] **36. A comment can make Configra adopt a file that doesn't load its rules.** Any mention of `./.configra/eslint.mjs` counts as loading it.
 - [ ] **37. Repeating an interrupted run can fail or change a package's preset.** The `package.json` that the first run wrote makes the directory a workspace, so its path is refused, and makes a PHP package look like a Node.js one.
 
