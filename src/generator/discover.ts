@@ -1,4 +1,4 @@
-import { basename, join, resolve } from "node:path";
+import { basename, join } from "node:path";
 import semver from "semver";
 import { tools as registry } from "../components/registry.js";
 import { composerTools } from "../components/tools/php/shared.js";
@@ -15,7 +15,7 @@ import type {
 } from "../contracts.js";
 import { toProjectPath, unsupportedPathCharacter, type Snapshot } from "../platform/filesystem.js";
 import { isGitBoundary } from "../platform/git.js";
-import { environmentPython } from "../platform/package-managers/python.js";
+import type { EnvironmentVersions } from "../platform/package-managers/python.js";
 import { probeVersion, type ProcessRunner } from "../platform/process.js";
 import { detectRootPackage } from "./headers.js";
 import type { ProjectReader } from "../platform/project.js";
@@ -452,17 +452,14 @@ export function discover(snapshot: Snapshot): DiscoveryReport {
 }
 
 /**
- * One directory that runs Python tools, with its installer and its virtual environment.
+ * What one directory that runs Python tools has: its installer and its virtual environment's versions.
  */
-export interface PythonSetup {
-  directory: string;
+export interface PythonSetup extends EnvironmentVersions {
   installer?: PythonInstaller;
-  environment?: string;
 }
 
 /**
- * Probes a program in each directory that needs it, and returns the version that fails the minimum, or the
- * first one.
+ * Returns the lowest version the directories have, or null when one of them has none.
  */
 function lowestVersion(found: readonly (string | null)[]): string | null {
   return found.includes(null)
@@ -534,26 +531,19 @@ export function checkPrerequisites(
   const interpreted = python.filter((setup) => setup.installer !== "uv");
 
   if (interpreted.length > 0) {
-    const probe = ({ directory, environment }: PythonSetup, ...args: string[]) =>
-      environment === undefined
-        ? null
-        : probeVersion(runner, resolve(directory, environmentPython(environment)), args, directory);
-
     entries.push({
       name: "python",
       minimum: minimums.python,
-      found: lowestVersion(interpreted.map((setup) => probe(setup, "--version"))),
+      found: lowestVersion(interpreted.map(({ python: version }) => version)),
       neededFor: ["Python checks"],
     });
 
-    if (interpreted.some((setup) => setup.installer === "pip")) {
+    const installing = interpreted.filter((setup) => setup.installer === "pip");
+
+    if (installing.length > 0) {
       entries.push({
         name: "pip",
-        found: lowestVersion(
-          interpreted
-            .filter((setup) => setup.installer === "pip")
-            .map((setup) => probe(setup, "-m", "pip", "--version")),
-        ),
+        found: lowestVersion(installing.map(({ pip }) => pip)),
         neededFor: ["Python tool installation"],
       });
     }

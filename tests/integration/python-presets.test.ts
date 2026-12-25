@@ -33,7 +33,10 @@ const pipProject = {
   "requirements.txt": "Django>=5.2\n",
 };
 
-const environment = (name: string) => ({ [`${name}/pyvenv.cfg`]: "home = /usr/bin\n" });
+const environment = (name: string) => ({
+  [`${name}/pyvenv.cfg`]: "home = /usr/bin\ninclude-system-site-packages = false\nversion = 3.12.3\n",
+  [`${name}/lib/python3.12/site-packages/pip-24.0.dist-info/METADATA`]: "Name: pip\n",
+});
 
 /**
  * Reads a project file.

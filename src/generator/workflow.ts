@@ -66,7 +66,7 @@ import {
   composerPackagesInstalled,
 } from "../platform/package-managers/composer.js";
 import { enclosingWorkspaceRoot, npmInstall } from "../platform/package-managers/npm.js";
-import { findEnvironment, pipInstall } from "../platform/package-managers/python.js";
+import { environmentVersions, findEnvironment, pipInstall } from "../platform/package-managers/python.js";
 import type { ProcessRunner } from "../platform/process.js";
 import type { OutputDocument } from "../schemas/output.js";
 import { withSqlDialect } from "./linters.js";
@@ -584,7 +584,7 @@ function savedPython(selections: Selections, own: PackageOverrides | undefined):
 }
 
 /**
- * Lists the directories whose plans run Python tools, each with the virtual environment found for it.
+ * Lists the directories whose plans run Python tools, each with the versions in its virtual environment.
  */
 function pythonSetups(root: string, plan: Plan, reader: ProjectReader): PythonSetup[] {
   return [{ path: ".", plan }, ...plan.packages]
@@ -594,9 +594,10 @@ function pythonSetups(root: string, plan: Plan, reader: ProjectReader): PythonSe
       const environment = findEnvironment(directory, python.environment, reader);
 
       return {
-        directory,
         ...(python.installer === undefined ? {} : { installer: python.installer }),
-        ...(environment === undefined ? {} : { environment }),
+        ...(environment === undefined
+          ? { python: null, pip: null }
+          : environmentVersions(resolve(directory, environment), reader)),
       };
     });
 }
