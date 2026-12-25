@@ -37,7 +37,8 @@ const comments = {
 export function loadsReference(path: string, content: string, reference: string): boolean {
   const syntax = /\.xml(?:\.dist)?$/.test(path)
     ? comments.xml
-    : /\.(?:neon|ya?ml|toml)(?:\.dist)?$/.test(path)
+    : // A file without an extension, such as `.stylelintrc`, holds YAML or JSON.
+      /\.(?:neon|ya?ml|toml)(?:\.dist)?$|(?:^|\/)\.[^./]+$/.test(path)
       ? comments.hash
       : comments.slash;
 
