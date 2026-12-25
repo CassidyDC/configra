@@ -100,6 +100,16 @@ const macosProvision = [
 ].join("\n");
 
 /**
+ * Turns off Ubuntu's automatic updates, which start at a random time after the VM boots, and the service restarts
+ * after an install. Either one can restart the guest agent, which ends the connection the tests run through.
+ */
+const keepGuestAgent = [
+  "export NEEDRESTART_SUSPEND=1",
+  "sudo systemctl mask --now apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service",
+  "sudo systemctl mask --now unattended-upgrades.service",
+];
+
+/**
  * Provisions Ubuntu with Node.js, Go, Git, the file linters, and the given PHP, Composer, Python, and uv.
  * Ubuntu's own packages stop at an older PHP, so PHP comes from the ondrej/php source. Without a version, Python
  * is Ubuntu's, and each other program is the latest release. ShellCheck is Ubuntu's too, which is older than the
@@ -110,6 +120,7 @@ function ubuntuProvision(versions: { php?: string; composer?: string; python?: s
 
   return [
     "export DEBIAN_FRONTEND=noninteractive",
+    ...keepGuestAgent,
     "sudo mkdir -p /mnt/shared",
     "mountpoint -q /mnt/shared || sudo mount -t virtiofs com.apple.virtio-fs.automount /mnt/shared",
     "sudo -E apt-get update -qq",
