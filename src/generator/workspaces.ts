@@ -62,27 +62,93 @@ export function matchWorkspaces(
 }
 
 /**
+ * What tells a workspace's name from a directory's path among the entries of `packages`.
+ */
+export interface EntryContext {
+  /** The workspaces the root `package.json` registers. */
+  workspaces: readonly Workspace[];
+
+  /** The directory each saved entry stood for in the last finished run, which its state records. */
+  earlier: ReadonlyMap<string, string>;
+
+  /** Returns whether the project has something at a path that a selection can name. */
+  isPath: (path: string) => boolean;
+}
+
+/**
+ * Finds the directory each saved entry stood for in the last finished run, from the directories its state records.
+ */
+export function earlierDirectories(
+  saved: readonly string[],
+  recorded: ReadonlySet<string>,
+  workspaces: readonly Workspace[],
+): Map<string, string> {
+  return new Map(
+    saved.flatMap((entry): Array<[string, string]> => {
+      const directory = recorded.has(entry)
+        ? entry
+        : workspaces.find(({ name, path }) => name === entry && recorded.has(path))?.path;
+
+      return directory === undefined ? [] : [[entry, directory]];
+    }),
+  );
+}
+
+/**
+ * Returns the workspace that an entry of `packages` names, or `directory` when it's the path of one. A saved entry
+ * keeps meaning what an earlier run set up. Otherwise, a workspace's own name that's also a path in the project is
+ * `unclear`, unless the workspace is selected by its path as well. `path` is the entry as the filesystem spells it.
+ */
+export function readEntry(
+  entry: string,
+  path: string,
+  selected: ReadonlySet<string>,
+  { workspaces, earlier, isPath }: EntryContext,
+): Workspace | "directory" | "unclear" {
+  const named = workspaces.find((workspace) => workspace.name === entry && workspace.path !== path);
+
+  if (named === undefined) {
+    return "directory";
+  }
+
+  const before = earlier.get(entry);
+
+  if (scopedName.test(entry) || (before !== path && !isPath(path))) {
+    return named;
+  }
+
+  if (before === path || isFolderName(named) || selected.has(named.path)) {
+    return "directory";
+  }
+
+  return before === named.path ? named : "unclear";
+}
+
+/**
  * Returns the settings saved for each package under the name or path that the selection now uses for it, so a
- * package keeps them when its directory becomes a workspace and its selection changes from the path to the name.
+ * package keeps them when its selection changes from the path to the name or back.
  */
 export function keyedBySelection<T>(
   record: Record<string, T>,
+  saved: readonly string[],
   selected: readonly string[],
-  workspaces: readonly Workspace[],
+  context: EntryContext,
 ): Record<string, T> {
-  const keys = new Map<string, string>();
+  /** Returns the directory an entry means among others, or the workspace's when that's unclear. */
+  const directoryOf = (entry: string, entries: readonly string[]) => {
+    const meaning = readEntry(entry, entry, new Set(entries), context);
 
-  for (const { name, path } of workspaces) {
-    if (selected.includes(name)) {
-      keys.set(path, name);
-    } else if (selected.includes(path)) {
-      keys.set(name, path);
-    }
-  }
+    return meaning === "unclear"
+      ? context.workspaces.find(({ name }) => name === entry)?.path
+      : meaning === "directory"
+        ? (normalizeProjectPath(entry) ?? entry)
+        : meaning.path;
+  };
+  const keys = new Map(selected.map((entry) => [directoryOf(entry, selected), entry]));
 
   return Object.fromEntries(
     Object.entries(record).flatMap(([key, value]) => {
-      const current = keys.get(normalizeProjectPath(key) ?? key) ?? key;
+      const current = selected.includes(key) && !saved.includes(key) ? key : (keys.get(directoryOf(key, saved)) ?? key);
 
       // Settings already saved under the selected key win.
       return current !== key && Object.hasOwn(record, current) ? [] : [[current, value]];

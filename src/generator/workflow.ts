@@ -56,7 +56,16 @@ import { serializeState } from "./serialize.js";
 import { resolveSettings } from "./resolve.js";
 import { withPythonInstaller } from "./python.js";
 import { isPackageFile, withDetectedDefaults } from "./wordpress.js";
-import { duplicateWorkspaces, isFolderName, keyedBySelection, scopedName } from "./workspaces.js";
+import {
+  duplicateWorkspaces,
+  earlierDirectories,
+  isFolderName,
+  keyedBySelection,
+  readEntry,
+  scopedName,
+  type EntryContext,
+  type Workspace,
+} from "./workspaces.js";
 import { configSchema, type SavedConfig } from "../schemas/config.js";
 import { stateSchema, type OwnershipState } from "../schemas/state.js";
 import { parseVersioned } from "../schemas/validate.js";
@@ -262,18 +271,41 @@ function idleDiagnostics(
 }
 
 /**
+ * Gathers what tells a workspace's name from a directory's path among the entries of `packages`.
+ */
+function packageEntryContext(
+  snapshot: Snapshot,
+  saved: readonly string[],
+  recorded: ReadonlySet<string>,
+): EntryContext {
+  const workspaces = registeredWorkspaces(snapshot);
+
+  return {
+    workspaces,
+    earlier: earlierDirectories(saved, recorded, workspaces),
+
+    // Apart from a must-use plugin, a selected path is a directory. A link is refused later, by its path.
+    isPath: (path) => {
+      const { kind } = snapshot.entry(path);
+
+      return kind === "directory" || kind === "symlink" || (kind === "file" && isPackageFile(path));
+    },
+  };
+}
+
+/**
  * Resolves each selected npm workspace from the name the project registers it under to its directory, so everything
- * after this goes by paths, and records what each one is saved as. A path always means the directory it names. A
- * workspace whose name is only its folder's is saved by its path, which stays right when its `package.json` comes or
- * goes. In the nested layout, a workspace with a name of its own must be selected by that name, and the registered
- * names must be unique.
+ * after this goes by paths, and records what each one is saved as. A workspace whose name is only its folder's is
+ * saved by its path, which stays right when its `package.json` comes or goes. In the nested layout, a workspace with a
+ * name of its own must be selected by that name where the name is clear, and the registered names must be unique.
  */
 function resolveWorkspaces(
   snapshot: Snapshot,
   selections: Selections,
+  context: EntryContext,
 ): { selections: Selections; diagnostics: Diagnostic[] } {
   const nested = selections.layout === "nested";
-  const registered = registeredWorkspaces(snapshot);
+  const { workspaces: registered, earlier, isPath } = context;
   const spelled = new Map(
     selections.packages.map((entry) => [entry, realSpelling(snapshot.root, entry, snapshot.reader)]),
   );
@@ -287,27 +319,33 @@ function resolveWorkspaces(
   const paths = new Map<string, string>();
   const workspaces: Record<string, string> = {};
 
-  /** Returns whether a name is also the path of something in the project. */
-  function isPath(name: string): boolean {
-    return !scopedName.test(name) && snapshot.exists(name);
+  /**
+   * Returns whether a workspace has to be selected by its name: the name can't mean anything else, and no earlier run
+   * saved the path because the name wasn't clear then. Another checkout may not have the directory that shares it.
+   */
+  function isSelectedByName(workspace: Workspace, entry: string): boolean {
+    const { name, path } = workspace;
+
+    return (
+      scopedName.test(name) || (earlier.get(entry) !== path && readEntry(name, name, selected, context) === workspace)
+    );
   }
 
   for (const [entry, path] of spelled) {
-    const own = [...registered, ...upcoming].find((workspace) => workspace.path === path);
-    const named = own === undefined ? registered.find((workspace) => workspace.name === path) : undefined;
+    const meaning = readEntry(entry, path, selected, context);
 
-    if (named !== undefined && !isPath(path)) {
-      const problem = unsupportedPathCharacter(named.path);
+    if (typeof meaning === "object") {
+      const problem = unsupportedPathCharacter(meaning.path);
 
-      paths.set(entry, named.path);
-      workspaces[named.path] = isFolderName(named) ? named.path : named.name;
+      paths.set(entry, meaning.path);
+      workspaces[meaning.path] = isFolderName(meaning) ? meaning.path : meaning.name;
 
       if (problem !== undefined) {
         diagnostics.push({
           code: "SELECTION_INVALID_PACKAGE",
           severity: "error",
           path: entry,
-          message: `The npm workspace ${entry} is in ${JSON.stringify(named.path)}, and that path ${problem}. The generated globs and scripts use package paths as written, so they may hold only letters, digits, spaces, ".", "_", and "-". Rename the directory to select it.`,
+          message: `The npm workspace ${entry} is in ${JSON.stringify(meaning.path)}, and that path ${problem}. The generated globs and scripts use package paths as written, so they may hold only letters, digits, spaces, ".", "_", and "-". Rename the directory to select it.`,
         });
       }
 
@@ -327,14 +365,24 @@ function resolveWorkspaces(
 
     paths.set(entry, path);
 
-    if (named !== undefined && !isFolderName(named) && !selected.has(named.path)) {
+    const own = [...registered, ...upcoming].find((workspace) => workspace.path === path);
+    const named = registered.find((workspace) => workspace.name === entry && workspace.path !== path);
+
+    if (named !== undefined && !isPath(path)) {
+      diagnostics.push({
+        code: "SELECTION_PACKAGE_NOT_FOUND",
+        severity: "error",
+        path: entry,
+        message: `${entry} isn't a directory in the project anymore. To select the npm workspace that has its name instead, pass ${named.path}.`,
+      });
+    } else if (named !== undefined && meaning === "unclear") {
       diagnostics.push({
         code: "SELECTION_WORKSPACE_DUPLICATE",
         severity: "error",
         path: entry,
         message: `${JSON.stringify(entry)} is a directory and also the name of the npm workspace in ${named.path}, so Configra can't tell which one you mean. Pass ${named.path} to select the workspace, or give the workspace another name to select the directory.`,
       });
-    } else if (nested && own !== undefined && !isFolderName(own) && !isPath(own.name)) {
+    } else if (nested && own !== undefined && !isFolderName(own) && isSelectedByName(own, entry)) {
       diagnostics.push({
         code: "SELECTION_WORKSPACE_BY_PATH",
         severity: "error",
@@ -1070,19 +1118,17 @@ export function planWorkflow(
     }
   }
 
-  if (saved?.overrides !== undefined || saved?.wordpress?.packages !== undefined) {
-    const selected = args.packages ?? saved.packages ?? [];
+  const entryContext = packageEntryContext(snapshot, saved?.packages ?? [], recordedPackages);
 
-    // A name that's also a path means the directory there, so its settings stay under it.
-    const workspaces = registeredWorkspaces(snapshot).filter(({ name }) => !snapshot.exists(name));
-    const { overrides, wordpress } = saved;
+  if (saved?.overrides !== undefined || saved?.wordpress?.packages !== undefined) {
+    const { overrides, packages = [], wordpress } = saved;
+    const keyed = <T>(record: Record<string, T>) =>
+      keyedBySelection(record, packages, args.packages ?? packages, entryContext);
 
     saved = {
       ...saved,
-      ...(overrides ? { overrides: keyedBySelection(overrides, selected, workspaces) } : {}),
-      ...(wordpress?.packages
-        ? { wordpress: { ...wordpress, packages: keyedBySelection(wordpress.packages, selected, workspaces) } }
-        : {}),
+      ...(overrides ? { overrides: keyed(overrides) } : {}),
+      ...(wordpress?.packages ? { wordpress: { ...wordpress, packages: keyed(wordpress.packages) } } : {}),
     };
   }
 
@@ -1117,6 +1163,7 @@ export function planWorkflow(
   const resolved = resolveWorkspaces(
     snapshot,
     withSuggestedPackages(command, normalized.selections, args, saved, snapshot),
+    entryContext,
   );
 
   if (resolved.diagnostics.length > 0) {
