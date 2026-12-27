@@ -15,6 +15,8 @@ export default {
   config: {
     ...configra.config,
     "no-duplicate-heading": { siblings_only: true },
+    // The README switches its logo between light and dark, which Markdown images can't do.
+    "no-inline-html": { allowed_elements: ["p", "picture", "source", "img"] },
     "no-trailing-punctuation": false,
   },
 };

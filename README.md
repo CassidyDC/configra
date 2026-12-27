@@ -1,7 +1,11 @@
 # Configra
 
-![Configra](dev/assets/logos/electric-iris/configra-icon-wordmark.svg#gh-light-mode-only)
-![Configra](dev/assets/logos/electric-iris/configra-icon-wordmark-dark.svg#gh-dark-mode-only)
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="dev/assets/logos/iris-diamonds/configra-logo-dark.svg">
+    <img alt="Configra" src="dev/assets/logos/iris-diamonds/configra-logo.svg" width="360">
+  </picture>
+</p>
 
 Configra generates editable linting, formatting, and Git hook configuration for Node.js projects, web frontends, Next.js applications, PHP packages, Laravel applications, WordPress sites, plugins, and themes, Python and Django projects, Go, Rust, Tauri, and Wails projects, and macOS apps. The generated checks run on their own, so a project keeps working without Configra installed.
 
