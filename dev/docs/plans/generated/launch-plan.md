@@ -6,16 +6,16 @@ This plan covers everything left before `refactor` merges into `main` and `0.1.0
 
 ## Current state
 
-Recorded on 2026-12-26.
+Recorded on 2026-12-27.
 
-- **Every launch gate has passed, so the merge in step 8 is next. It's the owner's step.**
+- **Step 7 is running again on a new candidate.** On 2026-12-27 the owner asked for the new logo in the README, which is a shipped file. The merge in step 8 waits until every gate passes on it.
 - Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and step 7 of this plan did the work of its step 12, the launch gates.
 - Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
 - `npm run check` passes with 931 tests.
 - Defects 1 to 49 are fixed, and WordPress CSS uses Stylelint 18.
-- **The release candidate is `c0ab106`.** [Launch gates passed](#decisions) records what ran on it. The commits after it change no shipped file.
+- **The release candidate is `9014e04`.** It replaced `c0ab106`, which passed every gate on 2026-12-26. Only `README.md` differs between their shipped files.
 - The candidate before it, `3f78722`, passed every VM run on 2026-12-25, including `macos-quickstart`, but failed CI on Windows with defect 49. It replaced `428c814`.
-- Devella's stage 6 passed on the candidate at Devella's commit `b357e15`, and so did its VM tests on the packed candidate.
+- Devella's stage 6 passed on `c0ab106` at Devella's commit `b357e15`, and so did its VM tests on that packed candidate. Both have to run again on `9014e04`.
 
 ## Progress
 
@@ -27,7 +27,7 @@ Check a step when its verification passes, and add the date. The first unchecked
 - [x] 4. Fix setups that break (2026-12-25)
 - [x] 5. Fix the smaller defects (2026-12-25)
 - [x] 6. Move WordPress CSS to Stylelint 18 (2026-12-25)
-- [x] 7. Pass the launch gates (2026-12-26)
+- [ ] 7. Pass the launch gates (passed on `c0ab106` on 2026-12-26, running again on `9014e04`)
 - [ ] 8. Merge into `main` (owner)
 - [ ] 9. Publish `0.1.0` (owner)
 - [ ] 10. Follow up after the release
@@ -112,12 +112,12 @@ Do these in order, from a clean checkout, so every result belongs to one candida
 
 - [x] **Run the recurring checks that are due**, so a range change lands before the candidate is named. Done on 2026-12-25, and no range changed.
 - [x] **Bring the quickstart up to date.** If the wizard's questions changed, update the README quickstart, `dev/scripts/quickstart.sh`, and `dev/scripts/quickstart-wizard.exp` to match. Checked on 2026-12-25: the questions haven't changed since `428c814`.
-- [x] **Name the candidate** under [Current state](#current-state), push it, and tell Devella's agent the commit. `c0ab106` was named on 2026-12-25.
-- [x] **Run Configra's gates on the candidate:** the archived plan's [test and release gates](../archive/rebuild-plan.md#test-and-release-gates), which are `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, and the CI and consumer workflows on PR #1 with every cell passing. Passed by 2026-12-26.
-- [x] **Get Devella's stage 6 result.** Devella captures its fixtures from the candidate, runs stage 6 with `--configra-commit <candidate>`, and names the Devella commit where it passed. Passed on 2026-12-26 at `b357e15`.
-- [x] **Check the Devella site fixture.** Compare `tests/fixtures/wordpress.ts` with the site that Devella creates at that commit. If they differ, update the fixture, run `npm run examples:update`, commit that alone, and run the gates that read it again. The fixture isn't shipped, so the candidate stays. Two differences are deliberate: the fixture answers the commit-message question with `conventional`, and its `tooling` section holds the Site scope in the nested scenario too. Checked on 2026-12-26: Devella's source is the same at `b357e15` as at `c6d3541`, which the fixture follows.
-- [x] **Run Devella's tests on the packed candidate.** Run `npm run build` and `npm pack` in a clean checkout of the candidate, and record the tarball's SHA-256. Then run `npm run test:vm -- --configra <tarball>` in a clean checkout of Devella at the commit it named, with no Configra VM running. Passed on 2026-12-26.
-- [x] **Record the result** as a dated decision with the candidate's commit, Devella's commit, the SHA-256, and the workflow runs.
+- [ ] **Name the candidate** under [Current state](#current-state), push it, and tell Devella's agent the commit. `c0ab106` was named on 2026-12-25 and `9014e04` on 2026-12-27.
+- [ ] **Run Configra's gates on the candidate:** the archived plan's [test and release gates](../archive/rebuild-plan.md#test-and-release-gates), which are `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, and the CI and consumer workflows on PR #1 with every cell passing. Passed on `c0ab106` by 2026-12-26.
+- [ ] **Get Devella's stage 6 result.** Devella captures its fixtures from the candidate, runs stage 6 with `--configra-commit <candidate>`, and names the Devella commit where it passed. Passed on `c0ab106` on 2026-12-26 at `b357e15`.
+- [ ] **Check the Devella site fixture.** Compare `tests/fixtures/wordpress.ts` with the site that Devella creates at that commit. If they differ, update the fixture, run `npm run examples:update`, commit that alone, and run the gates that read it again. The fixture isn't shipped, so the candidate stays. Two differences are deliberate: the fixture answers the commit-message question with `conventional`, and its `tooling` section holds the Site scope in the nested scenario too. Checked on 2026-12-26: Devella's source is the same at `b357e15` as at `c6d3541`, which the fixture follows.
+- [ ] **Run Devella's tests on the packed candidate.** Run `npm run build` and `npm pack` in a clean checkout of the candidate, and record the tarball's SHA-256. Then run `npm run test:vm -- --configra <tarball>` in a clean checkout of Devella at the commit it named, with no Configra VM running. Passed on `c0ab106` on 2026-12-26.
+- [ ] **Record the result** as a dated decision with the candidate's commit, Devella's commit, the SHA-256, and the workflow runs.
 
 These rules hold for the whole step:
 
@@ -149,7 +149,7 @@ These rules hold for the whole step:
 
 ### 10. Follow up after the release
 
-- [ ] Check the package page on npmjs.com, including both README logos, and run `npx @cassidydc/configra@0.1.0 --version` in a Tart VM.
+- [ ] Check the package page on npmjs.com, with the system in light and in dark mode, because npm may treat the README's `<picture>` logo differently from GitHub. Then run `npx @cassidydc/configra@0.1.0 --version` in a Tart VM.
 - [ ] Tell Devella's agent that `0.1.0` is on the registry, so its stage 7 can start.
 - [ ] With the owner's approval, delete the `refactor` and `dev` branches on GitHub.
 - [ ] Move the open recurring checks, defects, and decisions to [next-release-plan.md](next-release-plan.md), which becomes the working plan. Give it a current state and rules for working through it, archive this plan, and update `AGENTS.md`.
@@ -312,3 +312,5 @@ Record each answer here with its date. Until the owner answers, work continues o
   - **VM runs on the candidate:** `ubuntu`, `macos`, and `macos-quickstart` passed. `ubuntu-minimum` lost its VM connection three times and passed on `8d5bfba`, which has the same shipped files and turns off the updates that broke the connection.
   - **After the fixture changed:** on `8d5bfba`, CI run 51832655932 passed on its second attempt, because no macOS runner was free for one cell. Consumer run 51832655904 and the `ubuntu` and `macos` VM runs passed too.
   - **Devella:** its agent reported that stage 6 passed in both VMs with `--configra-commit c0ab106`. Its VM tests then passed on the packed candidate, with 141 unit tests and 24 contract cases in each VM and the full installs in Ubuntu.
+- **New logo before the release.** Decided on 2026-12-27 by the owner. The README shows the new logo in `0.1.0`, although the change makes a new candidate and repeats the gates, because npm keeps showing the README a version was published with.
+- **Logo markup in the README.** Decided on 2026-12-27. A `<picture>` replaces the two images with `#gh-light-mode-only` and `#gh-dark-mode-only`. A page that ignores those fragments shows both logos, while a page that ignores `<picture>` shows only the light one. How npmjs.com treats it isn't confirmed, because the site refuses automated requests, so step 10 checks it. The repository's Markdown rules allow the four tags it needs.
