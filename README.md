@@ -1,9 +1,9 @@
 # Configra
 
-<p>
+<p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="dev/assets/logos/iris-diamonds/configra-logo-dark.svg">
-    <img alt="Configra" src="dev/assets/logos/iris-diamonds/configra-logo.svg" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="dev/assets/logos/iris-diamonds/configra-logo-stacked-dark.svg">
+    <img alt="Configra" src="dev/assets/logos/iris-diamonds/configra-logo-stacked.svg" width="280">
   </picture>
 </p>
 
