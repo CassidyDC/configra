@@ -18,6 +18,7 @@ None so far. A step that the owner cuts from `0.1.0` moves here with its section
 ## Waiting on other projects
 
 - Make `@wordpress/build` the default WordPress builder once it reaches 1.0. The release plan's step 7 offers it as an opt-in, because it was at 0.29.0 on 2026-12-08. If step 7 is cut from `0.1.0`, this waits for the release that ships the opt-in.
+- Show the dark README logo in the Orca app's Markdown preview. Orca doesn't resolve a relative path in `<source srcset>`, so the dark logo is a broken image there, while GitHub shows it correctly. [Orca pull request 74031](https://github.com/stablyai/orca/pull/74031) fixes this and was still open on 2026-12-28, when the installed version was 1.4.324. On that date the owner decided to leave the README as it is until Orca ships the fix. Then open the README in Orca's dark theme, and remove this item if the logo shows. Don't replace the two files with one SVG that switches its own colors, because Safari's engine keeps the light colors and the letters disappear on a dark background.
 
 ## Add only when needed
 
