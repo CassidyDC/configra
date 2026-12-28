@@ -8,12 +8,12 @@ This plan covers everything left before `refactor` merges into `main` and `0.1.0
 
 Recorded on 2026-12-28.
 
-- **Step 7 has to run again on a new candidate.** On 2026-12-28 the owner asked for the stacked logo in the README, which is a shipped file. The merge in step 8 waits until every gate passes on it.
+- **Step 7 is running again on a new candidate.** On 2026-12-28 the owner asked for the stacked logo in the README, which is a shipped file. The merge in step 8 waits until every gate passes on it.
 - Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and step 7 of this plan did the work of its step 12, the launch gates.
 - Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
 - `npm run check` passes with 931 tests.
 - Defects 1 to 49 are fixed, and WordPress CSS uses Stylelint 18.
-- **The release candidate is `6765f0e`.** It isn't pushed yet, and Devella's agent hasn't been told. It replaced `9014e04`, which replaced `c0ab106`, the last candidate to pass every gate, on 2026-12-26. Only the logo in `README.md` differs between the shipped files of the three.
+- **The release candidate is `6765f0e`.** It was pushed on 2026-12-28, and Configra's gates are running on it. Devella's agent still has to be told. It replaced `9014e04`, which replaced `c0ab106`, the last candidate to pass every gate, on 2026-12-26. Only the logo in `README.md` differs between the shipped files of the three.
 - The candidate before it, `3f78722`, passed every VM run on 2026-12-25, including `macos-quickstart`, but failed CI on Windows with defect 49. It replaced `428c814`.
 - Configra's own gates passed on `9014e04` on 2026-12-27, and so did Devella's stage 6, at Devella's commit `e9abee4`. Devella's VM tests on that packed candidate were still running when `6765f0e` replaced it.
 
@@ -27,7 +27,7 @@ Check a step when its verification passes, and add the date. The first unchecked
 - [x] 4. Fix setups that break (2026-12-25)
 - [x] 5. Fix the smaller defects (2026-12-25)
 - [x] 6. Move WordPress CSS to Stylelint 18 (2026-12-25)
-- [ ] 7. Pass the launch gates (passed on `c0ab106` on 2026-12-26, to run again on `6765f0e`)
+- [ ] 7. Pass the launch gates (passed on `c0ab106` on 2026-12-26, running again on `6765f0e`)
 - [ ] 8. Merge into `main` (owner)
 - [ ] 9. Publish `0.1.0` (owner)
 - [ ] 10. Follow up after the release
@@ -112,7 +112,7 @@ Do these in order, from a clean checkout, so every result belongs to one candida
 
 - [x] **Run the recurring checks that are due**, so a range change lands before the candidate is named. Done on 2026-12-25, and no range changed.
 - [x] **Bring the quickstart up to date.** If the wizard's questions changed, update the README quickstart, `dev/scripts/quickstart.sh`, and `dev/scripts/quickstart-wizard.exp` to match. Checked on 2026-12-25: the questions haven't changed since `428c814`.
-- [ ] **Name the candidate** under [Current state](#current-state), push it, and tell Devella's agent the commit. `c0ab106` was named on 2026-12-25, `9014e04` on 2026-12-27, and `6765f0e` on 2026-12-28, which still has to be pushed.
+- [ ] **Name the candidate** under [Current state](#current-state), push it, and tell Devella's agent the commit. `c0ab106` was named on 2026-12-25, `9014e04` on 2026-12-27, and `6765f0e` on 2026-12-28, which is pushed but which Devella's agent still has to be told about.
 - [ ] **Run Configra's gates on the candidate:** the archived plan's [test and release gates](../archive/rebuild-plan.md#test-and-release-gates), which are `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, and the CI and consumer workflows on PR #1 with every cell passing. Passed on `c0ab106` by 2026-12-26 and on `9014e04` on 2026-12-27.
 - [ ] **Get Devella's stage 6 result.** Devella captures its fixtures from the candidate, runs stage 6 with `--configra-commit <candidate>`, and names the Devella commit where it passed. Passed on `c0ab106` on 2026-12-26 at `b357e15`, and on `9014e04` on 2026-12-27 at `e9abee4`.
 - [ ] **Check the Devella site fixture.** Compare `tests/fixtures/wordpress.ts` with the site that Devella creates at that commit. If they differ, update the fixture, run `npm run examples:update`, commit that alone, and run the gates that read it again. The fixture isn't shipped, so the candidate stays. Two differences are deliberate: the fixture answers the commit-message question with `conventional`, and its `tooling` section holds the Site scope in the nested scenario too. Checked on 2026-12-26: Devella's source is the same at `b357e15` as at `c6d3541`, which the fixture follows. Checked again on 2026-12-28: it's also the same at `e9abee4`, and of Devella's captured files only `source.json` differs, by the candidate's commit.
