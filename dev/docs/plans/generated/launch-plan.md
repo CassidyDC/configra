@@ -17,6 +17,7 @@ Recorded on 2026-12-28.
 - The candidate before it, `3f78722`, passed every VM run on 2026-12-25, including `macos-quickstart`, but failed CI on Windows with defect 49. It replaced `428c814`.
 - Configra's own gates passed on `6765f0e` on 2026-12-28. Devella's agent has the candidate, and its stage 6 is next. Then come the fixture check, Devella's VM tests on the packed candidate, and the record.
 - `9014e04` passed Configra's own gates and Devella's stage 6, at Devella's commit `e9abee4`. Devella's VM tests on its package passed on macOS and were stopped partway through Ubuntu, because `6765f0e` had replaced it.
+- **Commit IDs changed on 2026-12-29.** This branch and Devella's `v3.0-refactor` were rebuilt to leave out files that don't belong in a public repository. Configra's commits since 2026-11-23 and Devella's since 2026-12-01 have new IDs, and this plan uses the new ones. The code and the shipped files are the same, so the recorded results still count, although the runs were on the old commits. Devella's agent needs the candidate's new ID.
 
 ## Progress
 
