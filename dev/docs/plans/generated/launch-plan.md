@@ -6,7 +6,7 @@ This plan covers everything left before `refactor` merges into `main` and `0.1.0
 
 ## Current state
 
-Recorded on 2026-12-28.
+Recorded on 2026-12-28; evidence reconciled on 2026-12-29.
 
 - **Step 7 is running again on a new candidate.** On 2026-12-28 the owner asked for the stacked logo in the README, which is a shipped file. The merge in step 8 waits until every gate passes on it.
 - Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and step 7 of this plan did the work of its step 12, the launch gates.
@@ -18,6 +18,7 @@ Recorded on 2026-12-28.
 - Configra's own gates passed on `6765f0e` on 2026-12-28. Devella's agent has the candidate, and its stage 6 is next. Then come the fixture check, Devella's VM tests on the packed candidate, and the record.
 - `9014e04` passed Configra's own gates and Devella's stage 6, at Devella's commit `e9abee4`. Devella's VM tests on its package passed on macOS and were stopped partway through Ubuntu, because `6765f0e` had replaced it.
 - **Commit IDs changed on 2026-12-29.** This branch and Devella's `v3.0-refactor` were rebuilt to leave out files that don't belong in a public repository. Configra's commits since 2026-11-23 and Devella's since 2026-12-01 have new IDs, and this plan uses the new ones. The code and the shipped files are the same, so the recorded results still count, although the runs were on the old commits. Devella's agent needs the candidate's new ID.
+- **2026-12-29 verification review.** The [coordinated release verification record](../../references/release-verification.md) maps the original and rewritten commit IDs, confirms the relevant trees and summarizes the recorded results. The exact current candidate is `6765f0ec07d7cb378495c374c6d55acb8018d95e`. The previous fixture still names `9014e04264a7b1aa55ff237c6394a7c6a2f54c45`; stage 6b must be repeated after owner authorization. No fresh tests ran during the review. The latest CI at `83a7970` had one canceled macOS/Node latest cell with no runner or executed steps ([52458149523](https://github.com/CassidyDC/configra/actions/runs/52458149523)); all 11 [consumer jobs passed](https://github.com/CassidyDC/configra/actions/runs/52458149525). Require passing CI on the applicable PR head before readiness. The review is not an owner approval or a gate waiver.
 
 ## Progress
 
@@ -110,7 +111,7 @@ These passed in the VMs on 2026-12-25, with one difference: the reported problem
 
 ### 7. Pass the launch gates
 
-Do these in order, from a clean checkout, so every result belongs to one candidate commit.
+Do these in order, from a clean checkout, so every result belongs to one candidate commit. Use the [verification record](../../references/release-verification.md#remaining-local-verification) for the precise candidate, commands and recorded evidence. Keep the four outstanding integration checkboxes open until the new results are recorded; a history rewrite alone does not restart Configra's already-passed candidate gates.
 
 - [x] **Run the recurring checks that are due**, so a range change lands before the candidate is named. Done on 2026-12-25, and no range changed.
 - [x] **Bring the quickstart up to date.** If the wizard's questions changed, update the README quickstart, `dev/scripts/quickstart.sh`, and `dev/scripts/quickstart-wizard.exp` to match. Checked on 2026-12-25: the questions haven't changed since `428c814`.
@@ -130,7 +131,7 @@ These rules hold for the whole step:
 ### 8. Merge into `main` (owner)
 
 - [ ] Set the release date in the `0.1.0` section of `CHANGELOG.md`, push it, and wait for CI to pass on the new head.
-- [ ] Rewrite PR #1's description. It covers only milestones 1 to 7 of the first plan and links to a file that has moved.
+- [ ] Confirm PR #1's description reflects the final evidence and remaining owner actions. The 2026-12-29 review provides an updated description; do not mark the PR ready before step 7 passes.
 - [ ] Protect `main` and require the CI jobs chosen under [Decisions for the owner](#decisions-for-the-owner). Don't require the `Consumer installs` jobs, because their path filter skips most pull requests, which would then wait forever.
 - [ ] Mark the PR ready and squash-merge it. Write the squash commit's message by hand, because GitHub fills it with the messages of all the branch's commits.
 - [ ] Wait for CI to pass on `main`, and note the squash commit.
