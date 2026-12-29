@@ -2,6 +2,8 @@
 
 Review date: 2026-12-29. This is a read-only evidence reconciliation, not a new test result or approval to run a release. The [launch plan](../plans/generated/launch-plan.md) owns Configra's gates, the [Devella v3 release plan](https://github.com/CassidyDC/devella/blob/v3.0-refactor/docs/plans/generated/v3-release-plan.md) owns Devella's stages, and [PR #1](https://github.com/CassidyDC/configra/pull/1) remains a draft. Keep the existing release plans as the authoritative checklists.
 
+The gates that this review lists as open passed later on 2026-12-29. The launch plan's [decisions](../plans/generated/launch-plan.md#decisions) record the results and the candidate's SHA-256.
+
 ## Candidate references
 
 - Configra candidate: `32c0dcad51585ca1efa36fb1bdea26c29d57c277` (stacked README logo, 2026-12-28).

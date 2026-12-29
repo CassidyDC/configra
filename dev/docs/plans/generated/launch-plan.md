@@ -6,16 +6,16 @@ This plan covers everything left before `refactor` merges into `main` and `0.1.0
 
 ## Current state
 
-Recorded on 2026-12-28; evidence reconciled on 2026-12-29.
+Recorded on 2026-12-29.
 
-- **Step 7 is running again on a new candidate.** On 2026-12-28 the owner asked for the stacked logo in the README, which is a shipped file. The merge in step 8 waits until every gate passes on it.
+- **Step 7 passed on the current candidate on 2026-12-29.** The next step is the owner's merge in step 8. The gates ran again because on 2026-12-28 the owner asked for the stacked logo in the README, which is a shipped file.
 - Every feature planned for `0.1.0` has landed on `refactor`. Steps 1 to 11 of the release plan are checked, and step 7 of this plan did the work of its step 12, the launch gates.
 - Draft PR #1 merges into `main` without conflicts. Nothing is merged, staged, or published, and `@cassidydc/configra` isn't on npm yet.
 - `npm run check` passes with 931 tests.
 - Defects 1 to 49 are fixed, and WordPress CSS uses Stylelint 18.
-- **The release candidate is `32c0dca`.** It replaced `d2339fb`, which replaced `4938d18`, the last candidate to pass every gate, on 2026-12-26. Only the logo in `README.md` differs between the shipped files of the three.
+- **The release candidate is `32c0dca`.** It replaced `d2339fb`, which replaced `4938d18`, the candidate that passed every gate on 2026-12-26. Only the logo in `README.md` differs between the shipped files of the three.
 - The candidate before it, `b53491d`, passed every VM run on 2026-12-25, including `macos-quickstart`, but failed CI on Windows with defect 49. It replaced `143f628`.
-- Configra's own gates passed on `32c0dca` on 2026-12-28. Devella's stage 6 passed on it on 2026-12-29, at Devella's commit `f9ad7cb`, and the site fixture needs no change. Devella's VM tests on the packed candidate are next, and then the record.
+- Configra's own gates passed on `32c0dca` on 2026-12-28. On 2026-12-29 Devella's stage 6 passed on it at Devella's commit `f9ad7cb`, the site fixture needed no change, and Devella's VM tests passed on the packed candidate. [Decisions](#decisions) has the full record.
 - `d2339fb` passed Configra's own gates and Devella's stage 6, at Devella's commit `46f7557`. Devella's VM tests on its package passed on macOS and were stopped partway through Ubuntu, because `32c0dca` had replaced it.
 - **Commit IDs changed on 2026-12-29.** This branch and Devella's `v3.0-refactor` were rebuilt to leave out files that don't belong in a public repository. Configra's commits since 2026-11-23 and Devella's since 2026-12-01 have new IDs, and this plan uses the new ones. The code and the shipped files are the same, so the recorded results still count, although the runs were on the old commits.
 - **2026-12-29 verification review.** The [coordinated release verification record](../../references/release-verification.md) maps the original and rewritten commit IDs, confirms the relevant trees and summarizes the recorded results. The exact current candidate is `32c0dcad51585ca1efa36fb1bdea26c29d57c277`. The review came before Devella repeated its stage 6 on this candidate. No fresh tests ran during the review. The latest CI at `ec582bf` had one canceled macOS/Node latest cell with no runner or executed steps ([52458149523](https://github.com/CassidyDC/configra/actions/runs/52458149523)); all 11 [consumer jobs passed](https://github.com/CassidyDC/configra/actions/runs/52458149525). Require passing CI on the applicable PR head before readiness. The review is not an owner approval or a gate waiver.
@@ -30,7 +30,7 @@ Check a step when its verification passes, and add the date. The first unchecked
 - [x] 4. Fix setups that break (2026-12-25)
 - [x] 5. Fix the smaller defects (2026-12-25)
 - [x] 6. Move WordPress CSS to Stylelint 18 (2026-12-25)
-- [ ] 7. Pass the launch gates (passed on `4938d18` on 2026-12-26, running again on `32c0dca`)
+- [x] 7. Pass the launch gates (2026-12-29 on `32c0dca`; the earlier candidate `4938d18` passed on 2026-12-26)
 - [ ] 8. Merge into `main` (owner)
 - [ ] 9. Publish `0.1.0` (owner)
 - [ ] 10. Follow up after the release
@@ -119,8 +119,8 @@ Do these in order, from a clean checkout, so every result belongs to one candida
 - [x] **Run Configra's gates on the candidate:** the archived plan's [test and release gates](../archive/rebuild-plan.md#test-and-release-gates), which are `npm run check`, `npm run test:vm`, `npm run test:vm -- ubuntu-minimum`, `npm run test:vm -- macos-quickstart`, and the CI and consumer workflows on PR #1 with every cell passing. Passed on `4938d18` by 2026-12-26, on `d2339fb` on 2026-12-27, and on `32c0dca` on 2026-12-28. The workflows ran on `e2bed52`, which has the same shipped files: CI run 52256916386, on its third attempt because GitHub had no free macOS runner, and consumer run 52256916203.
 - [x] **Get Devella's stage 6 result.** Devella captures its fixtures from the candidate, runs stage 6 with `--configra-commit <candidate>`, and names the Devella commit where it passed. Passed on `4938d18` on 2026-12-26 at `66b0d54`, on `d2339fb` on 2026-12-27 at `46f7557`, and on `32c0dca` on 2026-12-29 at `f9ad7cb`.
 - [x] **Check the Devella site fixture.** Compare `tests/fixtures/wordpress.ts` with the site that Devella creates at that commit. If they differ, update the fixture, run `npm run examples:update`, commit that alone, and run the gates that read it again. The fixture isn't shipped, so the candidate stays. Two differences are deliberate: the fixture answers the commit-message question with `conventional`, and its `tooling` section holds the Site scope in the nested scenario too. Checked on 2026-12-26: Devella's source is the same at `66b0d54` as at `cd4942f`, which the fixture follows. Checked again on 2026-12-28: it's also the same at `46f7557`, and of Devella's captured files only `source.json` differs, by the candidate's commit. Checked on 2026-12-29 with the same result at `f9ad7cb`, so the fixture stays as it is.
-- [ ] **Run Devella's tests on the packed candidate.** Run `npm run build` and `npm pack` in a clean checkout of the candidate, and record the tarball's SHA-256. Then run `npm run test:vm -- --configra <tarball>` in a clean checkout of Devella at the commit it named, with no Configra VM running. Passed on `4938d18` on 2026-12-26.
-- [ ] **Record the result** as a dated decision with the candidate's commit, Devella's commit, the SHA-256, and the workflow runs.
+- [x] **Run Devella's tests on the packed candidate.** Run `npm run build` and `npm pack` in a clean checkout of the candidate, and record the tarball's SHA-256. Then run `npm run test:vm -- --configra <tarball>` in a clean checkout of Devella at the commit it named, with no Configra VM running. Passed on `4938d18` on 2026-12-26 and on `32c0dca` on 2026-12-29.
+- [x] **Record the result** as a dated decision with the candidate's commit, Devella's commit, the SHA-256, and the workflow runs. Recorded on 2026-12-26 for `4938d18` and on 2026-12-29 for `32c0dca`.
 
 These rules hold for the whole step:
 
@@ -319,3 +319,8 @@ Record each answer here with its date. Until the owner answers, work continues o
 - **Logo redrawn after the candidate.** Decided on 2026-12-27 by the owner. The symbol is now square with a thinner bracket, and the name matches it. The two SVGs in `dev/assets/logos/iris-diamonds/` keep their names. The package doesn't include them, and `README.md` doesn't change, so the candidate stays `d2339fb` and its gates still count.
 - **Stacked logo in the README.** Decided on 2026-12-28 by the owner. The README shows the symbol centered above the name, 280 px wide, in place of the logo with the two side by side. The change makes a new candidate and repeats the gates.
 - **Logo markup in the README.** Decided on 2026-12-27. A `<picture>` replaces the two images with `#gh-light-mode-only` and `#gh-dark-mode-only`. A page that ignores those fragments shows both logos, while a page that ignores `<picture>` shows only the light one. How npmjs.com treats it isn't confirmed, because the site refuses automated requests, so step 10 checks it. The repository's Markdown rules allow the four tags it needs.
+- **Launch gates passed on the candidate with the stacked logo.** Recorded on 2026-12-29 for the candidate `32c0dcad51585ca1efa36fb1bdea26c29d57c277` and Devella's commit `f9ad7cb94313d44b5562a0ab87af7f93690f5d23`.
+  - **Packed candidate:** the SHA-256 of `cassidydc-configra-0.1.0.tgz` is `cbb20d9e5429866d8b0c44fcd8ed5c9cd257a5abea7e6b8169c2c89fb36a7d59`. Two clean clones, built and packed separately, gave the same file. It's also the same file that the candidate gave on 2026-12-28 under its earlier commit ID, `a13355f`.
+  - **Configra:** `npm run check` and the `ubuntu`, `macos`, `ubuntu-minimum`, and `macos-quickstart` VM runs passed on 2026-12-28. CI run 52256916386 passed on its third attempt, and consumer run 52256916203 passed in every job. These ran before the commit IDs changed.
+  - **Devella's stage 6:** its agent reported that it passed with `--configra-commit`, and all 33 captured documents are the same as on `d2339fb`. Devella's CI run 52519534107 passed on `f9ad7cb`.
+  - **Devella's VM tests on the packed candidate:** passed in both VMs, with 141 unit tests and 24 contract cases in each. All nine full installs passed in Ubuntu, including the seven with tooling. The two VMs ran as separate commands, `macos` and then `ubuntu`, from one clean checkout.
