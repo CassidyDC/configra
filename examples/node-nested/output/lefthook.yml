@@ -1,0 +1,122 @@
+# Managed by Configra. Put your changes in lefthook-project.yml, which overrides this file.
+# Put personal overrides in lefthook-local.yml, which overrides both.
+# Activate the hooks with `npx lefthook install`. See https://lefthook.dev/configuration/
+
+glob_matcher: doublestar
+
+extends:
+  - lefthook-project.yml
+
+pre-commit:
+  parallel: true
+  exclude:
+    - "**/node_modules/**"
+    - "**/vendor/**"
+    - "**/build/**"
+    - "**/dist/**"
+    - "**/.configra/**"
+    - "**/.cache/**"
+    - "**/*.min.js"
+    - "**/*.min.css"
+  commands:
+    prettier:
+      exclude:
+        - "apps/web/**"
+        - "packages/api/**"
+        - "services/billing/**"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    markdownlint:
+      glob:
+        - "**/*.md"
+      exclude:
+        - "apps/web/**"
+        - "packages/api/**"
+        - "services/billing/**"
+      run: node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
+    eslint:
+      glob:
+        - "**/*.{js,mjs,cjs}"
+      exclude:
+        - "apps/web/**"
+        - "packages/api/**"
+        - "services/billing/**"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "apps/web:prettier":
+      root: "apps/web/"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "apps/web:markdownlint":
+      root: "apps/web/"
+      glob:
+        - "apps/web/**/*.md"
+      run: node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
+    "apps/web:eslint":
+      root: "apps/web/"
+      glob:
+        - "apps/web/**/*.{ts,mts,cts,tsx}"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "apps/web:stylelint":
+      root: "apps/web/"
+      glob:
+        - "apps/web/**/*.css"
+      run: npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}
+    "packages/api:prettier":
+      root: "packages/api/"
+      exclude:
+        - "packages/api/tools/gen/**"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "packages/api:markdownlint":
+      root: "packages/api/"
+      glob:
+        - "packages/api/**/*.md"
+      exclude:
+        - "packages/api/tools/gen/**"
+      run: node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
+    "packages/api:eslint":
+      root: "packages/api/"
+      glob:
+        - "packages/api/**/*.{js,mjs,cjs}"
+      exclude:
+        - "packages/api/tools/gen/**"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "packages/api/tools/gen:prettier":
+      root: "packages/api/tools/gen/"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "packages/api/tools/gen:markdownlint":
+      root: "packages/api/tools/gen/"
+      glob:
+        - "packages/api/tools/gen/**/*.md"
+      run: node ../../../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
+    "packages/api/tools/gen:eslint":
+      root: "packages/api/tools/gen/"
+      glob:
+        - "packages/api/tools/gen/**/*.{js,mjs,cjs}"
+      run: npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}
+    "services/billing:prettier":
+      root: "services/billing/"
+      run: npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}
+    "services/billing:markdownlint":
+      root: "services/billing/"
+      glob:
+        - "services/billing/**/*.md"
+      run: node ../../.configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}
+    "services/billing:php-lint":
+      root: "services/billing/"
+      glob:
+        - "services/billing/**/*.php"
+      run: node .configra/scripts/php-lint.mjs -- {staged_files}
+    "services/billing:phpcs":
+      root: "services/billing/"
+      glob:
+        - "services/billing/**/*.php"
+      run: node .configra/scripts/php-tool.mjs phpcs -- {staged_files}
+
+pre-push:
+  commands:
+    "services/billing:phpstan":
+      root: "services/billing/"
+      run: node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress
+
+commit-msg:
+  commands:
+    commit-message:
+      run: node .configra/scripts/commit-msg.mjs --mode plain '{1}'

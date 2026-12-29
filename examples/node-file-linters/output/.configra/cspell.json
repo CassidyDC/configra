@@ -1,0 +1,43 @@
+{
+  "description": "Managed by Configra. Put your changes in cspell.json.",
+  "version": "0.2",
+  "language": "en",
+  "globRoot": "..",
+  "files": [
+    "**/*.md",
+    "**/*.mdx",
+    "**/*.js",
+    "**/*.mjs",
+    "**/*.cjs",
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.sql",
+    "**/*.ps1",
+    "**/*.psm1",
+    "**/*.psd1"
+  ],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/build/**",
+    "**/dist/**",
+    "**/.configra/**",
+    "**/.cache/**",
+    "**/*.min.js",
+    "**/*.min.css"
+  ],
+  "useGitignore": true,
+  "words": [
+    "abspath",
+    "cassidydc",
+    "configra",
+    "hadolint",
+    "mypy",
+    "phpcs",
+    "phpstan",
+    "shellcheckrc",
+    "sqlfluff",
+    "swiftlint",
+    "tombi"
+  ]
+}

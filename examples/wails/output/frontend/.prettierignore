@@ -1,0 +1,13 @@
+node_modules/
+vendor/
+build/
+dist/
+.configra/
+.cache/
+*.min.js
+*.min.css
+/wailsjs/
+package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
+composer.lock

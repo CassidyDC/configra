@@ -1,0 +1,851 @@
+{
+  "version": 1,
+  "configra": "0.1.0",
+  "command": "init",
+  "status": "changes",
+  "exitCode": 0,
+  "dryRun": true,
+  "changes": [
+    {
+      "path": ".configra/config.json",
+      "action": "create",
+      "ownership": "selections",
+      "reason": "Saved selections",
+      "details": []
+    },
+    {
+      "path": ".configra/cspell.json",
+      "action": "create",
+      "ownership": "file",
+      "reason": "CSpell file scope and exclusions",
+      "details": []
+    },
+    {
+      "path": ".configra/eslint.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "ESLint rules for the community standard",
+      "details": []
+    },
+    {
+      "path": ".configra/markdownlint-cli2.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "markdownlint rules and exclusions",
+      "details": []
+    },
+    {
+      "path": ".configra/prettier.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Prettier options derived from the formatting settings",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/commit-msg.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Commit-message check for plain subjects",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Finds the files that the other generated helpers check",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/linters.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Runs the linters and formatters that npm doesn't provide on the project's files",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/staged-files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Passes staged files as exact paths to the tools that read globs",
+      "details": []
+    },
+    {
+      "path": ".configra/state.json",
+      "action": "create",
+      "ownership": "state",
+      "reason": "Ownership state for Configra's files, lines, and fields",
+      "details": []
+    },
+    {
+      "path": ".configra/tombi.toml",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Tombi formatting and exclusions",
+      "details": []
+    },
+    {
+      "path": ".editorconfig",
+      "action": "create",
+      "ownership": "file",
+      "reason": "EditorConfig settings derived from the formatting settings",
+      "details": []
+    },
+    {
+      "path": ".gitattributes",
+      "action": "create",
+      "ownership": "lines",
+      "reason": "Check out text files with LF line endings on every platform",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "* text=auto eol=lf"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/quality.yml",
+      "action": "create",
+      "ownership": "file",
+      "reason": "GitHub Actions workflow that runs the checks on pull requests",
+      "details": []
+    },
+    {
+      "path": ".gitignore",
+      "action": "create",
+      "ownership": "lines",
+      "reason": "Ignore dependencies, tool caches, and personal override files",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".configra/tmp/"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.configra-tmp"
+        },
+        {
+          "kind": "add-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "add-line",
+          "target": "lefthook-local.yml"
+        }
+      ]
+    },
+    {
+      "path": ".hadolint.yaml",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project settings file for hadolint",
+      "details": []
+    },
+    {
+      "path": ".markdownlint-cli2.mjs",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs",
+      "details": []
+    },
+    {
+      "path": ".prettierignore",
+      "action": "create",
+      "ownership": "lines",
+      "reason": "Keep excluded directories, minified files, and lockfiles out of formatting",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "add-line",
+          "target": "vendor/"
+        },
+        {
+          "kind": "add-line",
+          "target": "build/"
+        },
+        {
+          "kind": "add-line",
+          "target": "dist/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".configra/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.min.js"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.min.css"
+        },
+        {
+          "kind": "add-line",
+          "target": "package-lock.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "pnpm-lock.yaml"
+        },
+        {
+          "kind": "add-line",
+          "target": "composer.lock"
+        },
+        {
+          "kind": "add-line",
+          "target": "lefthook.yml"
+        },
+        {
+          "kind": "add-line",
+          "target": ".github/workflows/quality.yml"
+        }
+      ]
+    },
+    {
+      "path": ".shellcheckrc",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project settings file for shellcheck",
+      "details": []
+    },
+    {
+      "path": ".sqlfluff",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project settings file for sqlfluff",
+      "details": []
+    },
+    {
+      "path": ".vscode/extensions.json",
+      "action": "create",
+      "ownership": "settings",
+      "reason": "Settings for the selected tools",
+      "details": [
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "EditorConfig.EditorConfig"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "DavidAnson.vscode-markdownlint"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "dbaeumer.vscode-eslint"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "timonwong.shellcheck"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "mkhl.shfmt"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "sqlfluff.vscode-sqlfluff"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "exiasr.hadolint"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "ms-vscode.powershell"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "tombi-toml.tombi"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "streetsidesoftware.code-spell-checker"
+        },
+        {
+          "kind": "add-item",
+          "target": "/recommendations",
+          "value": "GitHub.vscode-github-actions"
+        }
+      ]
+    },
+    {
+      "path": ".vscode/settings.json",
+      "action": "create",
+      "ownership": "settings",
+      "reason": "Settings for the selected tools",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/[javascript]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[javascript]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[json]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[json]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[jsonc]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[jsonc]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[markdown]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[markdown]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[yaml]/editor.defaultFormatter",
+          "value": "esbenp.prettier-vscode"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[yaml]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[shellscript]/editor.defaultFormatter",
+          "value": "mkhl.shfmt"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[shellscript]/editor.formatOnSave",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/[toml]/editor.defaultFormatter",
+          "value": "tombi-toml.tombi"
+        },
+        {
+          "kind": "set-field",
+          "target": "/[toml]/editor.formatOnSave",
+          "value": true
+        }
+      ]
+    },
+    {
+      "path": "cspell.json",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project CSpell entry file that loads .configra/cspell.json",
+      "details": []
+    },
+    {
+      "path": "eslint.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project ESLint entry file that loads .configra/eslint.mjs",
+      "details": []
+    },
+    {
+      "path": "lefthook-project.yml",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project hook settings that override lefthook.yml",
+      "details": []
+    },
+    {
+      "path": "lefthook.yml",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Git hooks for the selected checks",
+      "details": []
+    },
+    {
+      "path": "package.json",
+      "action": "create",
+      "ownership": "fields",
+      "reason": "Add 8 dependency declarations and 12 scripts",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/private",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/type",
+          "value": "module"
+        },
+        {
+          "kind": "set-field",
+          "target": "/engines/node",
+          "value": ">=24.15"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:md",
+          "value": "markdownlint-cli2 \"**/*.md\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:js",
+          "value": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:shell",
+          "value": "node .configra/scripts/linters.mjs shellcheck"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:sql",
+          "value": "node .configra/scripts/linters.mjs sqlfluff --dialect=postgres"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:docker",
+          "value": "node .configra/scripts/linters.mjs hadolint"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:powershell",
+          "value": "node .configra/scripts/linters.mjs psscriptanalyzer"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:toml",
+          "value": "tombi lint"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:spelling",
+          "value": "cspell lint --no-progress --dot --no-must-find-files \"**/*.{md,mdx,js,mjs,cjs,sh,bash,sql,ps1,psm1,psd1}\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint",
+          "value": "npm run lint:md && npm run lint:js && npm run lint:shell && npm run lint:sql && npm run lint:docker && npm run lint:powershell && npm run lint:toml && npm run lint:spelling"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:fix",
+          "value": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && node .configra/scripts/linters.mjs sqlfluff --fix --dialect=postgres && node .configra/scripts/linters.mjs psscriptanalyzer --fix"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format:check",
+          "value": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/linters.mjs shfmt && tombi format --check"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format",
+          "value": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/linters.mjs shfmt --fix && tombi format"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/prettier",
+          "value": "^3.10.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/markdownlint-cli2",
+          "value": "^0.24.2"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/eslint",
+          "value": "^10.15.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/@eslint~1js",
+          "value": "^10.0.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/globals",
+          "value": "^17.14.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/tombi",
+          "value": "^1.12.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/cspell",
+          "value": "^10.7.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/lefthook",
+          "value": "^2.2.2"
+        }
+      ]
+    },
+    {
+      "path": "prettier.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project Prettier entry file that loads .configra/prettier.mjs",
+      "details": []
+    },
+    {
+      "path": "project-words.txt",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Vocabulary the project shares",
+      "details": []
+    },
+    {
+      "path": "PSScriptAnalyzerSettings.psd1",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project settings file for psscriptanalyzer",
+      "details": []
+    },
+    {
+      "path": "tombi.toml",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project Tombi entry file that loads .configra/tombi.toml",
+      "details": []
+    }
+  ],
+  "conflicts": [],
+  "proposals": [],
+  "dependencies": {
+    "npm": {
+      "add": {
+        "prettier": "^3.10.1",
+        "markdownlint-cli2": "^0.24.2",
+        "eslint": "^10.15.0",
+        "@eslint/js": "^10.0.1",
+        "globals": "^17.14.0",
+        "tombi": "^1.12.0",
+        "cspell": "^10.7.0",
+        "lefthook": "^2.2.2"
+      },
+      "remove": []
+    },
+    "composer": {
+      "add": {},
+      "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
+    }
+  },
+  "scripts": [
+    {
+      "name": "lint:md",
+      "command": "markdownlint-cli2 \"**/*.md\"",
+      "writes": false
+    },
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+      "writes": false
+    },
+    {
+      "name": "lint:shell",
+      "command": "node .configra/scripts/linters.mjs shellcheck",
+      "writes": false
+    },
+    {
+      "name": "lint:sql",
+      "command": "node .configra/scripts/linters.mjs sqlfluff --dialect=postgres",
+      "writes": false
+    },
+    {
+      "name": "lint:docker",
+      "command": "node .configra/scripts/linters.mjs hadolint",
+      "writes": false
+    },
+    {
+      "name": "lint:powershell",
+      "command": "node .configra/scripts/linters.mjs psscriptanalyzer",
+      "writes": false
+    },
+    {
+      "name": "lint:toml",
+      "command": "tombi lint",
+      "writes": false
+    },
+    {
+      "name": "lint:spelling",
+      "command": "cspell lint --no-progress --dot --no-must-find-files \"**/*.{md,mdx,js,mjs,cjs,sh,bash,sql,ps1,psm1,psd1}\"",
+      "writes": false
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:md && npm run lint:js && npm run lint:shell && npm run lint:sql && npm run lint:docker && npm run lint:powershell && npm run lint:toml && npm run lint:spelling",
+      "writes": false
+    },
+    {
+      "name": "lint:fix",
+      "command": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && node .configra/scripts/linters.mjs sqlfluff --fix --dialect=postgres && node .configra/scripts/linters.mjs psscriptanalyzer --fix",
+      "writes": true
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --no-error-on-unmatched-pattern . && node .configra/scripts/linters.mjs shfmt && tombi format --check",
+      "writes": false
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --no-error-on-unmatched-pattern . && node .configra/scripts/linters.mjs shfmt --fix && tombi format",
+      "writes": true
+    }
+  ],
+  "hooks": [
+    {
+      "hook": "pre-commit",
+      "name": "prettier",
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "markdownlint",
+      "run": "node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "eslint",
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "shellcheck",
+      "run": "node .configra/scripts/linters.mjs shellcheck -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "shfmt",
+      "run": "node .configra/scripts/linters.mjs shfmt -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "sqlfluff",
+      "run": "node .configra/scripts/linters.mjs sqlfluff --dialect=postgres -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "hadolint",
+      "run": "node .configra/scripts/linters.mjs hadolint -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "psscriptanalyzer",
+      "run": "node .configra/scripts/linters.mjs psscriptanalyzer -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "tombi",
+      "run": "node .configra/scripts/staged-files.mjs tombi lint -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "tombi-format",
+      "run": "node .configra/scripts/staged-files.mjs tombi format --check -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "cspell",
+      "run": "node .configra/scripts/staged-files.mjs cspell lint --no-progress --dot --no-must-find-files -- {staged_files}"
+    },
+    {
+      "hook": "commit-msg",
+      "name": "commit-message",
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain '{1}'"
+    }
+  ],
+  "prerequisites": [
+    {
+      "name": "node",
+      "required": ">=24.15.0",
+      "found": "24.15.0",
+      "status": "ok",
+      "neededFor": [
+        "generated checks",
+        "Configra"
+      ]
+    },
+    {
+      "name": "npm",
+      "required": ">=11.0.0",
+      "found": "11.6.0",
+      "status": "ok",
+      "neededFor": [
+        "dependency installation",
+        "generated checks"
+      ]
+    },
+    {
+      "name": "git",
+      "required": ">=2.0.0",
+      "found": "2.50.0",
+      "status": "ok",
+      "neededFor": [
+        "Git hooks"
+      ]
+    },
+    {
+      "name": "shellcheck",
+      "required": "any version",
+      "found": "0.12.0",
+      "status": "ok",
+      "neededFor": [
+        "shell script linting"
+      ]
+    },
+    {
+      "name": "shfmt",
+      "required": "any version",
+      "found": "3.15.0",
+      "status": "ok",
+      "neededFor": [
+        "shell script formatting"
+      ]
+    },
+    {
+      "name": "sqlfluff",
+      "required": "any version",
+      "found": "4.6.0",
+      "status": "ok",
+      "neededFor": [
+        "SQL linting"
+      ]
+    },
+    {
+      "name": "hadolint",
+      "required": "any version",
+      "found": "2.16.1",
+      "status": "ok",
+      "neededFor": [
+        "Dockerfile linting"
+      ]
+    },
+    {
+      "name": "PSScriptAnalyzer",
+      "required": "any version",
+      "found": "1.25.0",
+      "status": "ok",
+      "neededFor": [
+        "PowerShell linting"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": ".",
+      "approved": false
+    },
+    {
+      "phase": "activate-hooks",
+      "executable": "npx",
+      "args": [
+        "--no",
+        "--",
+        "lefthook",
+        "install"
+      ],
+      "cwd": ".",
+      "approved": false
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "PLAN_LINE_ENDINGS_RENORMALIZE",
+      "severity": "info",
+      "path": ".gitattributes",
+      "message": "Files committed with other line endings show as modified once the .gitattributes rule applies. Run `git add --renormalize .` and commit the result to settle them."
+    }
+  ],
+  "selections": {
+    "version": 1,
+    "project": "node",
+    "languages": [
+      "javascript"
+    ],
+    "ui": [],
+    "standards": {
+      "javascript": "community"
+    },
+    "tools": [
+      "editorconfig",
+      "gitignore",
+      "gitattributes",
+      "prettier",
+      "markdownlint",
+      "eslint",
+      "shellcheck",
+      "shfmt",
+      "sqlfluff",
+      "hadolint",
+      "psscriptanalyzer",
+      "tombi",
+      "cspell",
+      "lefthook",
+      "vscode",
+      "github-actions"
+    ],
+    "commitMessages": "plain",
+    "sql": {
+      "dialect": "postgres"
+    }
+  }
+}

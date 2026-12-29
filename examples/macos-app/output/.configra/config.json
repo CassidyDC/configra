@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "version": 1,
+  "project": "macos-app",
+  "languages": [
+    "swift"
+  ],
+  "ui": [],
+  "standards": {
+    "swift": "community"
+  },
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "swift-format",
+    "swiftlint",
+    "xcodebuild",
+    "lefthook",
+    "vscode",
+    "github-actions"
+  ],
+  "commitMessages": "plain",
+  "xcode": {
+    "scheme": "Notes"
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "configraVersion": "0.1.0",
+  "files": {
+    ".configra/markdownlint-cli2.mjs": {
+      "hash": "e03c2f944f1161cb0794a693509ab7c85d3f2e7f80990488459c780a99c4a857",
+      "kind": "file"
+    },
+    ".configra/php-compatibility.xml": {
+      "hash": "078e16adf1128f10a77c7249e821951fbe89ae5cffb22f999bb3dd552270e6c7",
+      "kind": "file"
+    },
+    ".configra/phpcs.xml": {
+      "hash": "6a514596b6d78bdc14328285eca823913ea6b13533bb590f0be1f6473d40e7e8",
+      "kind": "file"
+    },
+    ".configra/phpstan.neon": {
+      "hash": "61cfb561844179a8e31e4ef211f66f167a036523fba42578a1f6f43a42f8488c",
+      "kind": "file"
+    },
+    ".configra/prettier.mjs": {
+      "hash": "f8330f2daaec15f527522aeca5d6299c43c3c5daa445f28a0293e297b05266d6",
+      "kind": "file"
+    },
+    ".configra/scripts/commit-msg.mjs": {
+      "hash": "b22ec68532d781a10aa0c85eb17af3ad289ee248573be9692a952c7beec0496a",
+      "kind": "file"
+    },
+    ".configra/scripts/files.mjs": {
+      "hash": "0d0a8d3db942fcfd35f324eb8b4c0767c6a5eed7aaea742f6420ba8782778c89",
+      "kind": "file"
+    },
+    ".configra/scripts/php-lint.mjs": {
+      "hash": "6eac2d966638f386010160b9e78ce23bcdc0bbd621e83423bbdbe90269d3ce13",
+      "kind": "file"
+    },
+    ".configra/scripts/php-tool.mjs": {
+      "hash": "fbf68bc445a52d851c2d8bfa8cc1f8fb4f1e64ef1e1f90d4892f56014a4c1661",
+      "kind": "file"
+    },
+    ".configra/scripts/staged-files.mjs": {
+      "hash": "8231ef5d035860f1b49f04756025ca5d584ed840f78614aedcd174b4c216e16b",
+      "kind": "file"
+    },
+    ".editorconfig": {
+      "hash": "dc91a6c130552b730b48df9de2cd5ad75bdb6529a9bce88e97e7159797b36a10",
+      "kind": "file"
+    },
+    ".gitattributes": {
+      "kind": "lines",
+      "lines": [
+        "* text=auto eol=lf"
+      ]
+    },
+    ".github/workflows/quality.yml": {
+      "hash": "4cd5b68eecb3c20e53ef7b508664e8095455d1dfa7c86a7e34771cb95947dfe9",
+      "kind": "file"
+    },
+    ".gitignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        ".configra/tmp/",
+        "*.configra-tmp",
+        ".cache/",
+        "/vendor/",
+        "lefthook-local.yml",
+        "/phpcs.xml",
+        "/phpstan.neon"
+      ]
+    },
+    ".markdownlint-cli2.mjs": {
+      "kind": "entry"
+    },
+    ".prettierignore": {
+      "kind": "lines",
+      "lines": [
+        "node_modules/",
+        "vendor/",
+        "build/",
+        "dist/",
+        ".configra/",
+        ".cache/",
+        "*.min.js",
+        "*.min.css",
+        "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
+        "composer.lock",
+        "lefthook.yml",
+        ".github/workflows/quality.yml"
+      ]
+    },
+    "AGENTS.md": {
+      "hash": "4b295ebc376b8b6c161975af83276949c2a9c62d14e1b146ec0ac2d5fa12ca44",
+      "kind": "file"
+    },
+    "composer.json": {
+      "fields": {
+        "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer": true,
+        "/require-dev/dealerdirect~1phpcodesniffer-composer-installer": "^1.2.1",
+        "/require-dev/phpcompatibility~1php-compatibility": "^10.0.0-alpha3",
+        "/require-dev/phpstan~1phpstan": "^2.3.7",
+        "/require-dev/squizlabs~1php_codesniffer": "^4.0.4"
+      },
+      "kind": "fields"
+    },
+    "lefthook-project.yml": {
+      "kind": "entry"
+    },
+    "lefthook.yml": {
+      "hash": "e6b855ac71242827d039ac3eb5ef40181eb367c17b141a631e6d9c0b668b7886",
+      "kind": "file"
+    },
+    "package.json": {
+      "fields": {
+        "/devDependencies/lefthook": "^2.2.2",
+        "/devDependencies/markdownlint-cli2": "^0.24.2",
+        "/devDependencies/prettier": "^3.10.1",
+        "/scripts/format": "prettier --write --no-error-on-unmatched-pattern .",
+        "/scripts/format:check": "prettier --check --no-error-on-unmatched-pattern .",
+        "/scripts/lint": "npm run lint:md && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:php-compatibility && npm run lint:phpstan && npm run lint:actions",
+        "/scripts/lint:actions": "actionlint",
+        "/scripts/lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && node .configra/scripts/php-tool.mjs phpcbf",
+        "/scripts/lint:md": "markdownlint-cli2 \"**/*.md\"",
+        "/scripts/lint:php-compatibility": "node .configra/scripts/php-tool.mjs phpcs --standard=php-compatibility.xml.dist",
+        "/scripts/lint:php-syntax": "node .configra/scripts/php-lint.mjs",
+        "/scripts/lint:phpcs": "node .configra/scripts/php-tool.mjs phpcs",
+        "/scripts/lint:phpstan": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+      },
+      "kind": "fields"
+    },
+    "php-compatibility.xml.dist": {
+      "kind": "entry"
+    },
+    "phpcs.xml.dist": {
+      "kind": "entry"
+    },
+    "phpstan.neon.dist": {
+      "kind": "entry"
+    },
+    "prettier.config.js": {
+      "kind": "entry"
+    }
+  },
+  "pendingComposer": [
+    "dealerdirect/phpcodesniffer-composer-installer",
+    "phpcompatibility/php-compatibility",
+    "phpstan/phpstan",
+    "squizlabs/php_codesniffer"
+  ],
+  "version": 1
+}

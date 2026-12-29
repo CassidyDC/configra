@@ -1,0 +1,22 @@
+# Managed by Configra. Put your changes in phpstan.neon.dist.
+
+parameters:
+  level: 5
+  phpVersion: 80100
+  tmpDir: ../.cache/phpstan
+  paths:
+    - ..
+  excludePaths:
+    analyse:
+      - '../node_modules/*'
+      - '../*/node_modules/*'
+      - '../vendor/*'
+      - '../*/vendor/*'
+      - '../build/*'
+      - '../*/build/*'
+      - '../dist/*'
+      - '../*/dist/*'
+      - '../.configra/*'
+      - '../*/.configra/*'
+      - '../.cache/*'
+      - '../*/.cache/*'

@@ -1,0 +1,26 @@
+# Managed by Configra. Put your changes in phpstan.neon.dist.
+
+includes:
+	- phpstan-extensions.php
+	- phpstan-scan.php
+
+parameters:
+	level: 5
+	phpVersion: 80100
+	paths:
+		- ../wp-content/plugins/example
+		- ../wp-content/themes/example
+	excludePaths:
+		analyse:
+			- '../node_modules/*'
+			- '../*/node_modules/*'
+			- '../vendor/*'
+			- '../*/vendor/*'
+			- '../build/*'
+			- '../*/build/*'
+			- '../dist/*'
+			- '../*/dist/*'
+			- '../.configra/*'
+			- '../*/.configra/*'
+			- '../.cache/*'
+			- '../*/.cache/*'

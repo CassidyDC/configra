@@ -1,0 +1,6 @@
+# Ruff configuration.
+#
+# Configra manages .configra/ruff.toml, and the settings in this file override it.
+# See https://docs.astral.sh/ruff/configuration/
+
+extend = ".configra/ruff.toml"

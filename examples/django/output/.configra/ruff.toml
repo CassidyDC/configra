@@ -1,0 +1,26 @@
+# Managed by Configra. Put your changes in ruff.toml.
+
+line-length = 88
+cache-dir = "../.cache/ruff"
+exclude = [
+    ".git",
+    "node_modules",
+    "vendor",
+    "build",
+    "dist",
+    ".configra",
+    ".cache",
+    "*.min.js",
+    "*.min.css",
+    ".venv",
+    "venv",
+    "__pycache__",
+]
+
+[lint]
+# Sort imports, besides Ruff's default rules.
+extend-select = ["I"]
+
+[format]
+line-ending = "lf"
+quote-style = "double"

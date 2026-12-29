@@ -1,0 +1,109 @@
+Configra init (dry run) in project
+
+Selections
+  project          wordpress-plugin
+  languages        javascript, css, php
+  ui               (none)
+  standards        javascript=wordpress, css=wordpress, php=wordpress
+  tools            editorconfig, gitignore, prettier, eslint, stylelint, phpcs, wp-scripts, vite, github-actions, agents-md
+  commit messages  off
+  agent commits    on-request
+
+Changes
+  create  .configra/config.json           Saved selections
+  create  .configra/eslint.mjs            ESLint rules for the wordpress standard
+  create  .configra/phpcs.xml             PHP_CodeSniffer rules for the wordpress standard
+  create  .configra/prettier.mjs          Prettier options derived from the formatting settings
+  create  .configra/scripts/files.mjs     Finds the files that the other generated helpers check
+  create  .configra/scripts/php-tool.mjs  Runs Composer-installed PHP tools the same way on every platform
+  create  .configra/state.json            Ownership state for Configra's files, lines, and fields
+  create  .configra/stylelint.mjs         Stylelint rules for the wordpress standard
+  create  .configra/vite.mjs              Vite plugins for the selected UI frameworks
+  create  .configra/wp-scripts.mjs        Helper that extends the Webpack configuration of @wordpress/scripts
+  create  .editorconfig                   EditorConfig settings derived from the formatting settings
+  create  .github/workflows/quality.yml   GitHub Actions workflow that runs the checks on pull requests
+  create  .gitignore                      Ignore dependencies, tool caches, and personal override files
+            + node_modules/
+            + .configra/tmp/
+            + *.configra-tmp
+            + .cache/
+            + /vendor/
+            + /build/
+            + /dist/
+            + /phpcs.xml
+  create  .prettierignore                 Keep excluded directories, minified files, and lockfiles out of formatting
+            + node_modules/
+            + vendor/
+            + build/
+            + dist/
+            + .configra/
+            + .cache/
+            + *.min.js
+            + *.min.css
+            + package-lock.json
+            + npm-shrinkwrap.json
+            + pnpm-lock.yaml
+            + composer.lock
+            + .github/workflows/quality.yml
+  create  AGENTS.md                       Guide to the project's layout, commands, and commit policy
+  create  composer.json                   Add 3 dependency declarations
+            + require-dev.squizlabs/php_codesniffer ^3.13.5
+            + require-dev.wp-coding-standards/wpcs ^3.4.1
+            + require-dev.dealerdirect/phpcodesniffer-composer-installer ^1.2.1
+            + config.allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+  create  eslint.config.js                Project ESLint entry file that loads .configra/eslint.mjs
+  create  package.json                    Add 10 dependency declarations and 11 scripts
+            + private true
+            + type module
+            + engines.node >=24.15
+            + scripts.lint:js eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .
+            + scripts.lint:css stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore "**/*.css"
+            + scripts.lint:phpcs node .configra/scripts/php-tool.mjs phpcs
+            + scripts.lint npm run lint:js && npm run lint:css && npm run lint:phpcs
+            + scripts.lint:fix eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix "**/*.css" && node .configra/scripts/php-tool.mjs phpcbf
+            + scripts.format:check prettier --check --no-error-on-unmatched-pattern .
+            + scripts.format prettier --write --no-error-on-unmatched-pattern .
+            + scripts.start wp-scripts start --config webpack.config.js
+            + scripts.build wp-scripts build --config webpack.config.js
+            + scripts.vite:watch vite build --watch
+            + scripts.vite:build vite build
+            + devDependencies.prettier ^3.10.1
+            + devDependencies.@wordpress/prettier-config ^5.2.0
+            + devDependencies.eslint ^10.15.0
+            + devDependencies.@wordpress/eslint-plugin ^30.0.1
+            + devDependencies.stylelint ^18.1.0
+            + devDependencies.@wordpress/stylelint-config ^28.0.1
+            + devDependencies.stylelint-scss ^7.5.0
+            + devDependencies.@wordpress/scripts ^38.0.1
+            + devDependencies.webpack-merge ^6.0.1
+            + devDependencies.vite ^8.4.4
+  create  phpcs.xml.dist                  Project PHP_CodeSniffer entry file that references .configra/phpcs.xml
+  create  prettier.config.js              Project Prettier entry file that loads .configra/prettier.mjs
+  create  stylelint.config.js             Project Stylelint entry file that loads .configra/stylelint.mjs
+  create  vite-assets.php                 Starter PHP file that enqueues the assets from Vite's manifest
+  create  vite.config.js                  Project Vite entry file that loads .configra/vite.mjs
+  create  webpack.config.js               Project Webpack entry file that loads .configra/wp-scripts.mjs
+
+Scripts (run from the project root)
+  lint:js       eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .
+  lint:css      stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore "**/*.css"
+  lint:phpcs    node .configra/scripts/php-tool.mjs phpcs
+  lint          npm run lint:js && npm run lint:css && npm run lint:phpcs
+  lint:fix      eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix "**/*.css" && node .configra/scripts/php-tool.mjs phpcbf  (writes files)
+  format:check  prettier --check --no-error-on-unmatched-pattern .
+  format        prettier --write --no-error-on-unmatched-pattern .  (writes files)
+  start         wp-scripts start --config webpack.config.js  (writes files)
+  build         wp-scripts build --config webpack.config.js  (writes files)
+  vite:watch    vite build --watch  (writes files)
+  vite:build    vite build  (writes files)
+
+Prerequisites
+  node      ok  24.15.0 (needs >=24.15.0)  for generated checks, Configra
+  npm       ok  11.6.0 (needs >=11.0.0)  for dependency installation, generated checks
+  git       ok  2.50.0 (needs >=2.0.0)  for Git hooks
+  php       ok  8.3.0 (needs >=7.4.0)  for PHP checks
+  composer  ok  2.8.0 (needs >=2.7.0)  for PHP tool installation
+
+Commands
+  npm install --ignore-scripts --no-audit --no-fund  in .  (pass --install to run)
+  composer update --no-scripts --no-interaction --no-progress  in .  (pass --install to run)

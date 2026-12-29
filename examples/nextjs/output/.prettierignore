@@ -1,0 +1,15 @@
+node_modules/
+vendor/
+build/
+dist/
+.configra/
+.cache/
+*.min.js
+*.min.css
+.next/
+next-env.d.ts
+package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
+composer.lock
+lefthook.yml

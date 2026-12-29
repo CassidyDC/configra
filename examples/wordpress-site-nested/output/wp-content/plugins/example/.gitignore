@@ -1,0 +1,7 @@
+node_modules/
+.configra/tmp/
+*.configra-tmp
+.cache/
+/vendor/
+/phpcs.xml
+/phpstan.neon

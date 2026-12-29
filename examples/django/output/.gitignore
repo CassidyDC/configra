@@ -1,0 +1,9 @@
+node_modules/
+.configra/tmp/
+*.configra-tmp
+.cache/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+lefthook-local.yml

@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!-- Managed by Configra. Put your changes in phpcs.xml.dist. -->
+<ruleset name="Configra">
+    <description>PHP_CodeSniffer settings Configra manages for the community standard.</description>
+
+    <file>..</file>
+
+    <exclude-pattern type="relative">^(*/)?node_modules/*</exclude-pattern>
+    <exclude-pattern type="relative">^(*/)?vendor/*</exclude-pattern>
+    <exclude-pattern type="relative">^(*/)?build/*</exclude-pattern>
+    <exclude-pattern type="relative">^(*/)?dist/*</exclude-pattern>
+    <exclude-pattern type="relative">^(*/)?\.configra/*</exclude-pattern>
+    <exclude-pattern type="relative">^(*/)?\.cache/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg value="s"/>
+
+    <rule ref="PSR12"/>
+</ruleset>

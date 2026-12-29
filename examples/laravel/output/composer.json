@@ -1,0 +1,15 @@
+{
+    "name": "example/shop",
+    "require": {
+        "php": "^8.3",
+        "laravel/framework": "^13.17"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.16.0",
+        "laravel/pint": "^1.27",
+        "phpstan/phpstan": "^2.3.7"
+    },
+    "scripts": {
+        "test": "@php artisan test"
+    }
+}

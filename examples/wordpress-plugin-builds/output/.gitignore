@@ -1,0 +1,8 @@
+node_modules/
+.configra/tmp/
+*.configra-tmp
+.cache/
+/vendor/
+/build/
+/dist/
+/phpcs.xml

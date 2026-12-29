@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "project": "tauri",
+  "languages": [
+    "typescript",
+    "css",
+    "rust"
+  ],
+  "ui": [
+    "react"
+  ],
+  "tools": [
+    "editorconfig",
+    "gitignore",
+    "gitattributes",
+    "prettier",
+    "markdownlint",
+    "eslint",
+    "stylelint",
+    "rustfmt",
+    "clippy",
+    "lefthook",
+    "vscode",
+    "github-actions"
+  ]
+}

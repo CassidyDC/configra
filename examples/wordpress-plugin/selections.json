@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "project": "wordpress-plugin",
+  "wordpress": {
+    "packages": {
+      ".": {
+        "textDomain": "example",
+        "prefix": "example"
+      }
+    }
+  }
+}

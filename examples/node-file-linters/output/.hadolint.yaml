@@ -1,0 +1,5 @@
+# Hadolint configuration.
+# See https://github.com/hadolint/hadolint#configure
+failure-threshold: info
+# ignored:
+#   - DL3008

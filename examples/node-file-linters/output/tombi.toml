@@ -1,0 +1,6 @@
+# Tombi configuration.
+#
+# Configra manages .configra/tombi.toml, and the settings in this file override it.
+# See https://tombi-toml.github.io/tombi/docs/configuration
+
+extends = [".configra/tombi.toml"]

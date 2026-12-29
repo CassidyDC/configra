@@ -1,0 +1,22 @@
+{
+  "private": true,
+  "engines": {
+    "node": ">=24.15"
+  },
+  "scripts": {
+    "lint:md": "markdownlint-cli2 \"**/*.md\"",
+    "lint:js": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+    "lint:local": "npm run lint:md && npm run lint:js",
+    "lint": "npm run lint:local && npm --prefix tools/gen run lint",
+    "lint:fix": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && npm --prefix tools/gen run lint:fix",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern . && npm --prefix tools/gen run format:check",
+    "format": "prettier --write --no-error-on-unmatched-pattern . && npm --prefix tools/gen run format"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "markdownlint-cli2": "^0.24.2",
+    "prettier": "^3.10.1"
+  }
+}

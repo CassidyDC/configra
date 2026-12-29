@@ -1,0 +1,6 @@
+node_modules/
+.configra/tmp/
+*.configra-tmp
+.cache/
+/dist/
+lefthook-local.yml

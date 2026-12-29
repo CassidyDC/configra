@@ -1,0 +1,22 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "node_modules",
+        "vendor",
+        "build",
+        "dist",
+        ".configra",
+        ".cache"
+    ],
+    "notPath": [
+        "/^storage\\/app\\//",
+        "/^storage\\/framework\\//",
+        "/^storage\\/logs\\//",
+        "/^bootstrap\\/cache\\//"
+    ],
+    "notName": [
+        "*.min.js",
+        "*.min.css",
+        "_ide_helper*.php"
+    ]
+}
