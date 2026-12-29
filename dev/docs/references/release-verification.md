@@ -4,49 +4,49 @@ Review date: 2026-12-29. This is a read-only evidence reconciliation, not a new 
 
 ## Candidate references
 
-- Configra candidate: `6765f0ec07d7cb378495c374c6d55acb8018d95e` (stacked README logo, 2026-12-28).
-- Configra head at review: `83a797056df7ccf15c72ac87daf9871c43090c54` (`refactor`).
-- Previous candidate: `9014e04264a7b1aa55ff237c6394a7c6a2f54c45` (2026-12-27).
-- Last fully verified candidate: `c0ab10633606e18380ed590d36fdfd23d2d5286b` (2026-12-26).
-- Devella head at review: `4b5296e2293ad5390c57b309c5c063512f7cc6b8` (`v3.0-refactor`).
-- Devella verified on the previous candidate: `e9abee4ea4064b8218c185cf07ea0109724aabb2` (2026-12-27).
-- Devella verified on the last fully verified candidate: `b357e15322acc2552a076cd45ba9d46ba5600184` (2026-12-26).
+- Configra candidate: `32c0dcad51585ca1efa36fb1bdea26c29d57c277` (stacked README logo, 2026-12-28).
+- Configra head at review: `ec582bf605c659d04f7e64887eb78daed41fc601` (`refactor`).
+- Previous candidate: `d2339fbadb193c0f5ad8b2b0c4b01ab499492d3b` (2026-12-27).
+- Last fully verified candidate: `4938d18c35586e90b8a23f5e155b421b70538f5f` (2026-12-26).
+- Devella head at review: `831efa0ba2c5e170e86252c6cd77a461f146a21c` (`v3.0-refactor`).
+- Devella verified on the previous candidate: `46f7557d5f0060e23c68a1afd18b6b704fbcc4db` (2026-12-27).
+- Devella verified on the last fully verified candidate: `66b0d54df185124eea96d8ebb97359c7fab98014` (2026-12-26).
 
 Two successive rewrites on 2026-12-29 explain why historical workflow run SHAs differ from the current plan:
 
-- Configra 2026-12-26 candidate: `ee7083e` -> `4dc2975` -> `c0ab106`.
-- Configra 2026-12-27 candidate: `49a6acf` -> `51ff53c` -> `9014e04`.
-- Configra 2026-12-28 candidate: `a13355f` -> `baaa884` -> `6765f0e`.
-- Configra 2026-12-28 CI commit: `0704ce2` -> `d56f887` -> `c88570e`.
-- Devella 2026-12-26 tested commit: `1939ed9` -> `1677248` -> `b357e15`.
-- Devella 2026-12-27 tested commit: `ad05c3a` -> `c97a935` -> `e9abee4`.
+- Configra 2026-12-26 candidate: `ee7083e` -> `4dc2975` -> `4938d18`.
+- Configra 2026-12-27 candidate: `49a6acf` -> `51ff53c` -> `d2339fb`.
+- Configra 2026-12-28 candidate: `a13355f` -> `baaa884` -> `32c0dca`.
+- Configra 2026-12-28 CI commit: `0704ce2` -> `d56f887` -> `e2bed52`.
+- Devella 2026-12-26 tested commit: `1939ed9` -> `1677248` -> `66b0d54`.
+- Devella 2026-12-27 tested commit: `ad05c3a` -> `c97a935` -> `46f7557`.
 
 ## Evidence reconciliation
 
-Read the historical plans and compared Git trees and files. The original Configra candidate `a13355fc527654b27d3328a50033af2bc3613463` and rewritten `6765f0e` have identical application source, package manifest, lockfile, README, changelog and examples. Under `tests/`, only the Devella commit reference in a comment in `tests/fixtures/wordpress.ts` changed. Under `dev/`, only documentation changed. The rewrite removed other non-shipped records.
+Read the historical plans and compared Git trees and files. The original Configra candidate `a13355fc527654b27d3328a50033af2bc3613463` and rewritten `32c0dca` have identical application source, package manifest, lockfile, README, changelog and examples. Under `tests/`, only the Devella commit reference in a comment in `tests/fixtures/wordpress.ts` changed. Under `dev/`, only documentation changed. The rewrite removed other non-shipped records.
 
-Devella's original tested commit `ad05c3a03f510bcf770bbfa396a38ad6448fdcef` and rewritten `e9abee4` have identical application source, executable files, test runner scripts and package manifests. In its test tree, only the Configra commit field in `tests/fixtures/configra/source.json` changed. README image links also changed to rewritten references. The subsequent Devella changes through `4b5296e` are branding and documentation, not implementation, tests, scripts or lockfiles.
+Devella's original tested commit `ad05c3a03f510bcf770bbfa396a38ad6448fdcef` and rewritten `46f7557` have identical application source, executable files, test runner scripts and package manifests. In its test tree, only the Configra commit field in `tests/fixtures/configra/source.json` changed. README image links also changed to rewritten references. The subsequent Devella changes through `831efa0` are branding and documentation, not implementation, tests, scripts or lockfiles.
 
-The [candidate comparison](https://github.com/CassidyDC/configra/compare/9014e04...6765f0e) shows that only the README changed among shipped files; source, package inputs and tests are unchanged. The [following Configra commits](https://github.com/CassidyDC/configra/compare/6765f0e...83a7970) changed only the launch plan. The [Devella comparison](https://github.com/CassidyDC/devella/compare/c6d3541...4b5296e) shows no changes under `src/` or `bin/`, so the Configra site fixture is expected to match. Confirm it against the newly verified Devella commit before marking the gate complete.
+The [candidate comparison](https://github.com/CassidyDC/configra/compare/d2339fb...32c0dca) shows that only the README changed among shipped files; source, package inputs and tests are unchanged. The [following Configra commits](https://github.com/CassidyDC/configra/compare/32c0dca...ec582bf) changed only the launch plan. The [Devella comparison](https://github.com/CassidyDC/devella/compare/cd4942f...831efa0) shows no changes under `src/` or `bin/`, so the Configra site fixture is expected to match. Confirm it against the newly verified Devella commit before marking the gate complete.
 
 A rewritten ID alone does not invalidate historical results where the relevant inputs are equivalent. The README change is different: it changes the shipped package, so the current launch plan requires a new candidate integration run. Do not treat prior evidence or the new Git IDs as a new run.
 
 ### Recorded gate results
 
-- 2026-12-26, `c0ab106`: all Configra gates passed, Devella stage 6b passed on `b357e15`, and packed Configra passed Devella's two VM suites. The previously recorded artifact SHA-256 is `4a1485137c4b70f1d3270a6fc048ee197cd2a3b730202ddd60e2a57a9d186403`. It belongs only to that historical tarball. Configra's Ubuntu-minimum result was completed on the non-shipped VM-runner fix `8d5bfba`.
-- 2026-12-27, `9014e04`: Configra gates and Devella stage 6b passed on `e9abee4`. The captured contract and schema documents were identical to those from the preceding candidate except for the source metadata. Devella's packed-artifact gate passed on macOS but stopped partway through Ubuntu when the new candidate superseded it.
-- 2026-12-28, `6765f0e`: Configra's own checks, 931 offline tests, Ubuntu and macOS VM runs, Ubuntu-minimum and macOS quickstart passed as recorded in the launch plan. Devella's stage 6b, final site fixture confirmation, and packed-artifact gate remain open. No checksum for this candidate was verified during this review.
+- 2026-12-26, `4938d18`: all Configra gates passed, Devella stage 6b passed on `66b0d54`, and packed Configra passed Devella's two VM suites. The previously recorded artifact SHA-256 is `4a1485137c4b70f1d3270a6fc048ee197cd2a3b730202ddd60e2a57a9d186403`. It belongs only to that historical tarball. Configra's Ubuntu-minimum result was completed on the non-shipped VM-runner fix `cafb49f`.
+- 2026-12-27, `d2339fb`: Configra gates and Devella stage 6b passed on `46f7557`. The captured contract and schema documents were identical to those from the preceding candidate except for the source metadata. Devella's packed-artifact gate passed on macOS but stopped partway through Ubuntu when the new candidate superseded it.
+- 2026-12-28, `32c0dca`: Configra's own checks, 931 offline tests, Ubuntu and macOS VM runs, Ubuntu-minimum and macOS quickstart passed as recorded in the launch plan. Devella's stage 6b, final site fixture confirmation, and packed-artifact gate remain open. No checksum for this candidate was verified during this review.
 
-Devella's recorded passing stage 6b included unit and package checks and 24 contract cases in each VM, the Ubuntu full installs (including seven with tooling), normal and forced-failure Mac full-install checks, and GitHub CI on Node 24.15.0 and latest. The `source.json` at `4b5296e` still names `9014e04264a7b1aa55ff237c6394a7c6a2f54c45`. The VM runner rejects a source checkout whose selected commit differs from the captured metadata. Capture again rather than editing the metadata to pretend a run occurred.
+Devella's recorded passing stage 6b included unit and package checks and 24 contract cases in each VM, the Ubuntu full installs (including seven with tooling), normal and forced-failure Mac full-install checks, and GitHub CI on Node 24.15.0 and latest. The `source.json` at `831efa0` still names `d2339fbadb193c0f5ad8b2b0c4b01ab499492d3b`. The VM runner rejects a source checkout whose selected commit differs from the captured metadata. Capture again rather than editing the metadata to pretend a run occurred.
 
 ### Workflow evidence
 
-- [Configra CI 52256916386](https://github.com/CassidyDC/configra/actions/runs/52256916386) and [Consumer installs 52256916203](https://github.com/CassidyDC/configra/actions/runs/52256916203): success on original `0704ce2`, equivalent to `c88570e`.
+- [Configra CI 52256916386](https://github.com/CassidyDC/configra/actions/runs/52256916386) and [Consumer installs 52256916203](https://github.com/CassidyDC/configra/actions/runs/52256916203): success on original `0704ce2`, equivalent to `e2bed52`.
 - [Configra CI 52454037151](https://github.com/CassidyDC/configra/actions/runs/52454037151): success on intermediate rewritten head `bcd9b26`.
-- [Configra CI 52458149523](https://github.com/CassidyDC/configra/actions/runs/52458149523): on `83a7970`, static checks and all matrix cells except macOS with Node latest passed. The canceled macOS job had no runner or executed steps. This is consistent with runner exhaustion, not a demonstrated test failure.
-- [Configra Consumer installs 52458149525](https://github.com/CassidyDC/configra/actions/runs/52458149525): all 11 jobs passed on `83a7970`.
-- [Devella Check 52073911607](https://github.com/CassidyDC/devella/actions/runs/52073911607): success on original `ad05c3a`, equivalent to `e9abee4`.
-- [Devella Check 52459643950](https://github.com/CassidyDC/devella/actions/runs/52459643950): both Node versions passed on `4b5296e`. This is not a new stage 6b VM result.
+- [Configra CI 52458149523](https://github.com/CassidyDC/configra/actions/runs/52458149523): on `ec582bf`, static checks and all matrix cells except macOS with Node latest passed. The canceled macOS job had no runner or executed steps. This is consistent with runner exhaustion, not a demonstrated test failure.
+- [Configra Consumer installs 52458149525](https://github.com/CassidyDC/configra/actions/runs/52458149525): all 11 jobs passed on `ec582bf`.
+- [Devella Check 52073911607](https://github.com/CassidyDC/devella/actions/runs/52073911607): success on original `ad05c3a`, equivalent to `46f7557`.
+- [Devella Check 52459643950](https://github.com/CassidyDC/devella/actions/runs/52459643950): both Node versions passed on `831efa0`. This is not a new stage 6b VM result.
 
 The historical Configra candidate gates remain passed. The applicable PR head must still have passing CI before readiness and merge. Documentation commits may cause automatic CI; record their actual run IDs rather than reusing old run IDs for a new SHA. No test workflows were manually dispatched as part of this review.
 
@@ -58,15 +58,15 @@ In Configra, verify the candidate reference and its changes:
 
 ```sh
 git status --short
-git show --no-patch 6765f0ec07d7cb378495c374c6d55acb8018d95e
-git diff --name-status 9014e04264a7b1aa55ff237c6394a7c6a2f54c45 6765f0ec07d7cb378495c374c6d55acb8018d95e
+git show --no-patch 32c0dcad51585ca1efa36fb1bdea26c29d57c277
+git diff --name-status d2339fbadb193c0f5ad8b2b0c4b01ab499492d3b 32c0dcad51585ca1efa36fb1bdea26c29d57c277
 ```
 
 Once the owner authorizes the new stage 6b run, from Devella:
 
 ```sh
 CONFIGRA_CHECKOUT="/absolute/path/to/configra"
-CANDIDATE="6765f0ec07d7cb378495c374c6d55acb8018d95e"
+CANDIDATE="32c0dcad51585ca1efa36fb1bdea26c29d57c277"
 
 npm run test:vm -- ubuntu --configra "$CONFIGRA_CHECKOUT" --configra-commit "$CANDIDATE" --only capture
 git diff --stat
@@ -84,7 +84,7 @@ npm run test:vm -- --configra "$CONFIGRA_CHECKOUT" --configra-commit "$CANDIDATE
 npm run test:install
 npm run test:install -- --force-failure
 git rev-parse HEAD
-git diff --name-status c6d3541 HEAD -- src/ bin/
+git diff --name-status cd4942f HEAD -- src/ bin/
 ```
 
 Record and push the verified Devella commit, wait for its CI, and hand its full SHA to Configra. Compare `tests/fixtures/wordpress.ts` against that exact commit; retain the deliberate conventional commit-message setting and nested Site scope. If the site differs, update only the fixture, update examples and rerun affected gates as prescribed in the launch plan. Do not regenerate an unchanged fixture.

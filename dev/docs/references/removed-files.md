@@ -7,8 +7,8 @@ Paths outside the repository are relative to the folder that holds `Repos/`, suc
 ## `dev/docs/references/previous-code/`
 
 - **What it held:** The previous implementation of Configra: 727 files of source, tests, fixtures, samples, and design notes, including `docs/issues.md`.
-- **Last contained in:** The tag `archive/previous-code` on `ef6f930`, and every later commit through `831f0a6`. The files didn't change between those commits.
-- **Removed in:** `8a71c48`.
+- **Last contained in:** The tag `archive/previous-code` on `5795f01`, and every later commit through `b70d08b`. The files didn't change between those commits.
+- **Removed in:** `b13cbca`.
 - **Worth recovering:** The fixtures and samples under `tests/` and the design notes under `docs/`. Of the 23 findings in `docs/issues.md`, only ISS-013 and ISS-017 still applied, and they became defects 14 and 15 in [defects.md](../plans/archive/defects.md).
 - **Bring it back:**
 
@@ -20,12 +20,12 @@ Paths outside the repository are relative to the folder that holds `Repos/`, suc
 ## Untracked files in the archive
 
 - **What they held:** `docs/reference/previous/` held 84 files from three earlier toolsets, `cassidydc-toolset-dev-wp`, `cassidydc-toolset-dev-wp-theme-standalone`, and `cli-cassidydc-toolset-dev-wp`. `docs/TODO.md` held the previous implementation's task list. The archive's `.gitignore` hid them, so no commit holds them.
-- **Removed in:** Moved out before `8a71c48` deleted the archive.
+- **Removed in:** Moved out before `b13cbca` deleted the archive.
 - **Worth recovering:** Reference material only.
 - **Bring them back:** Copy them from `Assets/previous-toolsets/`, which holds the three toolset folders and `TODO.md`.
 
 ## `test-project/` and `.build/`
 
 - **What they held:** `test-project/` was an empty directory at the root. `.build/` was a Swift Package Manager cache that nothing in this repository creates. Neither was ever committed.
-- **Removed in:** Deleted from the working tree with `8a71c48`, which also removed the `/.build` line from `.gitignore` and the `.build/` exclusion from `.configra/config.json`.
+- **Removed in:** Deleted from the working tree with `b13cbca`, which also removed the `/.build` line from `.gitignore` and the `.build/` exclusion from `.configra/config.json`.
 - **Worth recovering:** Nothing.
